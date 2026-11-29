@@ -129,11 +129,15 @@ def test_informe_de_sesion_completo(tmp_path):
 
     with open(res.archivos["csv"], encoding="utf-8-sig", newline="") as f:
         filas = list(csv.reader(f, delimiter=";"))
-    assert filas[0] == ["Fecha de sesión", "Orden", "Expediente", "OD", "Título", "Tipo", "Comisiones"]
-    assert filas[1] == ["29/10/2026", "1", "", "", "Jura de la Sra. Senadora Claudia López", "", ""]
+    assert filas[0] == ["Fecha de sesión", "Orden", "Expediente", "OD", "Título", "Tipo", "Comisiones", "Autoría",
+                        "Autores"]
+    assert filas[1] == ["29/10/2026", "1", "", "", "Jura de la Sra. Senadora Claudia López", "", "", "", ""]
     assert filas[3] == ["29/10/2026", "3", "S-718/26, S-808/26, S-865/26", "366/26", "Mercado de carbono",
                         "Proyecto de ley", "Legislación General / Ambiente y Desarrollo Sustentable / "
-                        "Presupuesto y Hacienda"]
+                        "Presupuesto y Hacienda", "Justicialista / Primero los Salteños / Despierta Chubut / "
+                        "Frente Pro / Movimiento por Misiones",
+                        "Capitanich, Jorge Milton; Royon, Flavia Gabriela; Terenzi, Edith Elizabeth; "
+                        "Goerling Lara, Enrique Martín; Rojas Decut, Sonia Elizabeth; Arce, Carlos Omar"]
     assert filas[6][2:6] == ["S-695/26, S-700/26", "132/26", "Transferencia de inmueble (Puerto Madryn)",
                              "Proyecto de ley, Comunicaciones de senadores"]
     assert len(filas) == 10
@@ -141,7 +145,8 @@ def test_informe_de_sesion_completo(tmp_path):
 
     html = res.archivos["html"].read_text(encoding="utf-8")
     assert '<a href="#tema-4">Salud mental</a>' in html and 'id="tema-4"' in html
-    assert "Asuntos en el orden de tratamiento" in html and "#1A64AB" in html
+    assert "Asuntos en el orden de tratamiento" in html and 'class="membrete"' in html
+    assert "Honorable Senado de la Nación" in html and "Informe de sesión" in html
     assert html.count('class="tema"') == 6                                  # los seis asuntos con orden del día
     # La tabla enlaza cada orden del día y trae el desenlace según la versión taquigráfica.
     assert f'<a href="{B}/parlamentario/parlamentaria/ordenDelDiaResultadoLink/2026/413"' in html

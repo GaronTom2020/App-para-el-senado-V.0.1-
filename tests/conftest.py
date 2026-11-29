@@ -70,6 +70,7 @@ for _n, _a, _o in ((361, 2026, "S"), (13, 2026, "PE"), (1167, 2025, "S"), (98, 2
     MAPA[f"{H}&strNumExp={_n}&strNumExpOrig={_o}&strNumExpAnio={_a}"] = f"hcdn_{_archivo}"
 MAPA[f"{B}/parlamentario/parlamentaria/actas"] = "plenario_labor.html"
 MAPA[f"{B}/senadores/listados/agrupados-por-bloques"] = "senadores_bloques.html"
+MAPA[f"{B}/micrositios/DatosAbiertos/ExportarListadoSenadores/json"] = "senadores_listado.json"
 # Expedientes relacionados (Fase 5): dictámenes en PDF (primeras páginas) y temarios de reuniones.
 BINARIOS[f"{B}/parlamentario/parlamentaria/36274/downloadOrdenDia"] = "od_2024_146.pdf"
 BINARIOS[f"{B}/parlamentario/parlamentaria/51695/downloadOrdenDia"] = "od_2026_366.pdf"
@@ -100,7 +101,7 @@ class ClienteFalso:
         self.pedidos: list[str] = []
         self.cancelar = None
 
-    def get(self, url, ttl=None, binario=False):
+    def get(self, url, ttl=None, binario=False, max_bytes=None):
         self.pedidos.append(url)
         if url == f"{B}/micrositios/DatosAbiertosExpedientes/BusquedaAvanzada/XLS":
             # Las búsquedas por autor (2026) tienen su propia exportación real; las demás, la general.

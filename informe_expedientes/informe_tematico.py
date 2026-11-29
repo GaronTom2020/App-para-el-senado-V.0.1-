@@ -8,13 +8,23 @@ from html import escape
 from pathlib import Path
 
 from . import __version__, config
+from .autoria import AVISO as AVISO_AUTORIA
 from .contenido import Fragmento
 from .informe_docx import SERIF, _bordes_tabla, _borde_celda, _Escritor, _hipervinculo, _margenes_celdas, _sombrear
-from .informe_html import ESTILOS
+from .informe_html import ESTILOS, celda_autoria, membrete_html, sumario_corto
 from .tematico import ETAPA, Item, ResultadoTematico, resumen, resumen_tipos
 from .util import fmt_fecha, limpiar, sin_acentos
 
 COLUMNAS_PRINCIPALES = ["Expediente", "Extracto", "Situación", "Comisión", "Ingreso"]
+
+
+def _columnas(res) -> list[str]:
+    """Las de la tabla de expedientes; con la autoría, «Autoría» va después del extracto."""
+    if not res.detallados:
+        return COLUMNAS_PRINCIPALES[:2]
+    if res.autoria is None:
+        return COLUMNAS_PRINCIPALES
+    return COLUMNAS_PRINCIPALES[:2] + ["Autoría"] + COLUMNAS_PRINCIPALES[2:]
 
 
 # ================================================================== comunes
@@ -116,12 +126,10 @@ def generar_html(res: ResultadoTematico, carpeta: Path | None = None, ejemplo: b
     c = res.consulta
     p: list[str] = []
     a = p.append
-    a('<div class="membrete"><span>H. Senado de la Nación</span>'
-      f'<span>Informe del {res.generado:%d/%m/%Y, %H:%M} h</span></div>')
+    a(membrete_html("Informe temático", f"Informe del {res.generado:%d/%m/%Y, %H:%M} h"))
     if ejemplo:
         a('<p class="secundario"><strong>Ejemplo generado con páginas de prueba.</strong> '
           'No reemplaza una consulta real.</p>')
-    a('<p class="antetitulo">Informe temático</p>')
     a(f'<h1 class="titulo-tema">{_e(c.titulo())}</h1>')
 
     a('<section class="resumen" aria-label="Resumen">')
@@ -143,7 +151,7 @@ def generar_html(res: ResultadoTematico, carpeta: Path | None = None, ejemplo: b
 
     if res.items:
         a("<h2>Expedientes</h2>")
-        columnas = COLUMNAS_PRINCIPALES if res.detallados else COLUMNAS_PRINCIPALES[:2]
+        columnas = _columnas(res)
         a('<div class="tabla"><table><thead><tr>' + "".join(f"<th>{x}</th>" for x in columnas)
           + "</tr></thead><tbody>")
         for nivel, items in _grupos(res):
@@ -156,7 +164,7 @@ def generar_html(res: ResultadoTematico, carpeta: Path | None = None, ejemplo: b
                                    for t, m in tramos(it.hallazgo.extracto, c.palabras))
                 fila = (f'<td class="exp">{_a(i.corto, it.url)}<p class="secundario">{_e(tipo)}<br>'
                         f'{_e(config.ORIGENES.get(i.origen, i.origen))}</p></td>'
-                        f'<td class="extracto">{extracto}</td>')
+                        f'<td class="extracto">{extracto}{sumario_corto(it.sumario)}</td>')
                 if res.detallados:
                     situacion = _e(it.situacion.titulo if it.situacion else ETAPA[it.nivel])
                     extra = "".join(f'<p class="secundario">{_e(x)}</p>' for x in _detalle_situacion(it))
@@ -164,6 +172,8 @@ def generar_html(res: ResultadoTematico, carpeta: Path | None = None, ejemplo: b
                         relativo = os.path.relpath(it.informes["html"], carpeta).replace(os.sep, "/")
                         extra += f'<p class="secundario"><a href="{_e(relativo)}">Informe completo</a></p>'
                     ingreso = fmt_fecha(it.ficha.fecha_mesa_entradas) if it.ficha else "—"
+                    if res.autoria is not None:
+                        fila += f"<td>{celda_autoria(res.autoria, it.ficha)}</td>"
                     fila += (f"<td>{situacion}{extra}</td><td>{_e(it.comisiones() or '—')}</td>"
                              f'<td class="fecha">{ingreso}</td>')
                 a(f"<tr>{fila}</tr>")
@@ -173,6 +183,8 @@ def generar_html(res: ResultadoTematico, carpeta: Path | None = None, ejemplo: b
         a(f"<h2>Notas</h2><p class='notas'>{_e(res.notas_usuario)}</p>")
     a("<footer>")
     a(f"<p>{_e(_metodo(res))} Programa Informe de Expedientes, versión {_e(__version__)}.</p>")
+    if res.autoria is not None:
+        a(f"<p>{_e(AVISO_AUTORIA)}</p>")
     if res.advertencias:
         a("<p>Durante la consulta hubo avisos:</p><ul>" + "".join(f"<li>{_e(x)}</li>" for x in res.advertencias)
           + "</ul>")
@@ -194,10 +206,8 @@ def escribir_indice_bloques(paginas: list[tuple[str, int, str, str]], consulta, 
         f"<tr><td>{_a(b, enlace)}</td><td class='n'>{n}</td><td>{_e(texto)}</td></tr>"
         for b, n, texto, enlace in paginas)
     cuerpo = (
-        '<div class="membrete"><span>H. Senado de la Nación</span>'
-        f"<span>Actualizado el {datetime.now():%d/%m/%Y, %H:%M} h</span></div>"
-        '<p class="antetitulo">Informe por bloque</p>'
-        f'<h1 class="titulo-tema">{_e(base or "Proyectos por bloque")}</h1>'
+        membrete_html("Informe por bloque", f"Actualizado el {datetime.now():%d/%m/%Y, %H:%M} h")
+        + f'<h1 class="titulo-tema">{_e(base or "Proyectos por bloque")}</h1>'
         "<p>Cada página reúne los proyectos con la firma de alguno de los integrantes actuales del bloque.</p>"
         "<div class='tabla'><table><thead><tr><th>Bloque</th><th>Integrantes</th><th>Resumen</th></tr></thead>"
         f"<tbody>{filas}</tbody></table></div>"
@@ -227,16 +237,12 @@ class _EscritorTematico(_Escritor):
     def escribir(self, destino: Path, ejemplo: bool = False) -> Path:  # noqa: C901 - documento lineal
         r = self.r
         c = r.consulta
-        from docx.enum.text import WD_TAB_ALIGNMENT
         from docx.shared import Cm, Pt
 
-        p = self.parrafo("H. Senado de la Nación", 9, "suave", despues=0)
-        p.paragraph_format.tab_stops.add_tab_stop(Cm(self.ancho), WD_TAB_ALIGNMENT.RIGHT)
-        self._run(p, f"\tInforme del {r.generado:%d/%m/%Y, %H:%M} h", 9, "suave")
+        self.membrete("Informe temático", f"Informe del {r.generado:%d/%m/%Y, %H:%M} h")
         if ejemplo:
             p = self.parrafo("Ejemplo generado con páginas de prueba. ", 9, "lacre", negrita=True, antes=4)
             self._run(p, "No reemplaza una consulta real.", 9, "lacre")
-        self.parrafo("Informe temático", 11, "suave", antes=12, despues=0)
         self.parrafo(c.titulo(), 24, "tinta", SERIF, despues=8)
 
         caja = self.doc.add_table(rows=1, cols=1)
@@ -267,12 +273,12 @@ class _EscritorTematico(_Escritor):
 
         if r.items:
             self.titulo("Expedientes")
+            columnas = _columnas(r)
+            con_autoria = r.detallados and r.autoria is not None
             if r.detallados:
-                anchos = [2.9, 10.9, 5.5, 3.9, 2.1]
-                columnas = COLUMNAS_PRINCIPALES
+                anchos = [2.8, 8.3, 4.2, 4.6, 3.3, 2.1] if con_autoria else [2.9, 10.9, 5.5, 3.9, 2.1]
             else:
                 anchos = [3.0, self.ancho - 3.0]
-                columnas = COLUMNAS_PRINCIPALES[:2]
             t = self.tabla(columnas, anchos)
             for nivel, items in _grupos(r):
                 if r.detallados:
@@ -289,13 +295,26 @@ class _EscritorTematico(_Escritor):
                     pe = fila.cells[1].paragraphs[0]
                     for texto, marcado in tramos(it.hallazgo.extracto, c.palabras):
                         self._run(pe, texto, 8.5, negrita=marcado)
+                    if it.sumario is not None and it.sumario.texto(con_fundamentos=False):
+                        ps = fila.cells[1].add_paragraph()
+                        self._run(ps, "Sumario: ", 8, negrita=True)
+                        self._run(ps, it.sumario.texto(con_fundamentos=False), 8)
                     if r.detallados:
-                        self._run(fila.cells[2].paragraphs[0],
+                        d = 1 if con_autoria else 0          # la columna «Autoría» corre las demás
+                        if con_autoria:
+                            if it.ficha:
+                                self._run(fila.cells[2].paragraphs[0], r.autoria.etiqueta(it.ficha), 8.5)
+                                quienes = r.autoria.quienes(it.ficha)
+                                if quienes:
+                                    self._run(fila.cells[2].add_paragraph(), quienes, 7.5, "suave")
+                            else:
+                                self._run(fila.cells[2].paragraphs[0], "—", 8.5, "suave")
+                        self._run(fila.cells[2 + d].paragraphs[0],
                                   it.situacion.titulo if it.situacion else ETAPA[it.nivel], 9)
                         for linea in _detalle_situacion(it):
-                            self._run(fila.cells[2].add_paragraph(), linea, 8, "suave")
-                        self._run(fila.cells[3].paragraphs[0], it.comisiones() or "—", 8.5)
-                        self._run(fila.cells[4].paragraphs[0],
+                            self._run(fila.cells[2 + d].add_paragraph(), linea, 8, "suave")
+                        self._run(fila.cells[3 + d].paragraphs[0], it.comisiones() or "—", 8.5)
+                        self._run(fila.cells[4 + d].paragraphs[0],
                                   fmt_fecha(it.ficha.fecha_mesa_entradas) if it.ficha else "—", 8.5)
 
         if r.notas_usuario:
@@ -304,6 +323,8 @@ class _EscritorTematico(_Escritor):
                 self.parrafo(linea, 10.5, fuente=SERIF)
         self.parrafo(_metodo(r) + f" Programa Informe de Expedientes, versión {__version__}.", 8.5, "suave",
                      antes=18)
+        if r.autoria is not None:
+            self.parrafo(AVISO_AUTORIA, 8.5, "suave", antes=2)
         if r.advertencias:
             self.parrafo("Durante la consulta hubo avisos:", 8.5, "suave", antes=4)
             for x in r.advertencias:
@@ -325,12 +346,12 @@ def escribir_xlsx(res: ResultadoTematico, destino: Path) -> Path:
     from openpyxl.styles import Alignment, Font, PatternFill
     from openpyxl.utils import get_column_letter
 
-    normal = Font(name="Arial", size=10)
-    titulo = Font(name="Arial", size=14, bold=True, color="114E9A")
+    normal = Font(name="Calibri", size=10)
+    titulo = Font(name="Georgia", size=15, bold=True, color="1A1A1A")
     negrita = Font(name="Arial", size=10, bold=True)
-    blanco = Font(name="Arial", size=10, bold=True, color="FFFFFF")
-    enlace = Font(name="Arial", size=10, color="114E9A", underline="single")
-    relleno = PatternFill("solid", fgColor="1A64AB")
+    blanco = Font(name="Calibri", size=10, bold=True, color="FFFFFF")
+    enlace = Font(name="Calibri", size=10, color="1F3A5F", underline="single")
+    relleno = PatternFill("solid", fgColor="1F3A5F")
     tenue = PatternFill("solid", fgColor="E6EEF9")
     arriba = Alignment(vertical="top")
     envolver = Alignment(vertical="top", wrap_text=True)
@@ -341,6 +362,12 @@ def escribir_xlsx(res: ResultadoTematico, destino: Path) -> Path:
     columnas = [("Expediente", 12), ("Tipo", 7), ("Origen", 8), ("Extracto", 70), ("Etapa", 20), ("Situación", 38),
                 ("Comisión", 28), ("Ingreso", 11), ("Dado cuenta", 11), ("Caducidad", 11), ("Orden del Día", 18),
                 ("Reuniones", 10), ("Última reunión", 13), ("Palabras encontradas", 26), ("Ficha", 48)]
+    con_sumario = any(it.sumario is not None for it in res.items)
+    if con_sumario:          # solo si se pidió: sin sumarios, la planilla queda como siempre
+        columnas.append(("Sumario", 80))
+    if res.autoria is not None:
+        columnas += [("Autores", 42), ("Autoría", 30)]
+    ajustan = {"Extracto", "Situación", "Comisión", "Sumario", "Autores", "Autoría"}
     for col, (nombre, ancho) in enumerate(columnas, 1):
         celda = hoja.cell(row=1, column=col, value=nombre)
         celda.font, celda.fill, celda.alignment = blanco, relleno, Alignment(vertical="center")
@@ -360,10 +387,15 @@ def escribir_xlsx(res: ResultadoTematico, destino: Path) -> Path:
             len(it.reuniones) if it.reuniones_buscadas else None, ultima,
             ", ".join(it.hallazgo.coincidencias), it.url,
         ]
+        if con_sumario:
+            valores.append(it.sumario.texto() if it.sumario is not None else "")
+        if res.autoria is not None:
+            firmantes = res.autoria.firmantes(f) if f else []
+            valores += ["; ".join(n for n, _b in firmantes), "; ".join(res.autoria.categoria(f)) if f else ""]
         for col, valor in enumerate(valores, 1):
             celda = hoja.cell(row=fila, column=col, value=valor)
             celda.font = normal
-            celda.alignment = envolver if col in (4, 6, 7) else arriba
+            celda.alignment = envolver if columnas[col - 1][0] in ajustan else arriba
             if col in (8, 9, 10, 13) and valor:
                 celda.number_format = "DD/MM/YYYY"
         hoja.cell(row=fila, column=1).hyperlink = it.url
@@ -375,8 +407,8 @@ def escribir_xlsx(res: ResultadoTematico, destino: Path) -> Path:
     r.column_dimensions["A"].width = 30
     r.column_dimensions["B"].width = 44
     r.column_dimensions["C"].width = 14
-    r["A1"], r["A1"].font = "Informe temático", titulo
-    r["A2"], r["A2"].font = res.consulta.titulo(), negrita
+    r["A1"], r["A1"].font = "HONORABLE SENADO DE LA NACIÓN", titulo
+    r["A2"], r["A2"].font = f"Informe temático: {res.consulta.titulo()}", negrita
     r["A3"], r["A3"].font = f"Generado el {res.generado:%d/%m/%Y %H:%M} h con datos públicos de senado.gob.ar", normal
     r["A4"], r["A4"].font = resumen(res), normal
     r["A4"].alignment = Alignment(wrap_text=True, vertical="top")

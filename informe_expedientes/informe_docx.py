@@ -20,15 +20,17 @@ from .contenido import (
     titulo_etapa_diputados, integrantes_od, texto_od,
 )
 from .modelos import Resultado
+from .sumario import AVISO
 from .util import fmt_fecha, nombre_comision
 
 C = {
-    "tinta": "292F3D", "suave": "5A6478", "cupula": "1A64AB", "cupula_oscura": "114E9A",
-    "cupula_tenue": "E6EEF9", "piedra": "D8E4F7", "linea": "B9C8DE", "blanco": "FFFFFF",
-    "lacre": "8C2F2F", "lacre_tenue": "F6E7E5", "ambar": "8A5A10", "ambar_tenue": "F7EEDC",
+    "tinta": "1A1A1A", "suave": "555555", "cupula": "3A3A3A", "cupula_oscura": "1A1A1A",
+    "cupula_tenue": "F4F4F4", "piedra": "F4F4F4", "linea": "B5B5B5", "blanco": "FFFFFF",
+    "lacre": "7A2A2A", "lacre_tenue": "F6EBEA", "ambar": "7A5410", "ambar_tenue": "F8F1E2",
 }
 SERIF = "Georgia"
-SANS = "Segoe UI"
+SANS = SERIF            # estética institucional: todo el documento en serif
+LOGO = Path(__file__).resolve().parent / "recursos" / "logo_senado.png"
 ANCHO_UTIL = 16.6  # cm (A4 con márgenes de 2,2 cm)
 
 _FONDO_NIVEL = {
@@ -61,6 +63,33 @@ def _fuente_estilo(estilo, nombre: str, tamano: float | None = None, color: str 
                 nodo.attrib.pop(qn(atributo), None)
     if negrita is not None:
         estilo.font.bold = negrita
+
+
+def _espaciar_letras(p, veinteavos: int) -> None:
+    """Separación entre letras (en veinteavos de punto) para el nombre de la institución."""
+    for run in p.runs:
+        rpr = run._r.get_or_add_rPr()
+        espacio = OxmlElement("w:spacing")
+        espacio.set(qn("w:val"), str(veinteavos))
+        rpr.insert_element_before(espacio, "w:w", "w:kern", "w:position", "w:sz", "w:szCs", "w:highlight", "w:u",
+                                  "w:effect", "w:bdr", "w:shd", "w:fitText", "w:vertAlign", "w:rtl", "w:cs", "w:em",
+                                  "w:lang", "w:eastAsianLayout", "w:specVanish", "w:oMath")
+
+
+def _filete_doble(p) -> None:
+    """Filete doble debajo del párrafo (el que cierra el membrete)."""
+    ppr = p._p.get_or_add_pPr()
+    bordes = OxmlElement("w:pBdr")
+    inferior = OxmlElement("w:bottom")
+    for clave, valor in (("w:val", "double"), ("w:sz", "12"), ("w:space", "8"), ("w:color", "3A3A3A")):
+        inferior.set(qn(clave), valor)
+    bordes.append(inferior)
+    ppr.insert_element_before(bordes, "w:shd", "w:tabs", "w:suppressAutoHyphens", "w:kinsoku", "w:wordWrap",
+                              "w:overflowPunct", "w:topLinePunct", "w:autoSpaceDE", "w:autoSpaceDN", "w:bidi",
+                              "w:adjustRightInd", "w:snapToGrid", "w:spacing", "w:ind", "w:contextualSpacing",
+                              "w:mirrorIndents", "w:suppressOverlap", "w:jc", "w:textDirection", "w:textAlignment",
+                              "w:textboxTightWrap", "w:outlineLvl", "w:divId", "w:cnfStyle", "w:rPr", "w:sectPr",
+                              "w:pPrChange")
 
 
 def _sombrear(celda, color: str) -> None:
@@ -288,6 +317,29 @@ class _Escritor:
         run.italic = cursiva
         return run
 
+    def membrete(self, rotulo: str, emision: str = "") -> None:
+        """Membrete ceremonial de todos los informes: escudo, nombre de la institución, rótulo y filete doble."""
+        from docx.enum.text import WD_ALIGN_PARAGRAPH
+        p = self.parrafo(despues=2)
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        try:
+            p.add_run().add_picture(str(LOGO), height=Cm(1.2))
+        except (OSError, ValueError):
+            pass                                    # sin el escudo, el membrete sigue con el texto
+        ultimo = None
+        for texto, tamano, color, negrita, cursiva, espaciado, despues in (
+                ("HONORABLE SENADO DE LA NACIÓN", 14, "tinta", True, False, 60, 2),
+                (rotulo.upper(), 9.5, "suave", False, False, 40, 0),
+                (emision, 9, "suave", False, True, 0, 0)):
+            if not texto:
+                continue
+            ultimo = self.parrafo(texto, tamano, color, SERIF, negrita=negrita, cursiva=cursiva, despues=despues)
+            ultimo.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            if espaciado:
+                _espaciar_letras(ultimo, espaciado)
+        _filete_doble(ultimo)
+        ultimo.paragraph_format.space_after = Pt(12)
+
     def linea(self, p, linea: Linea, tamano: float | None = None) -> None:
         for fragmento in linea:
             if fragmento.url:
@@ -340,9 +392,8 @@ class _Escritor:
     def escribir(self, destino: Path, ejemplo: bool = False) -> Path:
         r, f = self.r, self.r.ficha
 
-        p = self.parrafo("H. Senado de la Nación", 9, "suave", despues=0)
-        p.paragraph_format.tab_stops.add_tab_stop(Cm(self.ancho), WD_TAB_ALIGNMENT.RIGHT)
-        self._run(p, f"\tInforme del {r.generado:%d/%m/%Y, %H:%M} h", 9, "suave")
+        self.membrete("Informe de orden del día" if r.od else "Informe de expediente",
+                      f"Informe del {r.generado:%d/%m/%Y, %H:%M} h")
         if ejemplo:
             p = self.parrafo("Ejemplo generado con páginas de prueba. ", 9, "lacre", negrita=True, antes=4)
             self._run(p, "No reemplaza una consulta real.", 9, "lacre")
@@ -388,6 +439,14 @@ class _Escritor:
             _hipervinculo(p, d.etiqueta, d.url, 9.5)
 
         self._situacion()
+
+        if r.sumario is not None:
+            self.titulo("Sumario del proyecto")
+            self.parrafo(r.sumario.texto(), 10.5, "tinta", SERIF, despues=4)
+            p = self.parrafo(AVISO, 8.5, "suave", despues=6)
+            for etiqueta, url in r.sumario.fuentes:
+                self._run(p, "   ", 8.5)
+                _hipervinculo(p, etiqueta, url, 8.5)
 
         self.titulo("Datos del expediente")
         self.pares(datos_generales(f))

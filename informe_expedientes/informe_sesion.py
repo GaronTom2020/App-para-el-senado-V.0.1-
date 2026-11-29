@@ -16,12 +16,14 @@ from .contenido import nombre_tipo
 from .informe_docx import (
     SERIF, _Escritor, _bordes_tabla, _borde_celda, _hipervinculo, _indice_word, _margenes_celdas, _sombrear,
 )
-from .informe_html import pagina
+from .informe_html import celda_autoria, membrete_html, pagina, sumario_corto
+from .autoria import AVISO as AVISO_AUTORIA
 from .sesion import ResultadoSesion, Tema, comisiones, etiqueta_referencias, resumen
 from .util import fmt_fecha
 
-# Columnas del CSV para el tablero de sesiones de Power BI (acordadas el 31/10/2026).
-COLUMNAS_CSV = ["Fecha de sesión", "Orden", "Expediente", "OD", "Título", "Tipo", "Comisiones"]
+# Columnas del CSV para el tablero de sesiones de Power BI. Las siete primeras se acordaron el 31/10/2026; las
+# de autoría se agregaron al final (29/11/2026) para no mover las que el tablero ya usa.
+COLUMNAS_CSV = ["Fecha de sesión", "Orden", "Expediente", "OD", "Título", "Tipo", "Comisiones", "Autoría", "Autores"]
 LARGO_EXTRACTO = 260
 
 ESTILOS_SESION = """
@@ -92,9 +94,7 @@ def _tiene_ficha(tema: Tema) -> bool:
 
 def generar_html(res: ResultadoSesion) -> str:
     plan = res.plan
-    partes = ['<div class="membrete"><span>H. Senado de la Nación</span>'
-              f"<span>Informe del {res.generado:%d/%m/%Y, %H:%M} h</span></div>",
-              '<p class="descripcion" style="margin-top:22px">Informe de sesión</p>',
+    partes = [membrete_html("Informe de sesión", f"Informe del {res.generado:%d/%m/%Y, %H:%M} h"),
               f'<h1 class="numero">{_e(fmt_fecha(res.fecha, "Sesión"))}</h1>']
     datos = []
     if plan.hora:
@@ -133,12 +133,14 @@ def generar_html(res: ResultadoSesion) -> str:
                   f"<th>{columna}</th></tr></thead><tbody>{''.join(filas)}</tbody></table></div>")
 
     for t in con_ficha:
-        partes.append(_tema_html(t))
+        partes.append(_tema_html(t, res.autoria))
 
     partes.append("<footer><p>Informe generado automáticamente con el plan de labor, la versión taquigráfica y los "
                   "datos públicos del sitio del H. Senado de la Nación y de la H. Cámara de Diputados. La versión "
                   "revisada es una lectura automática del texto taquigráfico: antes de usarla en un trámite oficial, "
                   f"verificala en la fuente. Programa Informe de Expedientes, versión {_e(__version__)}.</p>")
+    if res.autoria is not None:
+        partes.append(f"<p>{_e(AVISO_AUTORIA)}</p>")
     if res.advertencias:
         partes.append("<p>Durante la consulta hubo avisos:</p><ul>"
                       + "".join(f"<li>{_e(x)}</li>" for x in res.advertencias) + "</ul>")
@@ -148,7 +150,7 @@ def generar_html(res: ResultadoSesion) -> str:
     return html.replace("</style>", ESTILOS_SESION + "</style>", 1)
 
 
-def _tema_html(t: Tema) -> str:
+def _tema_html(t: Tema, autoria=None) -> str:
     a = t.asunto
     ods = " · ".join(_a(texto, url) for texto, url in _ods(t))
     partes = [f'<section class="tema" id="tema-{a.orden}"><p class="seccion">Asunto {a.orden} · {_e(a.seccion)}'
@@ -157,10 +159,13 @@ def _tema_html(t: Tema) -> str:
         partes.append("<h3>Expedientes</h3>")
         filas = "".join(
             f"<tr><td class='docs'>{_a(r.ficha.id.corto, r.ficha.url)}<p class='secundario'>{_e(nombre_tipo(r.ficha))}"
-            f"</p></td><td>{_e(_recortar(r.ficha.extracto))}</td><td>{_e(', '.join(comisiones(r)) or '—')}</td>"
-            f"<td>{_e(r.situacion.titulo)}</td></tr>" for r in t.resultados)
+            f"</p></td><td>{_e(_recortar(r.ficha.extracto))}{sumario_corto(r.sumario)}</td>"
+            f"<td>{_e(', '.join(comisiones(r)) or '—')}</td>"
+            + (f"<td>{celda_autoria(autoria, r.ficha)}</td>" if autoria is not None else "")
+            + f"<td>{_e(r.situacion.titulo)}</td></tr>" for r in t.resultados)
         partes.append("<div class='tabla'><table><thead><tr><th>Expediente</th><th>Extracto</th><th>Comisiones</th>"
-                      f"<th>Situación</th></tr></thead><tbody>{filas}</tbody></table></div>")
+                      + ("<th>Autoría</th>" if autoria is not None else "")
+                      + f"<th>Situación</th></tr></thead><tbody>{filas}</tbody></table></div>")
     d = t.debate
     if d is not None:
         partes.append("<h3>Tratamiento en el recinto</h3>")
@@ -214,16 +219,14 @@ class _EscritorSesion(_Escritor):
     def __init__(self, res: ResultadoSesion):
         super().__init__(res, encabezado=f"H. Senado de la Nación — Informe de sesión del {fmt_fecha(res.fecha)}")
         self.sesion = res
+        self.autoria = res.autoria
 
     def escribir(self, destino: Path, ejemplo: bool = False) -> Path:
-        from docx.enum.text import WD_BREAK, WD_TAB_ALIGNMENT
+        from docx.enum.text import WD_BREAK
         from docx.shared import Cm
 
         res, plan = self.sesion, self.sesion.plan
-        p = self.parrafo("H. Senado de la Nación", 9, "suave", despues=0)
-        p.paragraph_format.tab_stops.add_tab_stop(Cm(self.ancho), WD_TAB_ALIGNMENT.RIGHT)
-        self._run(p, f"\tInforme del {res.generado:%d/%m/%Y, %H:%M} h", 9, "suave")
-        self.parrafo("Informe de sesión", 11, "suave", antes=12, despues=0)
+        self.membrete("Informe de sesión", f"Informe del {res.generado:%d/%m/%Y, %H:%M} h")
         self.parrafo(fmt_fecha(res.fecha, "Sesión"), 30, "tinta", SERIF, despues=4)
         datos = [x for x in (f"Hora de la sesión: {plan.hora} h" if plan.hora else "",
                              f"Plan de labor acordado el {fmt_fecha(plan.fecha_reunion)}" if plan.fecha_reunion else "")
@@ -289,6 +292,8 @@ class _EscritorSesion(_Escritor):
                      "es una lectura automática del texto taquigráfico: antes de usarla en un trámite oficial, "
                      f"verificala en la fuente. Programa Informe de Expedientes, versión {__version__}.",
                      8.5, "suave", antes=22)
+        if res.autoria is not None:
+            self.parrafo(AVISO_AUTORIA, 8.5, "suave", antes=2)
         if res.advertencias:
             self.parrafo("Durante la consulta hubo avisos:", 8.5, "suave", antes=4)
             for x in res.advertencias:
@@ -306,15 +311,26 @@ class _EscritorSesion(_Escritor):
         self.doc.add_heading(tema.titulo, level=1)
         if tema.resultados:
             self.doc.add_heading("Expedientes", level=2)
-            anchos = [2.4, 7.0, 3.4, 3.8]
-            t = self.tabla(["Expediente", "Extracto", "Comisiones", "Situación"], anchos)
+            conautoria = self.autoria is not None
+            anchos = [2.2, 5.0, 3.0, 3.4, 3.0] if conautoria else [2.4, 7.0, 3.4, 3.8]
+            t = self.tabla(["Expediente", "Extracto", "Comisiones"] + (["Autoría"] if conautoria else [])
+                           + ["Situación"], anchos)
             for r in tema.resultados:
                 fila = self.fila(t, anchos)
                 _hipervinculo(fila.cells[0].paragraphs[0], r.ficha.id.corto, r.ficha.url, 9)
                 self._run(fila.cells[0].add_paragraph(), nombre_tipo(r.ficha), 7.5, "suave")
                 self._run(fila.cells[1].paragraphs[0], _recortar(r.ficha.extracto), 8.5)
+                if r.sumario is not None and r.sumario.texto(con_fundamentos=False):
+                    ps = fila.cells[1].add_paragraph()
+                    self._run(ps, "Sumario: ", 8, negrita=True)
+                    self._run(ps, r.sumario.texto(con_fundamentos=False), 8)
                 self._run(fila.cells[2].paragraphs[0], ", ".join(comisiones(r)) or "—", 8.5)
-                self._run(fila.cells[3].paragraphs[0], r.situacion.titulo, 8.5)
+                if self.autoria is not None:
+                    self._run(fila.cells[3].paragraphs[0], self.autoria.etiqueta(r.ficha), 8.5)
+                    quienes = self.autoria.quienes(r.ficha)
+                    if quienes:
+                        self._run(fila.cells[3].add_paragraph(), quienes, 7.5, "suave")
+                self._run(fila.cells[-1].paragraphs[0], r.situacion.titulo, 8.5)
         d = tema.debate
         if d is not None:
             self.doc.add_heading("Tratamiento en el recinto", level=2)
@@ -376,23 +392,40 @@ def escribir_xlsx(res: ResultadoSesion, destino: Path) -> Path:
     from openpyxl.styles import Alignment, Font, PatternFill
     from openpyxl.utils import get_column_letter
 
-    normal = Font(name="Arial", size=10)
-    titulo = Font(name="Arial", size=14, bold=True, color="114E9A")
-    blanco = Font(name="Arial", size=10, bold=True, color="FFFFFF")
-    enlace = Font(name="Arial", size=10, color="114E9A", underline="single")
-    relleno = PatternFill("solid", fgColor="1A64AB")
+    normal = Font(name="Calibri", size=10)
+    titulo = Font(name="Georgia", size=15, bold=True, color="1A1A1A")
+    blanco = Font(name="Calibri", size=10, bold=True, color="FFFFFF")
+    enlace = Font(name="Calibri", size=10, color="1F3A5F", underline="single")
+    relleno = PatternFill("solid", fgColor="1F3A5F")
     arriba = Alignment(vertical="top", wrap_text=True)
 
     libro = Workbook()
     hoja = libro.active
     hoja.title = "Asuntos"
-    hoja["A1"] = f"Informe de sesión del {fmt_fecha(res.fecha)}"
-    hoja["A1"].font = titulo
-    hoja["A2"] = resumen(res)
-    hoja["A2"].font = normal
+    from openpyxl.styles import Border, Side
+    for fila, texto, fuente in ((1, "HONORABLE SENADO DE LA NACIÓN", titulo),
+                                (2, f"Informe de sesión del {fmt_fecha(res.fecha)}",
+                                 Font(name="Georgia", size=11, italic=True)),
+                                (3, resumen(res), normal)):
+        hoja.merge_cells(start_row=fila, start_column=1, end_row=fila, end_column=12)
+        hoja.cell(row=fila, column=1, value=texto).font = fuente
+        hoja.cell(row=fila, column=1).alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+    for col in range(1, 13):
+        hoja.cell(row=3, column=col).border = Border(bottom=Side(style="double", color="3A3A3A"))
+    hoja.row_dimensions[1].height = 24
+    hoja.row_dimensions[3].height = 32
     columnas = ["Orden", "Asunto", "Sección", "OD", "Expediente", "Tipo", "Extracto", "Situación",
                 "Resultado en el recinto", "Comisiones", "Caducidad", "Ficha"]
     anchos = [8, 38, 18, 14, 13, 20, 60, 40, 50, 34, 12, 12]
+    con_sumario = any(r.sumario is not None for r in res.expedientes)
+    if con_sumario:          # solo si se pidió: sin sumarios, la planilla queda como siempre
+        columnas.insert(columnas.index("Situación"), "Sumario")
+        anchos.insert(columnas.index("Sumario"), 70)
+    con_autoria = res.autoria is not None
+    if con_autoria:          # después de «Ficha», para no mover las columnas de siempre
+        columnas += ["Autores", "Autoría"]
+        anchos += [42, 30]
+    col_ficha = columnas.index("Ficha") + 1
     for i, (nombre, ancho) in enumerate(zip(columnas, anchos), 1):
         c = hoja.cell(row=4, column=i, value=nombre)
         c.font, c.fill = blanco, relleno
@@ -407,10 +440,20 @@ def escribir_xlsx(res: ResultadoSesion, destino: Path) -> Path:
             if r is None:
                 valores += [", ".join(x.corto for x in tema.expedientes), "", "", "; ".join(tema.errores), desenlace,
                             "", "", ""]
+                if con_sumario:
+                    valores.insert(len(valores) - 5, "")
             else:
                 f, s = r.ficha, r.situacion
                 valores += [f.id.corto, nombre_tipo(f), f.extracto, s.titulo, desenlace, ", ".join(comisiones(r)),
                             s.caducidad.fecha if s.caducidad else None, "Ver ficha"]
+                if con_sumario:
+                    valores.insert(len(valores) - 5, r.sumario.texto() if r.sumario is not None else "")
+            if con_autoria:
+                if r is None:
+                    valores += ["", ""]
+                else:
+                    valores += ["; ".join(n for n, _b in res.autoria.firmantes(r.ficha)),
+                                "; ".join(res.autoria.categoria(r.ficha))]
             for i, v in enumerate(valores, 1):
                 c = hoja.cell(row=fila, column=i, value=v)
                 c.font, c.alignment = normal, arriba
@@ -420,7 +463,7 @@ def escribir_xlsx(res: ResultadoSesion, destino: Path) -> Path:
                 c = hoja.cell(row=fila, column=col_od)
                 c.hyperlink, c.font = plan_labor.url_od(tema.asunto.ordenes_del_dia[0]), enlace
             if r is not None:
-                c = hoja.cell(row=fila, column=len(columnas))
+                c = hoja.cell(row=fila, column=col_ficha)
                 c.hyperlink, c.font = r.ficha.url, enlace
             fila += 1
     hoja.freeze_panes = "A5"
@@ -440,8 +483,10 @@ def filas_csv(res: ResultadoSesion) -> list[list[str]]:
         expedientes = [r.ficha.id.corto for r in resultados] or [x.corto for x in tema.expedientes]
         tipos = list(dict.fromkeys(nombre_tipo(r.ficha) for r in resultados))
         comis = list(dict.fromkeys(c for r in resultados for c in comisiones(r)))
+        categorias = list(dict.fromkeys(c for r in resultados for c in res.autoria.categoria(r.ficha)))             if res.autoria is not None else []
+        autores = list(dict.fromkeys(n for r in resultados for n, _b in res.autoria.firmantes(r.ficha)))             if res.autoria is not None else []
         filas.append([fecha, str(tema.asunto.orden), ", ".join(expedientes), ", ".join(tema.asunto.ordenes_del_dia),
-                      tema.titulo, ", ".join(tipos), " / ".join(comis)])
+                      tema.titulo, ", ".join(tipos), " / ".join(comis), " / ".join(categorias), "; ".join(autores)])
     return filas
 
 

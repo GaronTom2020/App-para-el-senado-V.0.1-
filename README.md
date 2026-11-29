@@ -20,14 +20,14 @@
 
 # Sistema de Información Parlamentaria — H. Senado de la Nación
 
-Versión actual: **1.5.0**. Programa de escritorio con cinco modos:
+Versión actual: **1.6.0**. Programa de escritorio con cinco modos:
 
 | | Modo | Qué hace |
 |:-:|---|---|
 | 📄 | **Un expediente** | A partir de su número, arma un informe en Word y HTML con su situación en el trámite parlamentario, las reuniones de comisión en que se trató y los enlaces a cada fuente. |
 | 🔎 | **Por tema** | A partir de un eje temático o de palabras clave, encuentra todos los expedientes que responden a ese tema y arma un informe consolidado en Word, HTML y Excel con la etapa de cada uno. |
 | 👁️ | **Seguimiento** | Una lista de expedientes que se revisa seguido para avisar qué cambió. |
-| 🏛️ | **Sesión** | A partir del plan de labor parlamentaria, un único informe con cada asunto en el orden de tratamiento y la ficha de sus expedientes, más un CSV para el tablero de sesiones. También arma el informe de una orden del día («OD 366/26») y lee la versión taquigráfica de la sesión. |
+| 🏛️ | **Sesión** | A partir del plan de labor parlamentaria, un único informe con cada asunto en el orden de tratamiento y la ficha de sus expedientes, más un CSV para el tablero de sesiones. También arma el informe de una orden del día («OD 366/26»), lee la versión taquigráfica de la sesión y, ya hecha la sesión, un informe de votaciones por oficialismo y oposición, bloque y provincia. |
 | 📥 | **Asuntos entrados** | Lee el Diario de Asuntos Entrados (DAE) digital del Senado desde una fecha de partida y después solo lo nuevo, con filtros por tipo, origen y palabras. Suma, si se pide, lo que entró y todavía no figura en un DAE (como las copias de cortesía) y los Oficiales Varios y Particulares. |
 
 Usa solamente información pública de www.senado.gob.ar y www.hcdn.gob.ar.
@@ -122,6 +122,7 @@ Cada cambio entra al programa por un *pull request* (PR) en GitHub: un pedido de
 | 1.3.0 | Función | #32 | Diputados: lectura del buscador nuevo (solo datos oficiales, corroborados con la ficha del Senado) | 1.3.0 |
 | 1.4.0 | Función | #34 | Luces de conexión HSN y HCDN; las búsquedas respetan las luces; reintentos y pausa (Continuar, Reintentar, Cancelar); barra de menús propia; hemiciclo solo | |
 | 1.5.0 | Función | #36 | Actualizaciones en PCs con antivirus por huella: se prueba el .exe nuevo antes de reemplazar y, si lo bloquea, se muestra la huella para pedir la aprobación a Informática | |
+| 1.6.0 | Función | — | Informe de votaciones de la sesión (oficialismo y oposición, bloque, provincia); sumario del proyecto y autoría por bloque en los informes; membrete y estética institucional en todos | 1.6.0 |
 
 Desde la 1.1.3, la versión publicada es exactamente la de la tabla.
 
@@ -227,7 +228,11 @@ En la pestaña **Sesión**:
 
 **Qué trae el informe.** Un resumen («El plan de labor para la sesión del 29/10/2026 acordó NUEVE (9) asuntos…»), el índice de asuntos con su orden del día, sus expedientes y la situación de cada uno, y la ficha completa de cada expediente, la misma del informe individual, con la situación, el contraste con Diputados y las votaciones. De cada orden del día se toman los expedientes que trata (pueden ser varios, en conjunto). Por defecto no se buscan las reuniones de comisión, porque una sesión puede tener decenas de expedientes.
 
-**CSV para el tablero de Power BI.** Una fila por asunto, separado por punto y coma, en UTF-8 con BOM y con fechas dd/mm/aaaa. Columnas: `Fecha de sesión`, `Orden`, `Expediente` (varios, separados por coma), `OD`, `Título` (el del plan o, si no lo trae, el extracto), `Tipo` y `Comisiones` (del giro, separadas por « / », porque algunos nombres llevan coma). Las columnas están en `informe_sesion.COLUMNAS_CSV`.
+**CSV para el tablero de Power BI.** Una fila por asunto, separado por punto y coma, en UTF-8 con BOM y con fechas dd/mm/aaaa. Columnas: `Fecha de sesión`, `Orden`, `Expediente` (varios, separados por coma), `OD`, `Título` (el del plan o, si no lo trae, el extracto), `Tipo`, `Comisiones` (del giro, separadas por « / », porque algunos nombres llevan coma), y, al final, `Autoría` (el bloque de los autores del asunto o, si no lo firma un senador, su origen) y `Autores`. Las columnas están en `informe_sesion.COLUMNAS_CSV`.
+
+**Autoría y sumario.** En las tablas de expedientes de los informes de sesión y temático hay una columna «Autoría» con el bloque de cada autor (los bloques son los actuales; con más de tres bloques dice «Transversal»). Con la casilla *Sumario del proyecto* (apagada por defecto, descarga los PDF; los de más de 15 MB se omiten) cada expediente suma una lectura automática de su articulado, sin inteligencia artificial: el objeto, qué dispone cada artículo, las leyes que toca, plazos, montos y los fundamentos. Es una lectura mecánica: se avisa que hay que verificarla en la fuente.
+
+**Informe de votaciones.** En *Votaciones de la sesión* (misma pestaña, ya hecha la sesión) se arma, con el voto nominal de cada acta, una planilla de Excel y una página blanca con membrete (HTML y PDF), más un CSV con una fila por senador y votación. Las tablas muestran, por votación, los votos afirmativos / negativos de cada grupo: por oficialismo y oposición, bloque, provincia, partido o alianza y fin de mandato. Provincia, partido y bloque salen del listado oficial de senadores. **Quién es oficialismo, simpatizante u oposición lo define el usuario**: con *Oficialismo y oposición…* (por bloque o por senador) o en la hoja *Alineamientos* del Excel, que recalcula sola; solo parte con La Libertad Avanza como oficialismo. Las votaciones artículo por artículo quedan afuera salvo que se pidan. No tiene versión en Word.
 
 ## Asuntos entrados (DAE)
 
@@ -385,6 +390,8 @@ En `despliegue/` hay flujos de GitHub Actions listos para copiar a `.github/work
 | `asuntos_entrados.py`, `informe_asuntos.py` | Diario de Asuntos Entrados (DAE): lectura, registro de lo ya visto e informe. |
 | `orden_dia.py` | Búsqueda por orden del día y sus expedientes. |
 | `taquigrafica.py` | Versión taquigráfica de una sesión: qué se votó y las modificaciones aprobadas. |
+| `votos_sesion.py`, `informe_votos.py`, `alineamientos.py` | Votaciones de una sesión por grupos de senadores; su Excel, página con membrete y CSV; quién es oficialismo u oposición. |
+| `sumario.py`, `autoria.py` | Sumario del proyecto por reglas, sin IA; autoría por bloque de cada expediente. |
 | `correo.py` | Resumen diario: armado, envío por Gmail, aviso en pantalla y tarea programada de Windows. |
 | `actualizaciones.py` | Versiones nuevas y manual en GitHub Releases; descarga y reemplazo del `.exe`. |
 | `pdf.py` | Informes en PDF, imprimiendo el HTML con Edge o Chrome. |

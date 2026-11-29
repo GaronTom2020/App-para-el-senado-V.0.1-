@@ -26,6 +26,15 @@ class ErrorRed(Exception):
     """El sitio no respondió o respondió con error."""
 
 
+class ArchivoDemasiadoGrande(ErrorRed):
+    """El archivo pesa más que el máximo pedido; se corta la descarga sin traerlo entero."""
+
+    def __init__(self, url: str, maximo: int, tamanio: int | None = None):
+        self.maximo, self.tamanio = maximo, tamanio
+        peso = f"{tamanio / 1048576:.0f} MB" if tamanio else f"más de {maximo / 1048576:.0f} MB"
+        super().__init__(f"El archivo pesa {peso} y el máximo es {maximo / 1048576:.0f} MB.")
+
+
 @dataclass
 class Respuesta:
     url: str
@@ -103,7 +112,9 @@ class Cliente:
 
     # ---------------------------------------------------------------- pedidos
 
-    def get(self, url: str, ttl: float | None = None, binario: bool = False) -> Respuesta:
+    def get(self, url: str, ttl: float | None = None, binario: bool = False,
+            max_bytes: int | None = None) -> Respuesta:
+        """`max_bytes` (solo con `binario`): si el archivo lo supera, `ArchivoDemasiadoGrande` y no se baja entero."""
         self.verificar_cancelacion()
         if ttl and self.usar_cache and not binario:
             guardada = self._leer_cache(url, ttl)
@@ -113,11 +124,34 @@ class Cliente:
                 return guardada
         self._esperar_turno()
         self.verificar_cancelacion()
+        limitado = bool(binario and max_bytes)
         try:
-            resp = self._sesion().get(url, timeout=self.timeout)
+            resp = self._sesion().get(url, timeout=self.timeout, stream=limitado)
+            if limitado:
+                return self._descargar_limitado(url, resp, max_bytes)
         except requests.RequestException as e:
             raise ErrorRed(f"No se pudo conectar con {url} ({type(e).__name__}).") from e
         return self._procesar(url, resp, ttl, binario)
+
+    def _descargar_limitado(self, url: str, resp: requests.Response, maximo: int) -> Respuesta:
+        """Lee el cuerpo por tandas y corta si pasa del máximo (o si el sitio ya avisa que lo pasa)."""
+        with self._contador:
+            self.pedidos_red += 1
+        try:
+            if resp.status_code >= 400:
+                raise ErrorRed(f"El sitio respondió con el código {resp.status_code} para {url}.")
+            declarado = resp.headers.get("Content-Length", "")
+            if declarado.isdigit() and int(declarado) > maximo:
+                raise ArchivoDemasiadoGrande(url, maximo, int(declarado))
+            partes, total = [], 0
+            for tanda in resp.iter_content(65536):
+                total += len(tanda)
+                if total > maximo:
+                    raise ArchivoDemasiadoGrande(url, maximo)
+                partes.append(tanda)
+            return Respuesta(resp.url, resp.status_code, contenido=b"".join(partes))
+        finally:
+            resp.close()          # también corta la descarga si quedó a medias
 
     def post(self, url: str, datos: dict) -> Respuesta:
         self.verificar_cancelacion()
