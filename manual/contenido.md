@@ -27,8 +27,10 @@ Tiene cinco modos de trabajo, cada uno en una pestaña:
 | **Expedientes** | El informe completo de uno o varios expedientes, o de una orden del día. |
 | **Por tema** | Encontrar todos los proyectos sobre un tema, de un senador o de un bloque. |
 | **Seguimiento** | Una lista de expedientes que se revisa seguido para saber qué cambió. |
-| **Sesión** | El informe de una sesión a partir del plan de labor parlamentaria. |
+| **Sesión** | El informe de una sesión a partir del plan de labor parlamentaria y, ya hecha la sesión, el informe de cómo votó cada grupo de senadores (oficialismo y oposición, bloque, provincia). |
 | **Asuntos entrados** | Lo nuevo que ingresó en el Diario de Asuntos Entrados (DAE). |
+
+Además, el programa puede mandarle todos los días, por correo o con un aviso en pantalla, un **resumen de novedades** (ver el capítulo «Resumen diario»).
 
 !!! consejo "Cómo leer este manual"
     No hace falta leerlo de corrido. Cada capítulo explica un modo de trabajo, paso a paso. Las **notas al margen** resumen lo importante de cada párrafo, y los recuadros marcan consejos y advertencias. En el pie de cada página hay un enlace **«Volver al índice»**.
@@ -69,6 +71,53 @@ Mientras el programa consulta, puede seguir usando la PC. El botón azul grande 
 >> Ayudas: el mouse sobre un campo.
 
 Si deja el mouse quieto sobre un campo, aparece una explicación breve de qué escribir en él. Debajo de cada botón azul, el renglón **Formatos: … · cambiar** dice qué archivos se van a guardar; un clic ahí los cambia (es lo mismo que *Herramientas → Formatos de los informes…*).
+
+## Las pestañas del resultado
+
+>> A la derecha: Resumen, Expedientes, Reuniones, Trámite, Registro.
+
+La parte derecha de la ventana tiene pestañas. No todas aparecen siempre: dependen del informe que se está viendo.
+
+| Pestaña | Qué muestra |
+|---|---|
+| **Resumen** | El resultado en lenguaje corrido, con enlaces activos. Es la que se ve al terminar. |
+| **Expedientes** | La lista de expedientes encontrados (en *Por tema* y *Asuntos entrados*), con una casilla ☐ por fila. |
+| **Reuniones** | Las reuniones de comisión en que se trató un expediente. |
+| **Trámite** | Los giros a comisiones y los movimientos del expediente. |
+| **Registro** | El diario de trabajo del programa: qué consultó y qué pasó. |
+
+![La lista de expedientes de un informe por tema](capturas/18_lista_de_resultados.png)
+
+En la pestaña **Expedientes**, la casilla ☐ marca varios (la del encabezado marca todos); un **doble clic** abre la ficha en el sitio del Senado y el **clic derecho** ofrece más acciones: ver la ficha, generar el informe completo del expediente, agregarlo a la lista de seguimiento o copiar el número.
+
+>> Para saber qué pasó, mire el Registro.
+
+La pestaña **Registro** anota, con la hora, cada paso del programa: los expedientes que consulta, los reintentos cuando un sitio no responde y los informes que guarda. Si algo sale raro, **ahí está el detalle** de qué falló, y es lo primero que conviene mirar o copiar para pedir ayuda.
+
+![La pestaña «Registro»](capturas/19_registro.png)
+
+## Elegir los formatos de los informes
+
+>> Herramientas → Formatos de los informes…
+
+Cada informe puede guardarse en distintos archivos. Qué formatos se guardan se elige en un solo lugar: el menú **Herramientas → Formatos de los informes…** (o un clic en el renglón **Formatos: … · cambiar**, debajo de cada botón azul). Se marcan las casillas de cada pestaña y se presiona **Listo**; la elección se recuerda para la próxima vez.
+
+![La ventana «Formatos de los informes»](capturas/12_formatos.png)
+
+| Formato | Para qué sirve | En qué pestañas |
+|---|---|---|
+| **Word** | Documento para editar, completar o imprimir. | Expedientes, Por tema, Sesión |
+| **HTML** | Página para abrir con el navegador, con índice navegable y enlaces. | Expedientes, Por tema, Sesión, Votaciones |
+| **Excel** | Planilla con filtros y enlaces; los totales se recalculan solos. | Por tema, Sesión, Votaciones |
+| **PDF** | Listo para enviar o archivar. | Expedientes, Por tema, Sesión, Votaciones |
+| **CSV (Power BI)** | Una fila por asunto (o por senador y votación), para el tablero de sesiones. | Sesión, Votaciones |
+
+>> Asuntos entrados y Seguimiento, aparte.
+
+**Asuntos entrados** tiene su propia casilla para armar un informe (Word, HTML y PDF), y **Seguimiento** guarda siempre su resumen (HTML y texto). El informe de **votaciones** usa los formatos marcados para *Sesión*, salvo Word: no tiene versión en Word.
+
+!!! consejo "Cada pestaña tiene su elección"
+    Los formatos de *Expedientes*, *Por tema* y *Sesión* son independientes: puede guardar Word y PDF en una y solo HTML en otra. Si no marca ninguno, el programa lo avisa antes de buscar.
 
 ## Las luces de conexión
 
@@ -222,13 +271,13 @@ La lista de expedientes aparece en la pestaña *Expedientes* del resultado. Un d
     No distingue tildes ni mayúsculas y busca el **comienzo** de cada palabra: «universidad» encuentra «universidades», pero «penal» no encuentra «despenalizar».
 
 !!! atencion "Búsquedas largas"
-    Un eje de seis palabras en dos años puede tardar entre uno y tres minutos. Para períodos largos, acote por comisión o por tipo.
+    Un eje de seis palabras en dos años puede tardar entre uno y tres minutos. Para períodos largos, acote por comisión o por tipo. Si la búsqueda hace muchas consultas al sitio (más de 24), el programa lo avisa antes de empezar —«Búsqueda amplia»— y pregunta si se continúa.
 
 ## Guardar un eje propio
 
 >> Los ejes se pueden compartir con el equipo.
 
-Con **Guardar…** se guardan las palabras, exclusiones y comisión actuales con un nombre, para usarlas otra vez. **Borrar** elimina el eje elegido. Para que todo el equipo use los mismos ejes, pida a quien mantiene el programa que distribuya el archivo `ejes.json`.
+Con **Guardar…** se guardan las palabras, exclusiones y comisión actuales con un nombre, para usarlas otra vez: el programa pide el nombre en un cuadro (ver la figura de la sección «Grupos», en el capítulo siguiente) y, si ya existe un eje con ese nombre, pregunta si se lo reemplaza. **Borrar** elimina el eje elegido, después de pedir confirmación. Para que todo el equipo use los mismos ejes, pida a quien mantiene el programa que distribuya el archivo `ejes.json`.
 
 ## El Excel
 
@@ -262,11 +311,17 @@ También puede usar **Traer de un tema** para sumar todos los expedientes de un 
 
 >> Los grupos ordenan la lista.
 
-Arriba de la lista, el selector **Grupo** filtra lo que se ve, y el botón **Grupos** crea, renombra o borra grupos. Las casillas de la primera columna sirven para marcar varios a la vez.
+Arriba de la lista, el selector **Grupo** filtra lo que se ve, y el botón **Grupos** crea, renombra o borra grupos. **Grupo nuevo…** y **Renombrar este grupo…** piden el nombre en un cuadro; **Borrar este grupo** pide confirmación y no quita los expedientes de la lista. Las casillas de la primera columna sirven para marcar varios a la vez (la del encabezado marca todos).
+
+![Los cuadros que piden un nombre: «Grupo nuevo» y «Guardar eje temático»](capturas/17_cuadros_de_texto.png)
 
 >> «Acciones»: lo que se hace con los marcados.
 
 El botón **Acciones**, debajo de la lista, actúa sobre los expedientes marcados (o sobre la fila elegida): ponerle nombre, agregarlos a un grupo o sacarlos del que se está viendo, ver la ficha, generar el informe completo o quitarlos de la lista. El **clic derecho** sobre la lista abre el mismo menú.
+
+![Los menús «Acciones», «Informes» y «Grupos»](capturas/16_menus_seguimiento.png)
+
+El menú también tiene **Marcar todos** y **Vaciar la lista de seguimiento…**. Esta última quita todos los expedientes, pero antes pregunta si está seguro; los grupos quedan creados, vacíos.
 
 ## Revisar novedades
 
@@ -297,6 +352,12 @@ El botón **Informes**, debajo de la lista, arma informes de toda la lista (o de
 - **Estado de la lista (PDF)**: una tabla por grupo, lista para imprimir o enviar.
 - **Vencimientos**: los expedientes ordenados por fecha de caducidad, del que vence antes al que vence después. Los que caducan en menos de 60 días van en rojo, y los de menos de 15, además en negrita.
 - **Agenda de la semana**: las reuniones de comisión ya convocadas de hoy a siete días que tratan expedientes de la lista, día por día. Si una reunión trata varios, aparece una sola vez con todos ellos.
+
+Las dos vistas se abren en el navegador. Si la lista está vacía, el programa avisa «Lista vacía». Así se ven:
+
+![La vista «Vencimientos»](capturas/21_vencimientos.png)
+
+![La vista «Agenda de la semana»](capturas/22_agenda.png)
 
 !!! consejo "Vencimientos y agenda son instantáneos"
     Salen de la última revisión de cada expediente, sin consultar el sitio. Para que estén al día, presione antes **Revisar novedades**.
@@ -331,6 +392,72 @@ A partir del **plan de labor parlamentaria**, arma un único informe con cada as
 >> Escriba «OD 366/26» en la pestaña Expedientes.
 
 Para el informe de una sola orden del día no hace falta el plan: escriba, por ejemplo, `OD 366/26` en la pestaña **Expedientes**. Sus expedientes forman un único despacho.
+
+## Informe de votaciones
+
+>> Abajo, en la misma pestaña: «Votaciones de la sesión».
+
+Una vez hecha la sesión, la parte de abajo de la pestaña, **Votaciones de la sesión**, arma un informe de **cómo votó cada grupo de senadores**. Lee el voto nominal de cada acta publicada por el Senado, usa la fecha del plan de labor (si el plan no la trae, la pide) y no necesita que genere antes el informe de sesión.
+
+1. Cargue el plan de labor, para que el programa conozca la fecha de la sesión.
+2. Defina quién es oficialismo y quién oposición (ver el apartado siguiente). Se hace una sola vez y queda guardado.
+3. Si quiere que entren también las votaciones **artículo por artículo**, marque la casilla; por defecto quedan afuera, porque suelen ser decenas.
+4. Presione **Generar informe de votaciones**.
+
+>> Un archivo por formato elegido.
+
+El informe sale en los formatos que marcó para *Sesión* (HTML, Excel, PDF y CSV; Word no). Para cada votación muestra, por grupo, cuántos votaron a favor y cuántos en contra:
+
+| Tabla | Qué muestra |
+|---|---|
+| **Oficialismo y oposición** | Los votos de cada categoría que usted definió. |
+| **Bloque** | Los votos de cada bloque, de mayor a menor. |
+| **Provincia** | Los votos de las y los senadores de cada provincia. |
+| **Partido o alianza** y **Fin de mandato** | Solo en el Excel: los mismos totales por partido y por año de fin de mandato. |
+| **Voto de cada senador** | Una fila por senador, con su provincia, su categoría y su voto en cada votación. |
+
+![La página del informe de votaciones, abierta en el navegador (clasificación de ejemplo)](capturas/15_informe_votos.png)
+
+Cada votación lleva un enlace al **acta** en el sitio del Senado. El Excel agrega la hoja *Senadores*, con el voto de cada uno, y un CSV con una fila por senador y votación, para armar tableros.
+
+!!! atencion "Hay actas que todavía no se pueden leer"
+    En las sesiones muy recientes, algunas actas tardan en publicarse con la lista nominal. El programa informa, en el apartado *Avisos* del resumen, cuántas de las actas pudo leer, y el informe incluye solo esas. Vuelva a generarlo unos días después para completarlo.
+
+## Oficialismo y oposición
+
+>> La clasificación la define usted, no el programa.
+
+El Senado no publica quién es oficialismo y quién oposición: es una lectura política. Por eso **el programa no la decide**: la define cada usuario, y el informe lo aclara («no es una calificación del Senado»). Lo único que trae de fábrica es el bloque *La Libertad Avanza* como **Oficialismo**; todos los demás bloques quedan **Sin clasificar** hasta que usted los ubique. Hay cuatro categorías, de la más cercana al gobierno a la más lejana:
+
+| Categoría | Quiénes |
+|---|---|
+| **Oficialismo** | Los bloques o senadores del gobierno. |
+| **Simpatizante** | Dialoguistas que acompañan al gobierno. |
+| **Oposición dialoguista** | Los que negocian con el gobierno pero se inclinan hacia la oposición. |
+| **Oposición** | El resto de la oposición. |
+
+Para definirla, presione **Oficialismo y oposición…**, debajo de *Votaciones de la sesión*. El programa lee primero el listado oficial de senadores (unos segundos) y abre esta ventana:
+
+![La ventana «Oficialismo y oposición» (clasificación de ejemplo)](capturas/13_alineamientos.png)
+
+1. En la pestaña **Por bloque** están todos los bloques, con la cantidad de senadores de cada uno. Marque uno o varios (con **Ctrl** o **Mayús**).
+2. Presione la categoría que corresponde: **Oficialismo**, **Simpatizante**, **Oposición dialoguista**, **Oposición** o **Sin clasificar**.
+3. Si un senador no vota como su bloque, abra la pestaña **Por senador**, márquelo y elija su categoría: lo que defina por senador **pisa** lo de su bloque. En esa lista, un punto (•) en la columna *Ajuste* indica que el senador tiene una categoría propia. **Que siga a su bloque** deshace el ajuste.
+4. Presione **Guardar**. **Cancelar** descarta todo lo hecho en la ventana.
+
+!!! consejo "También se puede cambiar en el Excel"
+    En el Excel del informe, la hoja **Alineamientos** tiene una lista de bloques con su categoría en una lista desplegable, y la hoja *Senadores* una columna **Ajuste manual** para casos individuales. Al cambiar una celda, las demás hojas se recalculan solas, sin volver a generar el informe.
+
+!!! atencion "Si no clasificó a nadie más"
+    Con solo el oficialismo de fábrica, la tabla «Oficialismo y oposición» no tiene con qué comparar. El informe lo avisa («Todavía no se clasificó a los demás bloques…»). Defina las categorías antes de usar los números.
+
+## Lo que suma la versión taquigráfica
+
+>> Solo si la sesión ya se hizo.
+
+Con **Versión taquigráfica** marcada, cada asunto del informe de sesión suma cómo terminó el tratamiento, las votaciones y la versión revisada del proyecto con las modificaciones aprobadas en el recinto. Con **Sumario de cada proyecto (lento)**, cada expediente suma además una lectura automática de su articulado: el objeto, qué dispone cada artículo, las leyes que toca, plazos y montos. Es una lectura mecánica, sin inteligencia artificial, y el informe aclara que hay que verificarla en el texto oficial.
+
+En las tablas de expedientes de los informes de sesión y por tema hay además una columna **Autoría**, con el bloque de quienes firman cada proyecto (con más de tres bloques dice «Transversal»).
 
 # Asuntos entrados
 
@@ -381,8 +508,19 @@ El programa puede armarle todos los días un resumen con las **novedades de su l
 5. Presione **Enviar una prueba** y revise que el correo llegó.
 6. Presione **Guardar**.
 
-!!! consejo "No hace falta ninguna contraseña"
-    El resumen llega desde la cuenta de correo de la oficina, «Resumen parlamentario». Usted solo escribe la dirección donde quiere recibirlo. Si el primero llega a la carpeta de spam, márquelo como «No es spam».
+## El correo y su cuenta de envío
+
+>> Llega desde una cuenta de la oficina.
+
+El resumen **no sale de su casilla personal**: lo manda una cuenta de correo de la oficina, creada solo para esto («Resumen parlamentario»). Usted no inicia sesión ni escribe contraseñas: solo indica en **Tu correo** dónde quiere recibirlo. Al pie de la ventana, el programa dice desde qué cuenta llega:
+
+- **«Llega desde la cuenta de la oficina (…)»**: todo está listo.
+- **«Falta la cuenta de envío de la oficina…»**: en esa PC todavía no se cargó la cuenta, y el correo no va a salir. El aviso en pantalla funciona igual. Pida a quien mantiene el programa que la cargue (ver el Anexo C), o, si le entregaron el archivo `cuenta_envio.txt`, use **Elegir archivo de la cuenta…** y selecciónelo.
+
+La casilla **Enviarlo también los días sin novedades** hace que llegue un resumen aunque no haya nada nuevo; sin ella, esos días no se manda nada.
+
+!!! consejo "Si el correo no llega"
+    Presione **Enviar una prueba**. Si el programa dice «Correo de prueba enviado» y no lo ve, revise la carpeta de spam y márquelo como «No es spam»: los primeros correos de una cuenta nueva suelen caer ahí. Si el programa muestra un error, anótelo y avise a quien mantiene el programa.
 
 !!! consejo "Si a esa hora la PC estaba apagada"
     El resumen se arma desde su PC. Si a la hora elegida la PC estaba apagada o sin su sesión iniciada, se arma apenas usted entra. Sale una sola vez por día.
@@ -392,6 +530,8 @@ El programa puede armarle todos los días un resumen con las **novedades de su l
 >> Aparece abajo a la derecha.
 
 Si hay novedades, aparece una ventanita en la esquina inferior derecha, por encima de las demás, con un renglón por expediente («PE-99/26: Cambió la situación…») y la cantidad de asuntos entrados nuevos. Tiene tres botones:
+
+![El aviso en pantalla del resumen diario](capturas/14_aviso.png)
 
 - **Ver el resumen**: abre el resumen completo en el navegador, con los enlaces.
 - **Abrir el programa**.
@@ -432,13 +572,21 @@ Para dejar de recibirlo, vuelva a abrir la ventana, desmarque la primera casilla
 
 **Enlaces útiles** abre en el navegador los buscadores de proyectos del Senado y de Diputados, la Constitución Nacional, los reglamentos de ambas cámaras, las versiones taquigráficas, las votaciones nominales y los planes de labor.
 
-**Ayuda** tiene este **Manual de usuario**, un resumen de cómo funciona el programa, **Buscar actualizaciones** y la versión instalada.
+**Ayuda** tiene cinco opciones:
+
+- **Manual de usuario**: abre este manual.
+- **Cómo funciona**: un resumen, en una ventana, de cómo arma el programa cada informe (qué lee, cómo busca las reuniones y las votaciones, cómo estima la caducidad).
+- **Buscar actualizaciones**: consulta en el momento si hay una versión nueva, aunque ya haya avisado hoy.
+- **Volver a la versión anterior**: aparece solo después de haber actualizado desde el programa. Pregunta si quiere volver a la versión que tenía antes; el programa se cierra y se abre solo con la anterior, y no vuelve a ofrecerle la que dejó, pero sí la próxima que se publique.
+- **Acerca del programa**: dice la versión instalada y la carpeta donde el programa guarda su configuración y la caché.
 
 ## Versiones nuevas
 
 >> El programa avisa solo.
 
-Al abrir, una vez por día, el programa se fija si hay una versión más nueva. Si la hay, pregunta **«¿Querés instalarla ahora?»**: con **Sí**, la descarga, se cierra, se actualiza y se vuelve a abrir solo. Con **No**, no vuelve a preguntar por esa versión (puede instalarla después desde *Ayuda → Buscar actualizaciones*).
+Al abrir, una vez por día, el programa se fija si hay una versión más nueva. Si la hay, pregunta **«¿Querés instalarla ahora?»**: con **Sí**, la descarga, se cierra, se actualiza y se vuelve a abrir solo. Con **No**, no vuelve a preguntar por esa versión (puede instalarla después desde *Ayuda → Buscar actualizaciones*). El aviso lista, además, **qué cambia** en la versión nueva.
+
+![A la izquierda, «Acerca del programa»; a la derecha, el aviso de una versión nueva (versión de ejemplo)](capturas/20_avisos.png)
 
 !!! atencion "Si el programa está en una carpeta compartida"
     Si no tiene permiso para escribir en la carpeta del programa, el aviso ofrece abrir la página de descarga. Avise a quien mantiene el programa.
@@ -458,7 +606,9 @@ En las PCs donde el antivirus solo deja correr los programas aprobados por Infor
 
 >> Una carpeta por pestaña.
 
-Dentro de la carpeta de informes, cada pestaña guarda sus archivos en su propia carpeta: **Expedientes**, **Por tema**, **Seguimiento**, **Sesión** y **Asuntos entrados**. El botón **Carpeta** abre la carpeta del último informe.
+Dentro de la carpeta de informes, cada pestaña guarda sus archivos en su propia carpeta: **Expedientes**, **Por tema**, **Seguimiento**, **Sesión**, **Asuntos entrados** y **Votaciones** (el informe de cómo votó cada grupo de senadores). El botón **Carpeta** abre la carpeta del último informe.
+
+Otros archivos que el programa guarda para usted, en su carpeta de configuración, y que no hace falta tocar: la lista de seguimiento, la clasificación en oficialismo y oposición, la configuración del resumen diario y el último resumen armado (`ultimo_resumen.html`).
 
 # Si algo no funciona
 
@@ -467,6 +617,9 @@ Dentro de la carpeta de informes, cada pestaña guarda sus archivos en su propia
 >> Antes de avisar, pruebe estos pasos.
 
 - **Una luz amarilla o roja arriba a la derecha**: ver «Las luces de conexión». Amarilla es la PC sin internet; roja es el sitio sin respuesta.
+- **El correo del resumen diario no llega**: abra *Herramientas → Resumen diario (correo y aviso)…* y presione **Enviar una prueba**. Si dice que falta la cuenta de envío, hay que cargarla (ver el Anexo C). Si la prueba sale bien, revise la carpeta de spam.
+- **Las tablas de votaciones dicen «Sin clasificar»**: falta definir quién es oficialismo y quién oposición; ver «Oficialismo y oposición».
+- **Falta alguna votación en el informe de votaciones**: hay actas recientes que todavía no publican la lista nominal; vuelva a generarlo unos días después. Las votaciones artículo por artículo quedan afuera salvo que marque la casilla.
 - **Apareció la ventana «Búsqueda en pausa»**: el sitio no respondió después de varios reintentos. Elija **Continuar** (omitir ese asunto), **Reintentar** o **Cancelar**; ver «Si el sitio no responde en medio de una búsqueda».
 
 {{readme: Si algo no funciona}}
@@ -481,6 +634,12 @@ Dentro de la carpeta de informes, cada pestaña guarda sus archivos en su propia
 >> Tomado del README de esta versión.
 
 {{readme-novedades}}
+
+## Historial de versiones
+
+>> Todas las versiones, con su número.
+
+{{readme: Historial de versiones}}
 
 # Anexo B. Glosario
 
@@ -508,7 +667,39 @@ Dentro de la carpeta de informes, cada pestaña guarda sus archivos en su propia
 
 **Caché.** La memoria del programa con las páginas ya leídas, para no pedirlas otra vez.
 
-# Anexo C. Uso avanzado
+**Acta de votación.** El registro de una votación del recinto. Las nominales traen cómo votó cada senador: afirmativo, negativo, abstención o ausente.
+
+**Oficialismo, Simpatizante, Oposición dialoguista y Oposición.** Las cuatro categorías con que el programa agrupa a los senadores en el informe de votaciones. No son una clasificación oficial: la define cada usuario (ver «Oficialismo y oposición»).
+
+**Resumen diario.** El resumen de novedades del seguimiento y de asuntos entrados que el programa arma todos los días, por correo o con un aviso en pantalla.
+
+
+# Anexo C. Cuenta de envío del correo
+
+## Para quien mantiene el programa
+
+>> Se hace una vez; los usuarios no tocan nada.
+
+Esta sección es para quien administra el programa. El **resumen diario** sale desde **una cuenta de Gmail de la oficina, creada solo para esto**. Se configura una vez, y los usuarios solo escriben dónde quieren recibirlo.
+
+!!! paso "Configurar la cuenta, una sola vez"
+    1. En la cuenta de Gmail de la oficina, active la **verificación en dos pasos** y cree una **contraseña de aplicación** (16 letras) en la página de contraseñas de aplicación de Google.
+    2. Junto a `InformeExpediente.exe` (en la carpeta compartida, o en cada PC), cree un archivo **`cuenta_envio.txt`** con la dirección de la cuenta en el primer renglón y la contraseña de aplicación en el segundo.
+    3. Abra el programa, *Herramientas → Resumen diario*, y compruebe que al pie dice «Llega desde la cuenta de la oficina». Presione **Enviar una prueba**.
+
+!!! atencion "La cuenta no va dentro del programa"
+    El `.exe` se publica en Releases: si llevara la cuenta adentro, cualquiera que lo descargue podría sacarla. Por eso vive en `cuenta_envio.txt`, que no se sube al repositorio. Como cualquiera con acceso a ese archivo podría leer la contraseña, la cuenta tiene que servir **solo** para esto; si se filtra, se borra esa contraseña de aplicación en Google y se crea otra.
+
+>> Si cambia la contraseña de la cuenta.
+
+**Si se cambia la contraseña de la cuenta**, Google borra sus contraseñas de aplicación: hay que crear una nueva y reemplazarla en `cuenta_envio.txt`. No hace falta recompilar ni reinstalar nada.
+
+Otros datos útiles:
+
+- **Tarea programada.** Al guardar, Windows crea la tarea «Informe de Expedientes - resumen diario», que a la hora elegida corre el programa sin ventana. Si la PC estaba apagada, el resumen se arma apenas el usuario entra; sale una sola vez por día.
+- **Límite y registros.** Gmail admite unos 500 envíos por día. Lo que pasa en cada envío queda en `correo.log`, en la carpeta de configuración.
+
+# Anexo D. Uso avanzado
 
 ## Línea de comandos
 
