@@ -40,7 +40,7 @@ SOMBREADO = {"A favor": "E3F0E6", "En contra": "F5E1DE", "Dividido": "ECECEC", "
 
 METODO = ("Votos tomados del acta nominal de cada votación (PDF del sitio del H. Senado de la Nación) y cruzados por "
           "nombre con el listado oficial de senadores. Bloque, provincia y partido o alianza son los actuales. La "
-          "clasificación en oficialismo, simpatizante y oposición la define quien usa el programa; no es una "
+          "clasificación en oficialismo, simpatizante, oposición dialoguista y oposición la define quien usa el programa; no es una "
           "calificación del Senado.")
 
 
@@ -132,6 +132,7 @@ tr{break-inside:avoid}
 .res{display:block;font-weight:400;color:#555;font-size:9.5px}
 .clasif{font-size:11px;margin:0 0 6px}
 .clasif strong{font-variant:small-caps;letter-spacing:.04em}
+a{color:#1f3a5f}
 footer{margin-top:28px;padding-top:8px;border-top:1px solid #1a1a1a;font-size:10px;color:#555}
 footer p{margin:3px 0}
 """
@@ -155,6 +156,46 @@ def _tabla_html(res: ResultadoVotos, dimension: str) -> str:
     return f"<table><thead>{cab}</thead><tbody>{''.join(cuerpo)}</tbody></table>"
 
 
+def _enlace_acta(vn: VotacionNominal, texto: str | None = None) -> str:
+    """El número de acta como enlace al PDF oficial (solo http/https); sin PDF, solo el número."""
+    texto = _e(texto if texto is not None else vn.acta.numero_en_sesion)
+    url = vn.acta.url_pdf or ""
+    return f"<a href='{_e(url)}'>{texto}</a>" if url.startswith(("http://", "https://")) else texto
+
+
+ABREVIATURA_VOTO = {"AFIRMATIVO": "Afirm.", "NEGATIVO": "Neg.", "ABSTENCION": "Abst.", "AUSENTE": "Aus."}
+TONO_VOTO = {"AFIRMATIVO": "E3F0E6", "NEGATIVO": "F5E1DE", "ABSTENCION": "FFF4D6", "AUSENTE": "ECECEC"}
+
+
+def _tabla_senadores_html(res: ResultadoVotos) -> str:
+    """Una fila por senador, agrupados por provincia (cada una tiene tres), con su voto en cada acta."""
+    votos_de: dict = {}
+    for vn in res.mostradas:
+        for v in vn.votos:
+            votos_de.setdefault(v.senador.id if v.senador else v.nombre, {})[vn.acta.id] = v.voto
+    filas_sen = sorted(filas_senadores(res), key=lambda kv: (kv[1] is None, kv[1].provincia if kv[1] else "",
+                                                             kv[1].legible if kv[1] else str(kv[0])))
+    cab = ("<tr><th class='grupo'>Provincia</th><th class='grupo'>Senador</th><th class='grupo'>Bloque</th>"
+           "<th class='grupo'>Alineamiento</th>"
+           + "".join(f"<th>{_enlace_acta(vn, 'Acta ' + str(vn.acta.numero_en_sesion))}</th>" for vn in res.mostradas)
+           + "</tr>")
+    cuerpo, anterior = [], None
+    for clave, s in filas_sen:
+        provincia = s.provincia if s else SIN_IDENTIFICAR
+        celdas = []
+        for vn in res.mostradas:
+            voto = votos_de.get(clave, {}).get(vn.acta.id)
+            estilo = f" style='background:#{TONO_VOTO[voto]}'" if voto in TONO_VOTO else ""
+            celdas.append(f"<td class='c'{estilo}>{_e(ABREVIATURA_VOTO.get(voto, '—'))}</td>")
+        cuerpo.append(f"<tr><td class='grupo'>{_e(provincia) if provincia != anterior else ''}</td>"
+                      f"<td class='grupo'>{_e(s.legible if s else clave)}</td>"
+                      f"<td class='grupo'>{_e(s.bloque if s else SIN_IDENTIFICAR)}</td>"
+                      f"<td class='grupo'>{_e(res.alineamientos.de(s) if s else alin_mod.SIN_CLASIFICAR)}</td>"
+                      f"{''.join(celdas)}</tr>")
+        anterior = provincia
+    return f"<table><thead>{cab}</thead><tbody>{''.join(cuerpo)}</tbody></table>"
+
+
 def generar_html(res: ResultadoVotos) -> str:
     p = [membrete_html("Votaciones nominales", f"Informe del {res.generado:%d/%m/%Y, %H:%M} h"),
          f"<h1>Sesión del {_e(fecha_larga(res.fecha))}</h1>",
@@ -162,7 +203,7 @@ def generar_html(res: ResultadoVotos) -> str:
          "<h2>Votaciones consideradas</h2><table><thead><tr><th>N° de acta</th><th class='grupo'>Votación</th>"
          "<th>Resultado</th><th>Afirmativos</th><th>Negativos</th><th>Abstenciones</th><th>Ausentes</th></tr></thead>"
          "<tbody>" + "".join(
-             f"<tr><td class='c'>{_e(v.acta.numero_en_sesion)}</td><td class='grupo' style='white-space:normal'>"
+             f"<tr><td class='c'>{_enlace_acta(v)}</td><td class='grupo' style='white-space:normal'>"
              f"{_e(v.titulo)}</td><td class='c'>{_e(_resultado_corto(v).split(' ')[0])}</td>"
              f"<td class='n'>{v.afirmativos}</td><td class='n'>{v.negativos}</td><td class='n'>{v.abstenciones}</td>"
              f"<td class='n'>{v.ausentes}</td></tr>" for v in res.mostradas) + "</tbody></table>"]
@@ -172,15 +213,17 @@ def generar_html(res: ResultadoVotos) -> str:
             clasif = _clasificacion(res)
             p.append("".join(f"<p class='clasif'><strong>{_e(c)}:</strong> {_e(t)}</p>" for c, t in clasif
                              if t != "—" or c != alin_mod.SIN_CLASIFICAR))
-            if all(t == "—" for c, t in clasif if c in ("Simpatizante", "Oposición")):
-                p.append("<p class='nota'>Todavía no se clasificó a los demás bloques como simpatizantes u "
-                         "oposición.</p>")
+            if all(t == "—" for c, t in clasif if c != "Oficialismo" and c != alin_mod.SIN_CLASIFICAR):
+                p.append("<p class='nota'>Todavía no se clasificó a los demás bloques como simpatizantes, oposición "
+                         "dialoguista u oposición.</p>")
         p.append(_tabla_html(res, clave))
+    p.append("<h2>Voto de cada senador</h2><p class='nota'>Agrupados por provincia (cada una tiene tres senadores). "
+             "El número de acta lleva al PDF oficial de la votación.</p>")
+    p.append(_tabla_senadores_html(res))
     p.append("<footer><p><strong>Cómo leer las tablas.</strong> Cada celda indica los votos afirmativos / negativos "
              "del grupo en esa votación (el número de acta está arriba, con el resultado total). Verde: el grupo votó "
-             "a favor; rojo: en contra; gris: dividido. «Ausencias» suma las del grupo en todas las votaciones. El voto "
-             "de cada senador, las abstenciones y los demás agrupamientos (partido o alianza, fin de mandato) están en "
-             "el Excel.</p>"
+             "a favor; rojo: en contra; gris: dividido. «Ausencias» suma las del grupo en todas las votaciones. Los demás "
+             "agrupamientos (partido o alianza, fin de mandato) están en el Excel.</p>"
              f"<p>{_e(METODO)} Programa Informe de Expedientes, versión {_e(__version__)}.</p>"
              + ("<p>Avisos: " + " ".join(_e(x) for x in res.advertencias) + "</p>" if res.advertencias else "")
              + "</footer>")

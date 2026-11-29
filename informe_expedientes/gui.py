@@ -371,21 +371,24 @@ class DialogoAlineamientos(tk.Toplevel):
         super().__init__(padre)
         self.title("Oficialismo y oposición")
         self.transient(padre)
-        self.geometry("780x540")
+        ancho = min(1000, self.winfo_screenwidth() - 120)               # grande para que se lea todo, sin llegar a
+        alto = min(700, self.winfo_screenheight() - 140)                # pantalla completa
+        self.geometry(f"{ancho}x{alto}")
+        self.minsize(min(900, ancho), min(560, alto))
         self.padron = padron
         self.alin = alin_mod.Alineamientos(dict(alineamientos.bloques), dict(alineamientos.senadores))
         self.al_guardar = al_guardar
-        ttk.Label(self, wraplength=730, justify="left",
-                  text="Elegí a quiénes tratar como oficialismo, simpatizantes u oposición. Marcá uno o varios y "
+        ttk.Label(self, wraplength=ancho - 50, justify="left",
+                  text="Elegí a quiénes tratar como oficialismo, simpatizantes, oposición dialoguista u oposición. Marcá uno o varios y "
                        "tocá la categoría. Lo que definas por senador pisa lo de su bloque. Es tu clasificación: el "
                        "programa no decide quién es quién (solo parte con La Libertad Avanza como oficialismo)."
                   ).pack(anchor="w", padx=12, pady=(10, 6))
         self.cuaderno = ttk.Notebook(self)
         self.cuaderno.pack(fill="both", expand=True, padx=12)
-        self.arbol_bloques = self._arbol((("bloque", "Bloque", 330), ("senadores", "Senadores", 90),
-                                          ("categoria", "Categoría", 170)))
-        self.arbol_senadores = self._arbol((("senador", "Senador", 250), ("bloque", "Bloque", 210),
-                                            ("categoria", "Categoría", 120), ("ajuste", "Ajuste", 60)))
+        self.arbol_bloques = self._arbol((("bloque", "Bloque", 400), ("senadores", "Senadores", 100),
+                                          ("categoria", "Categoría", 200)))
+        self.arbol_senadores = self._arbol((("senador", "Senador", 280), ("bloque", "Bloque", 250),
+                                            ("categoria", "Categoría", 170), ("ajuste", "Ajuste", 70)))
         self.cuaderno.add(self.arbol_bloques.master, text="Por bloque")
         self.cuaderno.add(self.arbol_senadores.master, text="Por senador")
         barra = ttk.Frame(self)

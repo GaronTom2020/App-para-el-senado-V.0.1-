@@ -210,8 +210,8 @@ def test_excel_oficialismo_y_oposicion_coincide_con_el_analisis(tmp_path):
     hoja = libro["Oficialismo y oposición"]
     assert hoja["D7"].value.startswith("=COUNTIF(") and valores["D7"] == 21        # senadores de cada categoría
     for j, vn in enumerate(res.mostradas):
-        for k, f in enumerate(vs.por_grupo(vn, "alineamiento", res.alineamientos)):
-            c0 = 4 + 4 * k
+        for f in vs.por_grupo(vn, "alineamiento", res.alineamientos):             # omite las categorías vacías
+            c0 = 4 + 4 * alin.OPCIONES.index(f.grupo)
             esperado = (f.afirmativos, f.negativos, f.abstenciones, f.ausentes)
             obtenido = tuple(valores[hoja.cell(row=8 + j, column=c0 + i).coordinate] for i in range(4))
             assert obtenido == esperado, (vn.titulo, f.grupo)
@@ -226,7 +226,7 @@ def test_excel_el_ajuste_manual_cambia_el_resultado(tmp_path):
     fila_abad = next(r for r in range(6, 78) if libro["Senadores"].cell(row=r, column=1).value == "Abad, Maximiliano")
     libro["Senadores"].cell(row=fila_abad, column=6).value = "Oposición"            # era de la UCR (simpatizante)
     despues = _recalcular(libro)
-    assert (antes["H7"], despues["H7"]) == (10, 9) and (antes["L7"], despues["L7"]) == (22, 23)
+    assert (antes["H7"], despues["H7"]) == (10, 9) and (antes["P7"], despues["P7"]) == (22, 23)
     libro["Alineamientos"]["B6"].value = "Oficialismo"                              # y si se cambia un bloque entero
     assert _recalcular(libro)["D7"] == 21 + 22
 
@@ -254,12 +254,40 @@ def test_pagina_blanca_con_membrete(tmp_path):
     assert "Honorable Senado de la Nación" in html and "Sesión del 29 de octubre de 2026" in html
     assert "data:image/png;base64," in html and "border-bottom:4px double" in html          # escudo y filete doble
     assert [m for m in re.findall(r"<h2>(.*?)</h2>", html)] == [
-        "Votaciones consideradas", "Oficialismo y oposición", "Bloque", "Provincia"]
+        "Votaciones consideradas", "Oficialismo y oposición", "Bloque", "Provincia", "Voto de cada senador"]
     assert "<strong>Oficialismo:</strong> La Libertad Avanza (21)" in html
     assert "<strong>Simpatizante:</strong> UCR - Unión Cívica Radical (10)" in html
     assert "<strong>Oposición:</strong> Justicialista (22)" in html
     assert ">21 / 0<" in html and "Votaron distinto" not in html                           # tabla, no relato
     assert "no es una calificación del Senado" in html
+
+
+def test_pagina_voto_de_cada_senador_y_enlaces_a_las_actas():
+    res = _res()
+    html = informe_votos.generar_html(res)
+    seccion = html.split("<h2>Voto de cada senador</h2>")[1]
+    assert seccion.count("<tr>") == 1 + 72                                                # cabecera + un senador por fila
+    fila_abad = next(f for f in seccion.split("</tr>") if "Abad, Maximiliano" in f)
+    assert "Buenos Aires" in fila_abad and "Simpatizante" in fila_abad and "Afirm." in fila_abad
+    con_pdf = [vn for vn in res.mostradas if vn.acta.url_pdf]
+    assert con_pdf
+    for vn in con_pdf:
+        assert f"<a href='{vn.acta.url_pdf}'>" in html
+
+
+def test_enlace_de_acta_solo_http_y_sin_pdf():
+    vn = _res().mostradas[0]
+    vn.acta.url_pdf = "javascript:alert(1)"
+    assert "<a " not in informe_votos._enlace_acta(vn)
+    vn.acta.url_pdf = ""
+    assert informe_votos._enlace_acta(vn) == str(vn.acta.numero_en_sesion)
+
+
+def test_oposicion_dialoguista_es_una_categoria_entre_simpatizante_y_oposicion():
+    assert alin.CATEGORIAS == ("Oficialismo", "Simpatizante", "Oposición dialoguista", "Oposición")
+    a = alin.Alineamientos()
+    a.fijar_bloque("Justicialista", "Oposición dialoguista")
+    assert a.del_bloque("Justicialista") == "Oposición dialoguista"
 
 
 def test_pagina_avisa_si_no_se_clasifico_a_los_demas():
