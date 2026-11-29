@@ -1,4 +1,7 @@
-"""Quién es oficialismo, simpatizante u oposición: lo define el usuario, no el programa.
+"""Quién es oficialismo, simpatizante, oposición dialoguista u oposición: lo define el usuario, no el programa.
+
+«Simpatizante» es el dialoguista que acompaña al gobierno; «Oposición dialoguista», el que negocia pero se inclina
+hacia la oposición.
 
 Se clasifica por bloque y, si hace falta, senador por senador (el ajuste de un senador manda sobre su bloque).
 Lo elegido se guarda en `alineamientos.json` en la carpeta del programa y se usa en el informe de votaciones.
@@ -16,7 +19,7 @@ from pathlib import Path
 from . import config
 from .senadores import Legislador
 
-CATEGORIAS = ("Oficialismo", "Simpatizante", "Oposición")
+CATEGORIAS = ("Oficialismo", "Simpatizante", "Oposición dialoguista", "Oposición")   # de más a menos cerca del gobierno
 SIN_CLASIFICAR = "Sin clasificar"
 OPCIONES = CATEGORIAS + (SIN_CLASIFICAR,)
 BLOQUES_INICIALES = {"La Libertad Avanza": "Oficialismo"}
