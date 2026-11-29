@@ -120,10 +120,10 @@ Cada cambio entra al programa por un *pull request* (PR) en GitHub: un pedido de
 | 1.2.2 | Parche | #29 | Actualización de componentes: pypdf 7.0.1 | |
 | 1.2.3 | Parche | #31 | Historial de versiones al día | 1.2.3 |
 | 1.3.0 | Función | #32 | Diputados: lectura del buscador nuevo (solo datos oficiales, corroborados con la ficha del Senado) | 1.3.0 |
-| 1.4.0 | Función | #34 | Luces de conexión HSN y HCDN; las búsquedas respetan las luces; reintentos y pausa (Continuar, Reintentar, Cancelar); barra de menús propia; hemiciclo solo | |
-| 1.5.0 | Función | #36 | Actualizaciones en PCs con antivirus por huella: se prueba el .exe nuevo antes de reemplazar y, si lo bloquea, se muestra la huella para pedir la aprobación a Informática | |
-| 1.6.0 | Función | — | Informe de votaciones de la sesión (oficialismo y oposición, bloque, provincia); sumario del proyecto y autoría por bloque en los informes; membrete y estética institucional en todos | 1.6.0 |
-| 1.7.0 | Función | — | Categoría «Oposición dialoguista»; voto de cada senador (por provincia) y links a las actas en la página del informe de votaciones; ventana de clasificación más grande | 1.7.0 |
+| 1.4.0 | Función | #34 | Luces de conexión HSN y HCDN; las búsquedas respetan las luces; reintentos y pausa (Continuar, Reintentar, Cancelar); barra de menús propia; hemiciclo solo | 1.4.0 |
+| 1.5.0 | Función | #36 | Actualizaciones en PCs con antivirus por huella: se prueba el .exe nuevo antes de reemplazar y, si lo bloquea, se muestra la huella para pedir la aprobación a Informática | 1.5.0 |
+| 1.6.0 | Función | #37 | Informe de votaciones de la sesión (oficialismo y oposición, bloque, provincia); sumario del proyecto y autoría por bloque en los informes; membrete y estética institucional en todos | 1.6.0 |
+| 1.7.0 | Función | #38 | Categoría «Oposición dialoguista»; voto de cada senador (por provincia) y links a las actas en la página del informe de votaciones; ventana de clasificación más grande | |
 
 Desde la 1.1.3, la versión publicada es exactamente la de la tabla.
 
