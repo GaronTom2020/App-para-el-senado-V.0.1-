@@ -20,7 +20,7 @@
 
 # Sistema de Información Parlamentaria — H. Senado de la Nación
 
-Versión actual: **1.7.0**. Programa de escritorio con cinco modos:
+Versión actual: **1.7.1**. Programa de escritorio con cinco modos:
 
 | | Modo | Qué hace |
 |:-:|---|---|
@@ -124,6 +124,7 @@ Cada cambio entra al programa por un *pull request* (PR) en GitHub: un pedido de
 | 1.5.0 | Función | #36 | Actualizaciones en PCs con antivirus por huella: se prueba el .exe nuevo antes de reemplazar y, si lo bloquea, se muestra la huella para pedir la aprobación a Informática | 1.5.0 |
 | 1.6.0 | Función | #37 | Informe de votaciones de la sesión (oficialismo y oposición, bloque, provincia); sumario del proyecto y autoría por bloque en los informes; membrete y estética institucional en todos | 1.6.0 |
 | 1.7.0 | Función | #38 | Categoría «Oposición dialoguista»; voto de cada senador (por provincia) y links a las actas en la página del informe de votaciones; ventana de clasificación más grande | 1.7.0 |
+| 1.7.1 | Parche | #41 | Manual completo: oficialismo y oposición, votaciones, formatos, resumen diario y cuenta de envío, pestañas, menús y ventanas, con capturas nuevas | 1.7.1 |
 
 Desde la 1.1.3, la versión publicada es exactamente la de la tabla.
 

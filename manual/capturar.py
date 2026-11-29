@@ -28,6 +28,7 @@ from informe_expedientes import gui  # noqa: E402
 from informe_expedientes.servicio import Opciones, generar  # noqa: E402
 
 HOY = date(2026, 10, 30)
+ORIGINALES: dict = {}
 
 
 def _por_pantalla(_widget, x, y, ancho, alto):
@@ -137,6 +138,238 @@ def capturar_pausa(app) -> None:
     app._preguntar_pausa("el informe de S-351/25", "sin respuesta del sitio")
 
 
+def _ventana_nueva(app):
+    return next(w for w in reversed(app.winfo_children()) if isinstance(w, gui.tk.Toplevel))
+
+
+def capturar_formatos(app) -> None:
+    """Herramientas → Formatos de los informes."""
+    app._elegir_formatos()
+    ventana = _ventana_nueva(app)
+    ventana.attributes("-topmost", True)
+    ventana.grab_release()
+    capturar(app, "12_formatos", ventana)
+    ventana.destroy()
+
+
+def capturar_alineamientos(app) -> None:
+    """«Oficialismo y oposición…»: con el listado oficial de senadores de las páginas de prueba y una clasificación
+    de ejemplo (la real la define cada usuario)."""
+    from informe_expedientes import alineamientos as alin, senadores
+    from conftest import leer
+    padron = senadores.Padron(senadores.parsear_listado(leer("senadores_listado.json")))
+    alineamientos = alin.Alineamientos()
+    alineamientos.fijar_bloque("UCR - Unión Cívica Radical", "Simpatizante")
+    alineamientos.fijar_bloque("Justicialista", "Oposición")
+    ventana = gui.DialogoAlineamientos(app, padron, alineamientos, lambda _a: None)
+    ventana.attributes("-topmost", True)
+    ventana.grab_release()
+    capturar(app, "13_alineamientos", ventana)
+    ventana.destroy()
+
+
+def informe_de_votaciones() -> None:
+    """La página del informe de votaciones de la sesión del 29/10/2026 (la que se abre en el navegador)."""
+    from informe_expedientes import alineamientos as alin, informe_votos, votos_sesion
+    alineamientos = alin.Alineamientos()
+    alineamientos.fijar_bloque("UCR - Unión Cívica Radical", "Simpatizante")
+    alineamientos.fijar_bloque("Justicialista", "Oposición")
+    res = votos_sesion.leer(ClienteFalso(), date(2026, 10, 29), votos_sesion.OpcionesVotos(alineamientos=alineamientos),
+                            hoy=date(2026, 10, 31))
+    (SALIDA / "informe_votos_ejemplo.html").write_text(informe_votos.generar_html(res), encoding="utf-8")
+
+
+def capturar_aviso() -> None:
+    """El aviso en pantalla del resumen diario, con novedades de ejemplo."""
+    import tkinter
+    from informe_expedientes import asuntos_entrados, correo, seguimiento
+    seguido = seguimiento.Seguido
+    revisiones = [
+        seguimiento.Revision(seguido("PE-99/26", alias="Presupuesto 2027"), [seguimiento.Novedad(
+            "situacion", "Cambió la situación: con dictamen de comisión"), seguimiento.Novedad(
+            "dictamen", "Orden del Día N° 413/26")]),
+        seguimiento.Revision(seguido("S-351/25"), [seguimiento.Novedad("convocatoria", "Reunión convocada: Salud, 04/11")]),
+        seguimiento.Revision(seguido("CD-14/24"), [seguimiento.Novedad("caducidad", "Caduca en menos de 60 días")]),
+    ]
+    resumen = correo.Resumen(seguimiento=seguimiento.ResultadoSeguimiento(revisiones),
+                             asuntos=[asuntos_entrados.Asunto.__new__(asuntos_entrados.Asunto) for _ in range(7)],
+                             generado=__import__("datetime").datetime(2026, 10, 30, 7, 30))
+    original = tkinter.Tk.mainloop
+
+    def tomar(ventana, *_a, **_k):
+        ventana.update()
+        capturar(ventana, "14_aviso", ventana)
+        ventana.destroy()
+
+    tkinter.Tk.mainloop = tomar
+    try:
+        correo.mostrar_aviso(resumen)
+    finally:
+        tkinter.Tk.mainloop = original
+
+
+def _unir(nombres: list[str], salida: str, vertical: bool = True) -> None:
+    """Junta varias capturas chicas en una sola figura y borra las parciales."""
+    ims = [Image.open(SALIDA / f"{n}.png").convert("RGB") for n in nombres]
+    if vertical:
+        hoja = Image.new("RGB", (max(i.width for i in ims), sum(i.height for i in ims) + 8 * (len(ims) - 1)), (185, 200, 222))
+        y = 0
+        for i in ims:
+            hoja.paste(i, (0, y))
+            y += i.height + 8
+    else:
+        hoja = Image.new("RGB", (sum(i.width for i in ims) + 8 * (len(ims) - 1), max(i.height for i in ims)), (185, 200, 222))
+        x = 0
+        for i in ims:
+            hoja.paste(i, (x, 0))
+            x += i.width + 8
+    hoja.save(SALIDA / f"{salida}.png")
+    for n in nombres:
+        (SALIDA / f"{n}.png").unlink(missing_ok=True)
+
+
+def _recortar(nombre: str, alto: int) -> None:
+    """Deja solo la parte de arriba de una captura (el resto es espacio en blanco)."""
+    imagen = Image.open(SALIDA / f"{nombre}.png")
+    imagen.crop((0, 0, imagen.width, min(alto, imagen.height))).save(SALIDA / f"{nombre}.png")
+
+
+def _ventana_nativa(app, nombre: str, abrir) -> None:
+    """Captura un cuadro de mensaje de Windows (los de aceptar / cancelar): mientras está abierto, lo busca como
+    ventana en primer plano, la fotografía y la cierra."""
+    import ctypes
+    from ctypes import wintypes
+    user32 = ctypes.windll.user32
+
+    def tomar() -> None:
+        hwnd = user32.GetForegroundWindow()
+        caja = wintypes.RECT()
+        user32.GetWindowRect(hwnd, ctypes.byref(caja))
+        imagen = _por_pantalla(None, caja.left, caja.top, caja.right - caja.left, caja.bottom - caja.top)
+        imagen.save(SALIDA / f"{nombre}.png")
+        print("captura", nombre, "(ventana de Windows)", flush=True)
+        user32.PostMessageW(hwnd, 0x0111, 7, 0)                 # WM_COMMAND, «No» (si tiene ese botón)
+        user32.PostMessageW(hwnd, 0x0010, 0, 0)                 # WM_CLOSE (los de solo «Aceptar»)
+
+    app.after(900, tomar)
+    abrir()
+
+
+def _con_ventana_de_tk(app, nombre: str, abrir) -> None:
+    """Un cuadro de Tk (pide un texto): se fotografía cuando ya está abierto y se cierra."""
+    def tomar() -> None:
+        ventana = _ventana_nueva(app)
+        ventana.attributes("-topmost", True)
+        capturar(app, nombre, ventana)
+        ventana.destroy()
+    app.after(700, tomar)
+    abrir()
+
+
+def _boton_de_menu(app, texto: str):
+    pendientes = [app]
+    while pendientes:
+        w = pendientes.pop()
+        try:
+            if w.winfo_class() == "TMenubutton" and str(w.cget("text")) == texto and w.winfo_ismapped():
+                return w
+        except gui.tk.TclError:
+            pass
+        pendientes.extend(w.winfo_children())
+    raise LookupError(texto)
+
+
+def _capturar_menu(app, nombre: str, boton, menu, ancho: int, alto: int) -> None:
+    """El menú desplegado de un botón, con el botón."""
+    x, y = boton.winfo_rootx(), boton.winfo_rooty()
+
+    def tomar() -> None:
+        imagen = _por_pantalla(None, x - 6, y - 6, ancho, alto)
+        imagen.save(SALIDA / f"{nombre}.png")
+        print("captura", nombre, "(menú)", flush=True)
+        menu.unpost()
+        import ctypes
+        for evento in (0, 2):                                    # Esc: sale del menú aunque unpost no alcance
+            ctypes.windll.user32.keybd_event(0x1B, 0, evento, 0)
+    app.after(700, tomar)
+    menu.tk_popup(x, y + boton.winfo_height())
+    menu.grab_release()
+
+
+def capturar_seguimiento(app, hoy) -> None:
+    """La pestaña Seguimiento con tres expedientes de ejemplo; sus menús; las vistas de vencimientos y agenda; los
+    cuadros de grupo y de eje."""
+    from informe_expedientes import seguimiento
+    lista = app.lista_seguimiento
+    for numero, alias in (("S-351/25", "Ley de Salud Mental"), ("CD-14/24", ""), ("PE-99/26", "Presupuesto 2027")):
+        lista.agregar(numero, alias=alias, grupo="Salud" if numero == "S-351/25" else "Presupuesto")
+    seguimiento.revisar(lista, ClienteFalso(), seguimiento.OpcionesSeguimiento(
+        formatos=(), carpeta_salida=Path(tempfile.mkdtemp(prefix="seg_"))), hoy=hoy)
+    app.var_seg_grupo.set("Todos")
+    app._llenar_seguimiento()
+    app.modos.select(2)
+    capturar(app, "05_seguimiento", app.modos)
+    mb = _boton_de_menu(app, "Acciones")
+    app.arbol_seguimiento.selection_set(app.arbol_seguimiento.get_children()[0])
+    app.update()
+    _capturar_menu(app, "_acciones", mb, app.menu_acciones, 256, 262)
+    app.update()
+    mi = _boton_de_menu(app, "Informes")
+    informes = mi.nametowidget(str(mi.cget("menu")))
+    _capturar_menu(app, "_informes", mi, informes, 196, 164)
+    app.update()
+    mg = _boton_de_menu(app, "Grupos")
+    grupos = mg.nametowidget(str(mg.cget("menu")))
+    _capturar_menu(app, "_grupos", mg, grupos, 190, 128)
+    _unir(["_acciones", "_informes", "_grupos"], "16_menus_seguimiento", vertical=False)
+    # Las dos vistas que se abren en el navegador.
+    (SALIDA / "vencimientos_ejemplo.html").write_text(seguimiento.html_vencimientos(lista, hoy=hoy), encoding="utf-8")
+    (SALIDA / "agenda_ejemplo.html").write_text(seguimiento.html_agenda(lista, hoy=hoy), encoding="utf-8")
+    # Cuadros que piden un texto.
+    _con_ventana_de_tk(app, "_grupo", app._nuevo_grupo)
+    app.var_palabras.set("universidad, financiamiento")
+    app.modos.select(1)
+    _con_ventana_de_tk(app, "_eje", app._guardar_eje)
+    _unir(["_grupo", "_eje"], "17_cuadros_de_texto")
+    app.modos.select(0)
+
+
+def capturar_registro_y_lista(app) -> None:
+    """La pestaña Registro con lo que anota el programa y la lista con casillas de un informe por tema."""
+    from informe_expedientes.busqueda import Consulta
+    from informe_expedientes.tematico import OpcionesTematicas, generar_tematico
+    res = generar_tematico(Consulta(palabras=["universidad"], anio_desde=2023, anio_hasta=2026, tipos={"PL", "PR", "PC"}),
+                           OpcionesTematicas(carpeta_salida=Path(tempfile.mkdtemp(prefix="tema_"))), ClienteFalso(),
+                           hoy=HOY)
+    app._mostrar_tematico(res)
+    app.pestanias.select(app.arbol_expedientes.master)
+    capturar(app, "18_lista_de_resultados", app.pestanias)
+    _recortar("18_lista_de_resultados", 250)
+    app._registro("— Informe de S-351/25")
+    app._registro("Se leyó la ficha del Senado.")
+    app._registro("Diputados: sin respuesta del sitio (reintento 1 de 3, espera de 3 segundos).")
+    app._registro("Informe de S-351/25 guardado.")
+    app.pestanias.select(app.txt_registro.master)
+    capturar(app, "19_registro", app.pestanias)
+    _recortar("19_registro", 170)
+
+
+def capturar_avisos_de_windows(app) -> None:
+    """Los cuadros de mensaje que usa el programa: Acerca del programa y Versión nueva."""
+    from informe_expedientes import actualizaciones
+    anulados = {n: getattr(gui.messagebox, n) for n in ORIGINALES}
+    for n, f in ORIGINALES.items():                       # los cuadros reales, que capturar.py había anulado
+        setattr(gui.messagebox, n, f)
+    try:
+        _ventana_nativa(app, "_acerca", app._acerca)
+        _ventana_nativa(app, "_version", lambda: app._ofrecer_version(actualizaciones.Version(
+            "1.8.0", "https://github.com/", None, "* Informe de votaciones más claro\n* Arreglo en el aviso diario"), True))
+        _unir(["_acerca", "_version"], "20_avisos", vertical=False)
+    finally:
+        for n, f in anulados.items():
+            setattr(gui.messagebox, n, f)
+
+
 def principal() -> None:
     if sys.platform.startswith("win"):
         import ctypes
@@ -158,6 +391,7 @@ def principal() -> None:
     gui.Aplicacion._buscar_version = lambda *_a, **_k: None
     gui.Aplicacion._lanzar_comprobacion = lambda *_a, **_k: None      # las luces no consultan los sitios de verdad
     for nombre in ("showinfo", "showwarning", "showerror", "askyesno", "askokcancel", "askyesnocancel"):
+        ORIGINALES[nombre] = getattr(gui.messagebox, nombre)
         setattr(gui.messagebox, nombre, lambda titulo="", texto="", *_a, _n=nombre, **_k:
                 print(f"aviso omitido ({_n}): {titulo}", flush=True) or False)
     app = gui.Aplicacion()
@@ -187,6 +421,8 @@ def principal() -> None:
     # La ventana del resumen diario por correo, con dos grupos de ejemplo.
     app.lista_seguimiento.crear_grupo("Presupuesto")
     app.lista_seguimiento.crear_grupo("Salud")
+    from informe_expedientes import correo
+    correo.cuenta_envio = lambda: ("resumen.parlamentario@ejemplo.gob.ar", "")     # como en una PC con la cuenta cargada
     app._config_correo()
     ventana = next(w for w in app.winfo_children() if isinstance(w, gui.tk.Toplevel))
     ventana.attributes("-topmost", True)
@@ -195,6 +431,13 @@ def principal() -> None:
 
     capturar_luces(app)
     capturar_pausa(app)
+    capturar_formatos(app)
+    capturar_registro_y_lista(app)
+    capturar_seguimiento(app, HOY)
+    capturar_avisos_de_windows(app)
+    capturar_alineamientos(app)
+    informe_de_votaciones()
+    capturar_aviso()
 
     html = r.archivos.get("html")
     if html:

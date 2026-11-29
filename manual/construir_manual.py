@@ -149,7 +149,7 @@ def capitulos(cuerpo_md: str) -> list[dict]:
             nonlocal n_fig
             n_fig += 1
             alt, src = html.unescape(m.group(1)), m.group(2)
-            ancha = ' class="ancha"' if re.search(r"0[1-3]_|08_", src) else ""
+            ancha = ' class="ancha"' if re.search(r"0[1-3]_|08_|15_", src) else ""
             return (f'<figure{ancha}><img src="{_imagen(src)}" alt="{html.escape(alt)}">'
                     f"<figcaption><b>Figura {n_fig}.</b> {html.escape(alt)}</figcaption></figure>")
         cuerpo = re.sub(r'<p><img alt="([^"]*)" src="([^"]+)"\s*/?></p>', figura, cuerpo)
@@ -280,14 +280,18 @@ def decorar(pdf: Path, caps: list[dict], paginas: dict[str, int], ver: str) -> N
 
 
 def captura_informe_html(navegador) -> None:
-    """Imagen del informe HTML de ejemplo que deja capturar.py."""
-    origen = CAPTURAS / "informe_ejemplo.html"
-    if not origen.exists():
-        return
-    pagina = navegador.new_page(viewport={"width": 1150, "height": 820}, device_scale_factor=1.25)
-    pagina.goto(origen.resolve().as_uri())
-    pagina.screenshot(path=str(CAPTURAS / "08_informe_html.png"))
-    pagina.close()
+    """Imágenes de las páginas HTML de ejemplo que deja capturar.py: el informe del expediente y el de votaciones."""
+    for archivo, imagen, alto in (("informe_ejemplo.html", "08_informe_html.png", 820),
+                                  ("informe_votos_ejemplo.html", "15_informe_votos.png", 900),
+                                  ("vencimientos_ejemplo.html", "21_vencimientos.png", 430),
+                                  ("agenda_ejemplo.html", "22_agenda.png", 430)):
+        origen = CAPTURAS / archivo
+        if not origen.exists():
+            continue
+        pagina = navegador.new_page(viewport={"width": 1150, "height": alto}, device_scale_factor=1.25)
+        pagina.goto(origen.resolve().as_uri())
+        pagina.screenshot(path=str(CAPTURAS / imagen))
+        pagina.close()
 
 
 def principal() -> None:
