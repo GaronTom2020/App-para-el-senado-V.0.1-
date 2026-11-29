@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import re
 from html import escape
 from pathlib import Path
@@ -13,32 +14,28 @@ from .contenido import (
     titulo_etapa_diputados, integrantes_od, texto_od,
 )
 from .modelos import Resultado
+from .sumario import AVISO
 from .util import fmt_fecha, nombre_comision
 
 ESTILOS = """
 :root{
-  --tinta:#292F3D; --tinta-suave:#5A6478; --cupula:#1A64AB; --cupula-oscura:#114E9A;
-  --cupula-tenue:#E6EEF9; --piedra:#D8E4F7; --linea:#B9C8DE; --papel:#FFFFFF;
-  --lacre:#8C2F2F; --lacre-tenue:#F6E7E5; --ambar:#8A5A10; --ambar-tenue:#F7EEDC;
+  --tinta:#1A1A1A; --tinta-suave:#555555; --cupula:#3A3A3A; --cupula-oscura:#1A1A1A;
+  --cupula-tenue:#F4F4F4; --piedra:#F4F4F4; --linea:#B5B5B5; --papel:#FFFFFF;
+  --lacre:#7A2A2A; --lacre-tenue:#F6EBEA; --ambar:#7A5410; --ambar-tenue:#F8F1E2;
   --serif: Georgia, "Times New Roman", serif;
-  --sans: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-  color-scheme: light dark;
-}
-@media (prefers-color-scheme: dark){
-  :root{
-    --tinta:#E3E8F2; --tinta-suave:#A9B6CC; --cupula:#7FB2E8; --cupula-oscura:#A8CBF0;
-    --cupula-tenue:#16263D; --piedra:#0E1420; --linea:#2A3A52; --papel:#131B2A;
-    --lacre:#E8A39B; --lacre-tenue:#3B201D; --ambar:#E6BC70; --ambar-tenue:#372B16;
-  }
+  --sans: Georgia, "Times New Roman", serif;
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--piedra);color:var(--tinta);font:15px/1.55 var(--sans)}
-.hoja{max-width:880px;margin:32px auto;background:var(--papel);padding:44px 56px 40px;border-top:6px solid var(--cupula)}
-.membrete{display:flex;justify-content:space-between;gap:16px;font-size:13px;color:var(--tinta-suave)}
+body{margin:0;background:#fff;color:var(--tinta);font:15px/1.55 var(--serif)}
+.hoja{max-width:880px;margin:0 auto;background:var(--papel);padding:36px 56px 40px}
 .numero{font-family:var(--serif);font-weight:normal;font-size:54px;line-height:1.05;margin:22px 0 6px;letter-spacing:.005em}
-.numero-cabecera{font-size:30px;margin:26px 0 4px;border:0;padding:0}
+.numero-cabecera{font-size:30px;margin:26px 0 4px;border:0;padding:0;text-transform:none;letter-spacing:0;font-weight:normal}
 .descripcion{font-size:16px;color:var(--tinta-suave);margin:0 0 14px}
 .extracto{font-family:var(--serif);font-size:17px;line-height:1.6;margin:0 0 16px;max-width:72ch}
+.sumario{border-left:3px solid var(--cupula);padding:2px 0 2px 18px;margin:18px 0}
+.sumario p{margin:0 0 6px;max-width:72ch}
+.sumario .rotulo{margin-bottom:4px}
+.sumario-corto{font-size:12.5px;line-height:1.45;margin:6px 0 0;color:var(--tinta)}
 .enlaces{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px;margin:0}
 a{color:var(--cupula-oscura);text-decoration-thickness:1px;text-underline-offset:2px}
 a:hover{color:var(--cupula)}
@@ -47,7 +44,7 @@ a:focus-visible{outline:2px solid var(--cupula);outline-offset:2px}
 .situacion.ambar{background:var(--ambar-tenue);border-color:var(--ambar)}
 .situacion.lacre{background:var(--lacre-tenue);border-color:var(--lacre)}
 .situacion .rotulo{font-size:13px;color:var(--tinta-suave);margin:0}
-.situacion h2{font-family:var(--serif);font-weight:normal;font-size:25px;line-height:1.25;margin:4px 0 8px;border:0;padding:0}
+.situacion h2{font-family:var(--serif);font-weight:normal;font-size:25px;line-height:1.25;margin:4px 0 8px;border:0;padding:0;text-transform:none;letter-spacing:0}
 .situacion ul{margin:0 0 4px;padding-left:20px}
 .situacion li{margin:2px 0}
 .pasos{list-style:none;margin:20px 0 6px;padding:0;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));counter-reset:paso}
@@ -65,7 +62,7 @@ a:focus-visible{outline:2px solid var(--cupula);outline-offset:2px}
 .paso.detenido strong{color:var(--lacre)}
 .caducidad{margin:14px 0 0;font-size:13.5px}
 .caducidad.vencida{color:var(--lacre)}
-h2{font-family:var(--serif);font-weight:normal;font-size:26px;line-height:1.25;color:var(--cupula-oscura);margin:44px 0 14px;padding-bottom:6px;border-bottom:2px solid var(--linea)}
+h2{font-family:var(--serif);font-weight:700;font-size:15px;letter-spacing:.12em;text-transform:uppercase;line-height:1.3;color:var(--tinta);margin:40px 0 12px;padding-bottom:4px;border-bottom:1px solid var(--tinta)}
 h3{font-size:17px;font-weight:600;line-height:1.3;margin:28px 0 8px;color:var(--tinta)}
 h4{font-size:14.5px;font-weight:600;margin:18px 0 4px;color:var(--tinta)}
 .indice-doc{margin:28px 0 8px;padding:14px 22px 12px;background:var(--cupula-tenue);border-left:4px solid var(--cupula)}
@@ -77,7 +74,7 @@ dl.datos dt{color:var(--tinta-suave)}
 dl.datos dd{margin:0}
 .tabla{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:14px}
-th{text-align:left;font-weight:600;color:var(--tinta-suave);background:var(--piedra);padding:8px 10px;white-space:nowrap}
+th{text-align:left;font-weight:700;color:var(--tinta);background:var(--piedra);padding:8px 10px;white-space:nowrap;border-top:1px solid var(--linea);border-bottom:1px solid var(--linea)}
 td{padding:9px 10px;border-bottom:1px solid var(--linea);vertical-align:top}
 td.fecha{white-space:nowrap;font-variant-numeric:tabular-nums}
 .sesiones{list-style:none;margin:0;padding:0}
@@ -110,21 +107,43 @@ footer ul{padding-left:18px;margin:6px 0}
   .paso::after{display:none}
 }
 @media print{
-  :root{--tinta:#292F3D;--tinta-suave:#5A6478;--papel:#fff;--piedra:#D8E4F7;--linea:#B9C8DE;
-        --cupula:#1A64AB;--cupula-oscura:#114E9A;--cupula-tenue:#E6EEF9;--lacre:#8C2F2F;--lacre-tenue:#F6E7E5;
-        --ambar:#8A5A10;--ambar-tenue:#F7EEDC}
   body{background:#fff}
-  .hoja{margin:0;padding:0;max-width:none;border-top:0}
+  .hoja{margin:0;padding:0;max-width:none}
   h2{break-after:avoid}
   tr,.bloque{break-inside:avoid}
   .situacion,.paso::before,th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 """
 
+ESTILO_MEMBRETE = """
+.membrete{text-align:center;padding-bottom:14px;border-bottom:4px double #3a3a3a;margin-bottom:26px}
+.membrete img{height:46px;display:block;margin:0 auto 6px}
+.membrete-institucion{margin:0;font-size:15px;letter-spacing:.24em;text-transform:uppercase;font-weight:700}
+.membrete-rotulo{margin:10px 0 0;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--tinta-suave)}
+.membrete-emision{margin:4px 0 0;font-size:11px;color:var(--tinta-suave);font-style:italic}
+"""
+ESTILOS += ESTILO_MEMBRETE
+LOGO = Path(__file__).resolve().parent / "recursos" / "logo_senado.png"
+
 _COLOR_NIVEL = {
     "con_dictamen": "ambar",
     "vetado": "lacre", "caducado": "lacre", "rechazado": "lacre", "archivado": "lacre",
 }
+
+
+def logo_html() -> str:
+    """El isologotipo del Senado incrustado (el informe sigue siendo un solo archivo)."""
+    try:
+        return '<img alt="" src="data:image/png;base64,' + base64.b64encode(LOGO.read_bytes()).decode() + '">'
+    except OSError:
+        return ""
+
+
+def membrete_html(rotulo: str, emision: str = "") -> str:
+    """Membrete ceremonial de todos los informes: escudo, nombre de la institución, filete doble y rótulo."""
+    return ('<header class="membrete">' + logo_html() + '<p class="membrete-institucion">Honorable Senado de la Nación</p>'
+            f'<p class="membrete-rotulo">{escape(rotulo)}</p>'
+            + (f'<p class="membrete-emision">{escape(emision)}</p>' if emision else "") + "</header>")
 
 
 def _e(texto) -> str:
@@ -139,6 +158,28 @@ def _enlace(texto: str, url: str | None) -> str:
 
 def _linea(linea: Linea) -> str:
     return "".join(_enlace(f.texto, f.url) for f in linea)
+
+
+def bloque_sumario(s) -> str:
+    """El sumario del proyecto, con el aviso de que es una lectura automática y los enlaces a la fuente."""
+    fuentes = " · ".join(_enlace(etiqueta, url) for etiqueta, url in s.fuentes)
+    return ('<section class="sumario" aria-label="Sumario del proyecto"><p class="rotulo">Sumario del proyecto</p>'
+            f'<p>{_e(s.texto())}</p><p class="secundario">{_e(AVISO)}'
+            + (f" Fuente: {fuentes}." if fuentes else "") + "</p></section>")
+
+
+def celda_autoria(a, ficha) -> str:
+    """La autoría como categoría: el bloque de sus autores (o el origen) y, abajo, quiénes firman."""
+    if a is None or ficha is None:
+        return "—"
+    quienes = a.quienes(ficha)
+    return (f"{_e(a.etiqueta(ficha))}" + (f'<p class="secundario">{_e(quienes)}</p>' if quienes else ""))
+
+
+def sumario_corto(s) -> str:
+    """Para una celda de tabla: sin fundamentos, en letra chica."""
+    texto = s.texto(con_fundamentos=False) if s is not None else ""
+    return f'<p class="sumario-corto"><strong>Sumario:</strong> {_e(texto)}</p>' if texto else ""
 
 
 def _dl(filas: list[tuple[str, Linea]]) -> str:
@@ -191,8 +232,8 @@ def contenido_html(resultado: Resultado, ejemplo: bool = False, incrustado: bool
     agregar = partes.append
 
     if not incrustado:
-        agregar('<div class="membrete"><span>H. Senado de la Nación</span>'
-                f'<span>Informe del {resultado.generado:%d/%m/%Y, %H:%M} h</span></div>')
+        agregar(membrete_html("Informe de orden del día" if resultado.od else "Informe de expediente",
+                              f"Informe del {resultado.generado:%d/%m/%Y, %H:%M} h"))
     if ejemplo:
         agregar('<p class="secundario"><strong>Ejemplo generado con páginas de prueba.</strong> '
                 'No reemplaza una consulta real.</p>')
@@ -241,6 +282,9 @@ def contenido_html(resultado: Resultado, ejemplo: bool = False, incrustado: bool
         agregar(f'<p class="caducidad{clase}"><strong>{etiqueta}: {fmt_fecha(c.fecha)}.</strong> '
                 f"{_e(c.fundamento)}{_e(aviso)}</p>")
     agregar("</section>")
+
+    if resultado.sumario is not None:
+        agregar(bloque_sumario(resultado.sumario))
 
     # ---- datos
     agregar("<h2>Datos del expediente</h2>")

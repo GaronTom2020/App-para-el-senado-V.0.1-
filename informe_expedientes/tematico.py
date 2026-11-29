@@ -12,9 +12,9 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 from pathlib import Path
 
-from . import busqueda, comisiones, config, ficha as ficha_mod, situacion as situacion_mod
+from . import autoria, busqueda, comisiones, config, ficha as ficha_mod, situacion as situacion_mod, sumario as sumario_mod
 from .busqueda import Consulta, Hallazgo
-from .cliente import Cancelado, Cliente
+from .cliente import Cancelado, Cliente, ErrorRed
 from .modelos import Ficha, Reunion, Situacion
 from .numeros import cantidad
 from .util import fmt_fecha, nombre_archivo_seguro, nombre_comision
@@ -49,6 +49,7 @@ class OpcionesTematicas:
     buscar_reuniones: bool = False           # además, sus reuniones de comisión (lento)
     incluir_asesores: bool = True
     informes_individuales: bool = False      # además, el informe completo de cada uno
+    incluir_sumario: bool = False            # lee el texto y el dictamen de cada expediente (descarga PDF)
     limite: int = 200                        # máximo de fichas a consultar
     formatos: tuple[str, ...] = ("docx", "html", "xlsx")
     carpeta_salida: Path = field(default_factory=config.carpeta_informes_por_defecto)
@@ -64,6 +65,7 @@ class Item:
     situacion: Situacion | None = None
     reuniones: list[Reunion] = field(default_factory=list)
     reuniones_buscadas: bool = False
+    sumario: object | None = None            # sumario.Sumario
     error: str = ""
     informes: dict[str, Path] = field(default_factory=dict)
 
@@ -98,6 +100,7 @@ class ResultadoTematico:
     limite_aplicado: bool = False
     busco_reuniones: bool = False
     notas_usuario: str = ""
+    autoria: object | None = None            # autoria.Autoria: bloque de cada expediente
 
     def conteo_etapas(self) -> list[tuple[str | None, int]]:
         cuenta: dict = {}
@@ -184,6 +187,12 @@ def _detallar(cliente: Cliente, it: Item, opciones: OpcionesTematicas, hoy: date
             it.hallazgo.ident = ident
         it.ficha = ficha_mod.descargar_ficha(cliente, ident)
         it.situacion = situacion_mod.calcular(it.ficha, hoy)
+        if opciones.incluir_sumario:
+            try:
+                ficha_mod.completar_ordenes_del_dia(cliente, it.ficha)   # para tener el PDF del dictamen
+                it.sumario = sumario_mod.para_ficha(cliente, it.ficha)
+            except ErrorRed:
+                pass            # sin sumario; la ficha del expediente se informa igual
         if opciones.buscar_reuniones:
             it.reuniones, _ = comisiones.buscar_reuniones(cliente, it.ficha, opciones.incluir_asesores, 2, None, hoy)
             it.reuniones_buscadas = True
@@ -245,6 +254,7 @@ def generar_tematico(consulta: Consulta, opciones: OpcionesTematicas, cliente: C
             try:
                 r = generar(ident.corto, Opciones(tipo=ident.tipo, formatos=formatos, carpeta_salida=carpeta,
                                                   incluir_asesores=opciones.incluir_asesores,
+                                                  incluir_sumario=opciones.incluir_sumario,
                                                   max_hilos=opciones.max_hilos),
                             cliente, _nada, hoy)
                 it.informes = r.archivos
@@ -256,10 +266,15 @@ def generar_tematico(consulta: Consulta, opciones: OpcionesTematicas, cliente: C
                 avisar_y_guardar("advertencia", f"No se pudo generar el informe completo de {ident.corto}: {e}")
 
     items.sort(key=_orden)
+    resumen_autoria = None
+    fichas = [it.ficha for it in a_detallar if it.ficha]
+    if fichas and not consulta.autores:     # si la búsqueda ya es por autor o bloque, el cuadro no agrega nada
+        resumen_autoria = autoria.para_fichas(cliente, fichas, avisar_y_guardar)
     res = ResultadoTematico(
         consulta=consulta, items=items, generado=datetime.now(), advertencias=advertencias,
         estadisticas=estadisticas, detallados=len(a_detallar), limite_aplicado=limite_aplicado,
         busco_reuniones=any(it.reuniones_buscadas for it in items), notas_usuario=opciones.notas_usuario.strip(),
+        autoria=resumen_autoria,
     )
     if escribir:
         escribir_informes(res, opciones, avisar)

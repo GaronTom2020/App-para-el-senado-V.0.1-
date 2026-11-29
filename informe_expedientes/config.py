@@ -185,6 +185,7 @@ TTL_ORDEN_DIA = 30 * 86400
 INTERVALO_ENTRE_PEDIDOS = 0.3   # segundos entre pedidos al sitio
 HILOS_POR_DEFECTO = 4
 MAX_PAGINAS_POR_LISTADO = 40
+MAX_BYTES_PDF_SUMARIO = 15 * 1024 * 1024   # los PDF más pesados se omiten del sumario (no se bajan enteros)
 
 
 def url_hcdn(expediente: str) -> str:

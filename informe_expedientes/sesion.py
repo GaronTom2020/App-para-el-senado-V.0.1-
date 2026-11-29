@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 from pathlib import Path
 
-from . import config, plan_labor, taquigrafica
+from . import autoria, config, plan_labor, taquigrafica
 from .cliente import Cancelado, Cliente, ErrorRed
 from .identificador import IdExpediente
 from .modelos import Resultado
@@ -28,6 +28,7 @@ class OpcionesSesion:
     buscar_reuniones: bool = False          # lento: una sesión puede tener decenas de expedientes
     buscar_relacionados: bool = False       # los temas ya agrupan los expedientes tratados en conjunto
     incluir_asesores: bool = True
+    incluir_sumario: bool = False           # lee el texto y el dictamen de cada expediente (descarga PDF)
     buscar_taquigrafica: bool = True       # si la sesión ya se hizo: votaciones y modificaciones
     formatos: tuple[str, ...] = ("docx", "html", "xlsx", "csv")
     carpeta_salida: Path = field(default_factory=config.carpeta_informes_por_defecto)
@@ -60,6 +61,7 @@ class ResultadoSesion:
     archivos: dict[str, Path] = field(default_factory=dict)
     advertencias: list[str] = field(default_factory=list)
     taquigrafica: taquigrafica.VersionTaquigrafica | None = None
+    autoria: object | None = None           # autoria.Autoria: bloque de cada expediente
 
     @property
     def fecha(self) -> date | None:
@@ -133,7 +135,7 @@ def generar_sesion(plan: plan_labor.PlanDeLabor, opciones: OpcionesSesion, clien
                 ident.corto, Opciones(tipo=ident.tipo, buscar_reuniones=opciones.buscar_reuniones,
                                       buscar_relacionados=opciones.buscar_relacionados,
                                       incluir_asesores=opciones.incluir_asesores, buscar_agenda=False,
-                                      formatos=()),
+                                      incluir_sumario=opciones.incluir_sumario, formatos=()),
                 cliente, lambda ev, msg="", **d: avisar("log", msg) if ev in ("log", "advertencia") else None,
                 hoy=hoy, escribir=False)
         except Cancelado:
@@ -145,6 +147,9 @@ def generar_sesion(plan: plan_labor.PlanDeLabor, opciones: OpcionesSesion, clien
         t.resultados = [hechos[x.corto] for x in t.expedientes if x.corto in hechos]
 
     res = ResultadoSesion(plan, temas, advertencias=advertencias)
+    res.autoria = autoria.para_fichas(
+        cliente, [r.ficha for r in res.expedientes],
+        lambda ev, msg="", **d: advertencias.append(msg) if ev == "advertencia" else None)
     if opciones.buscar_taquigrafica and res.fecha and res.fecha <= hoy:
         avisar("etapa", "Buscando la versión taquigráfica de la sesión…")
         error = None

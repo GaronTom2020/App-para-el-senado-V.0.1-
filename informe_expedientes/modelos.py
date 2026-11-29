@@ -283,6 +283,7 @@ class Resultado:
     advertencias: list[str] = field(default_factory=list)
     od: str | None = None                       # si se pidió por orden del día: «366/26»
     od_expedientes: list = field(default_factory=list)   # IdExpediente que integran esa OD (cabecera primero)
+    sumario: object | None = None               # sumario.Sumario, si se pidió y el sitio publica el texto
 
     @property
     def titulo(self) -> str:

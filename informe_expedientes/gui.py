@@ -28,17 +28,19 @@ from .orden_dia import OrdenDelDiaVacia, parsear_od
 from .identificador import ErrorIdentificador, parsear, separar_lote
 from .busqueda import OTROS, Consulta, separar_palabras
 from .ejes import Eje, buscar_eje, cargar_ejes, guardar_ejes
-from . import actualizaciones, asuntos_entrados, plan_labor, seguimiento, senadores
+from . import actualizaciones, alineamientos as alin_mod, asuntos_entrados, plan_labor, seguimiento, senadores, votos_sesion
 from .seguimiento import (
     Lista, OpcionesSeguimiento, ResultadoSeguimiento, exportar_lista, markdown, revisar, situacion_breve, ultimo_movimiento,
 )
 from .sesion import OpcionesSesion, ResultadoSesion, etiqueta_referencias, generar_sesion
 from .sesion import resumen as resumen_sesion
+from .informe_votos import resumen as resumen_votos
+from .votos_sesion import ResultadoVotos
 from .seguimiento import resumen as resumen_seguimiento
 from .servicio import Opciones, generar
 from .tematico import ETAPA, OpcionesTematicas, ResultadoTematico, generar_tematico, resumen, resumen_tipos
 from .tematico import texto_resumen_tematico
-from .util import fmt_fecha, nombre_comision
+from .util import fmt_fecha, nombre_comision, parsear_fecha
 
 P = {
     "cupula": "#1A64AB", "cupula_oscura": "#114E9A", "cupula_tenue": "#E6EEF9", "piedra": "#D8E4F7",
@@ -50,7 +52,7 @@ LOGO = Path(__file__).resolve().parent / "recursos" / "logo_senado.png"     # is
 TITULO = "Sistema de Información Parlamentaria"
 # Cada pestaña guarda sus archivos en su propia subcarpeta de la carpeta de informes.
 SUBCARPETAS = {"expedientes": "Expedientes", "tema": "Por tema", "seguimiento": "Seguimiento", "sesion": "Sesión",
-               "asuntos": "Asuntos entrados"}
+               "asuntos": "Asuntos entrados", "votos": "Votaciones"}
 PAD_FILA = 4            # separación entre renglones de los paneles
 ANCHO_PANEL = 380       # ancho inicial de las explicaciones (después siguen el ancho del panel)
 ENLACES = [
@@ -216,6 +218,88 @@ def mensaje_de_error(error: Exception) -> str:
 
 # ================================================================== ventana
 
+class DialogoAlineamientos(tk.Toplevel):
+    """Quién es oficialismo, simpatizante u oposición: por bloque y, si hace falta, senador por senador.
+
+    Trabaja sobre una copia: lo elegido solo se guarda con «Guardar»."""
+
+    def __init__(self, padre, padron, alineamientos, al_guardar):
+        super().__init__(padre)
+        self.title("Oficialismo y oposición")
+        self.transient(padre)
+        self.geometry("780x540")
+        self.padron = padron
+        self.alin = alin_mod.Alineamientos(dict(alineamientos.bloques), dict(alineamientos.senadores))
+        self.al_guardar = al_guardar
+        ttk.Label(self, wraplength=730, justify="left",
+                  text="Elegí a quiénes tratar como oficialismo, simpatizantes u oposición. Marcá uno o varios y "
+                       "tocá la categoría. Lo que definas por senador pisa lo de su bloque. Es tu clasificación: el "
+                       "programa no decide quién es quién (solo parte con La Libertad Avanza como oficialismo)."
+                  ).pack(anchor="w", padx=12, pady=(10, 6))
+        self.cuaderno = ttk.Notebook(self)
+        self.cuaderno.pack(fill="both", expand=True, padx=12)
+        self.arbol_bloques = self._arbol((("bloque", "Bloque", 330), ("senadores", "Senadores", 90),
+                                          ("categoria", "Categoría", 170)))
+        self.arbol_senadores = self._arbol((("senador", "Senador", 250), ("bloque", "Bloque", 210),
+                                            ("categoria", "Categoría", 120), ("ajuste", "Ajuste", 60)))
+        self.cuaderno.add(self.arbol_bloques.master, text="Por bloque")
+        self.cuaderno.add(self.arbol_senadores.master, text="Por senador")
+        barra = ttk.Frame(self)
+        barra.pack(fill="x", padx=12, pady=(8, 0))
+        for categoria in alin_mod.OPCIONES:
+            ttk.Button(barra, text=categoria, command=lambda c=categoria: self._asignar(c)).pack(side="left", padx=(0, 6))
+        ttk.Button(barra, text="Que siga a su bloque", command=lambda: self._asignar("")).pack(side="left", padx=(12, 0))
+        pie = ttk.Frame(self)
+        pie.pack(fill="x", padx=12, pady=10)
+        ttk.Button(pie, text="Guardar", command=self._guardar).pack(side="right")
+        ttk.Button(pie, text="Cancelar", command=self.destroy).pack(side="right", padx=(0, 6))
+        self._llenar()
+
+    def _arbol(self, columnas) -> ttk.Treeview:
+        marco = ttk.Frame(self.cuaderno)
+        arbol = ttk.Treeview(marco, columns=[c[0] for c in columnas], show="headings", selectmode="extended")
+        for clave, titulo, ancho in columnas:
+            arbol.heading(clave, text=titulo)
+            arbol.column(clave, width=ancho, anchor="w")
+        barra = ttk.Scrollbar(marco, orient="vertical", command=arbol.yview)
+        arbol.configure(yscrollcommand=barra.set)
+        arbol.pack(side="left", fill="both", expand=True)
+        barra.pack(side="right", fill="y")
+        return arbol
+
+    def _llenar(self) -> None:
+        elegidos = {a: set(a.selection()) for a in (self.arbol_bloques, self.arbol_senadores)}
+        legisladores = self.padron.legisladores
+        por_bloque: dict[str, int] = {}
+        for x in legisladores:
+            por_bloque[x.bloque] = por_bloque.get(x.bloque, 0) + 1
+        self.arbol_bloques.delete(*self.arbol_bloques.get_children())
+        for b, n in sorted(por_bloque.items(), key=lambda kv: (-kv[1], kv[0])):
+            self.arbol_bloques.insert("", "end", iid=b, values=(b, n, self.alin.del_bloque(b)))
+        self.arbol_senadores.delete(*self.arbol_senadores.get_children())
+        for x in sorted(legisladores, key=lambda x: x.legible):
+            self.arbol_senadores.insert("", "end", iid=str(x.id), values=(
+                x.legible, x.bloque, self.alin.de(x), "•" if self.alin.ajuste(x) else ""))
+        for arbol, iids in elegidos.items():
+            presentes = [i for i in iids if arbol.exists(i)]
+            if presentes:
+                arbol.selection_set(presentes)
+
+    def _asignar(self, categoria: str) -> None:
+        if self.cuaderno.index(self.cuaderno.select()) == 0:
+            if categoria:
+                for b in self.arbol_bloques.selection():
+                    self.alin.fijar_bloque(b, categoria)
+        else:
+            for iid in self.arbol_senadores.selection():
+                self.alin.fijar_senador(int(iid), categoria)
+        self._llenar()
+
+    def _guardar(self) -> None:
+        self.al_guardar(self.alin)
+        self.destroy()
+
+
 class Aplicacion(tk.Tk):
     def __init__(self):
         super().__init__()
@@ -341,6 +425,7 @@ class Aplicacion(tk.Tk):
         self.var_reuniones = tk.BooleanVar(value=c.get("reuniones", True))
         self.var_asesores = tk.BooleanVar(value=c.get("asesores", True))
         self.var_agenda = tk.BooleanVar(value=c.get("agenda", True))
+        self.var_sumario = tk.BooleanVar(value=c.get("sumario", False))   # compartida por los tres informes
         self.var_docx = tk.BooleanVar(value=c.get("docx", True))
         self.var_html = tk.BooleanVar(value=c.get("html", True))
         self.var_pdf = tk.BooleanVar(value=c.get("pdf", False))
@@ -402,6 +487,7 @@ class Aplicacion(tk.Tk):
         self.var_ses_reuniones = tk.BooleanVar(value=False)
         self.var_ses_relacionados = tk.BooleanVar(value=c.get("sesion_relacionados", False))
         self.var_ses_taquigrafica = tk.BooleanVar(value=c.get("sesion_taquigrafica", True))
+        self.var_votos_particulares = tk.BooleanVar(value=c.get("votos_particulares", False))
         self.vars_ses_formatos = {f: tk.BooleanVar(value=f in c.get("sesion_formatos", ["docx", "html", "xlsx", "csv"]))
                                   for f in ("docx", "html", "xlsx", "csv", "pdf")}
         self.planes_publicados: list = []
@@ -662,7 +748,8 @@ class Aplicacion(tk.Tk):
         self.chk_asesores = ttk.Checkbutton(caja, text="incluir las de asesores", variable=self.var_asesores,
                                             style="Tarjeta.TCheckbutton")
         self.chk_asesores.pack(side="left")
-        self._casillas(marco, 5, [("Reuniones ya convocadas (agenda)", self.var_agenda)])
+        self._casillas(marco, 5, [("Reuniones ya convocadas (agenda)", self.var_agenda),
+                                  ("Sumario del proyecto (lee el PDF)", self.var_sumario)])
 
         mas = self._mas_opciones(marco, 6, "expedientes_mas_opciones")
         self._rotulo(mas, "Tipo", 0)
@@ -743,7 +830,8 @@ class Aplicacion(tk.Tk):
                 row=k // 3, column=k % 3, sticky="w", padx=(0, 10))
         self._rotulo(marco, "Incluir", 11)
         self._casillas(marco, 11, [("Ficha", self.var_detallar), ("Reuniones (lento)", self.var_reuniones_tema),
-                                   ("Informe completo", self.var_individuales)])
+                                   ("Informe completo", self.var_individuales),
+                                   ("Sumario (lento)", self.var_sumario)])
         self.btn_generar_tema = self._botones_generar(marco, 14, "Generar informe temático", self._generar_tematico,
                                                       formatos="tema")
         return marco
@@ -897,9 +985,21 @@ class Aplicacion(tk.Tk):
         self._rotulo(marco, "Buscar", 6)
         self._casillas(marco, 6, [("Reuniones de comisión (lento)", self.var_ses_reuniones),
                                   ("Relacionados (lento)", self.var_ses_relacionados)])
-        self._casillas(marco, 7, [("Versión taquigráfica (si la sesión ya se hizo)", self.var_ses_taquigrafica)])
+        self._casillas(marco, 7, [("Versión taquigráfica (si la sesión ya se hizo)", self.var_ses_taquigrafica),
+                                  ("Sumario de cada proyecto (lento)", self.var_sumario)])
         self.btn_generar_ses = self._botones_generar(marco, 9, "Generar informe de sesión", self._generar_sesion,
                                                      formatos="sesion")
+        self._seccion(marco, "Votaciones de la sesión", 11, arriba=18)
+        self._explicacion(marco, "Tablas con cómo votó cada grupo de senadores (oficialismo y oposición, bloque y "
+                                 "provincia) en las votaciones nominales de la sesión. Usa la fecha del plan, y la "
+                                 "sesión ya tiene que haberse hecho.", 12)
+        ttk.Button(marco, text="Oficialismo y oposición…", style="Chico.TButton",
+                   command=self._definir_alineamientos).grid(row=13, column=0, columnspan=2, sticky="w",
+                                                              pady=(PAD_FILA + 2, 0))
+        self._casillas(marco, 14, [("Incluir las votaciones artículo por artículo", self.var_votos_particulares)],
+                       columna=0)
+        self.btn_generar_votos = self._botones_generar(marco, 15, "Generar informe de votaciones",
+                                                       self._generar_votos)
         return marco
 
     def _panel_resultados(self, padre) -> ttk.Frame:
@@ -1094,6 +1194,7 @@ class Aplicacion(tk.Tk):
             buscar_reuniones=self.var_reuniones.get(),
             incluir_asesores=self.var_asesores.get(),
             buscar_agenda=self.var_agenda.get(),
+            incluir_sumario=self.var_sumario.get(),
             formatos=formatos,
             carpeta_salida=self._carpeta("expedientes"),
             notas_usuario=self.var_notas.get().strip(),
@@ -1249,6 +1350,8 @@ class Aplicacion(tk.Tk):
                                         state="readonly" if self.planes_publicados else "disabled")
             self.var_ses_fuente.set(f"Elegí un plan de la lista ({len(self.planes_publicados)} publicados)."
                                     if self.planes_publicados else "El sitio no devolvió planes de labor.")
+        elif evento == "padron":
+            self._abrir_alineamientos(datos)
         elif evento == "plan_texto":
             self.txt_plan.delete("1.0", "end")
             self.txt_plan.insert("1.0", datos["texto"])
@@ -1277,6 +1380,8 @@ class Aplicacion(tk.Tk):
                     self.var_estado.set(f"Listo: informe temático en {datos['carpeta']}")
                 if self.resultados and isinstance(self.resultados[-1], ResultadoSesion):
                     self.var_estado.set(f"Listo: informe de sesión en {datos['carpeta']}")
+                if self.resultados and isinstance(self.resultados[-1], ResultadoVotos):
+                    self.var_estado.set(f"Listo: informe de votaciones en {datos['carpeta']}")
                 if self.resultados and isinstance(self.resultados[-1], asuntos_entrados.ResultadoAsuntos):
                     self.var_estado.set("Listo: " + asuntos_entrados.resumen(self.resultados[-1]))
                 if self.resultados and isinstance(self.resultados[-1], ResultadoSeguimiento):
@@ -1318,6 +1423,9 @@ class Aplicacion(tk.Tk):
             return
         if isinstance(r, ResultadoSesion):
             self._mostrar_sesion(r)
+            return
+        if isinstance(r, ResultadoVotos):
+            self._mostrar_votos(r)
             return
         if isinstance(r, asuntos_entrados.ResultadoAsuntos):
             self._mostrar_asuntos(r)
@@ -1385,6 +1493,8 @@ class Aplicacion(tk.Tk):
             return f"Seguimiento: {r.grupo}" if r.grupo else "Seguimiento"
         if isinstance(r, ResultadoSesion):
             return f"Sesión {r.fecha:%d/%m}" if r.fecha else "Sesión"
+        if isinstance(r, ResultadoVotos):
+            return f"Votaciones {r.fecha:%d/%m}"
         if isinstance(r, asuntos_entrados.ResultadoAsuntos):
             return "Asuntos entrados"
         return r.titulo
@@ -1528,6 +1638,7 @@ class Aplicacion(tk.Tk):
         opciones = OpcionesSesion(buscar_reuniones=self.var_ses_reuniones.get(),
                                   buscar_relacionados=self.var_ses_relacionados.get(), incluir_asesores=self.var_asesores.get(),
                                   buscar_taquigrafica=self.var_ses_taquigrafica.get(),
+                                  incluir_sumario=self.var_sumario.get(),
                                   formatos=formatos, carpeta_salida=self._carpeta("sesion"))
         self._guardar_preferencias()
         self.cancelar.clear()
@@ -1554,6 +1665,109 @@ class Aplicacion(tk.Tk):
             self.cola.put(("log", traceback.format_exc(), {}))
         self.cola.put(("fin", "", {"hechos": hechos, "fallidos": fallidos, "carpeta": str(opciones.carpeta_salida),
                                    "pedidos": cliente.pedidos_red, "cache": cliente.pedidos_cache}))
+
+    def _definir_alineamientos(self) -> None:
+        """Abre el diálogo para decir quién es oficialismo, simpatizante u oposición (lee antes el listado de senadores)."""
+        if getattr(self, "_leyendo_padron", False):
+            return
+        self._leyendo_padron = True
+        self.var_estado.set("Leyendo el listado de senadores…")
+
+        def trabajo():
+            try:
+                self.cola.put(("padron", "", {"padron": senadores.padron(self._nuevo_cliente())}))
+            except Exception as e:  # noqa: BLE001
+                self.cola.put(("log", traceback.format_exc(), {}))
+                self.cola.put(("padron", "", {"error": mensaje_de_error(e)}))
+
+        threading.Thread(target=trabajo, daemon=True).start()
+
+    def _abrir_alineamientos(self, datos: dict) -> None:
+        self._leyendo_padron = False
+        if "error" in datos:
+            self.var_estado.set("No se pudo leer el listado de senadores.")
+            messagebox.showwarning("Senadores", "No se pudo leer el listado de senadores:\n\n" + datos["error"],
+                                   parent=self)
+            return
+        self.var_estado.set("Elegí quién es oficialismo, simpatizante u oposición y guardá.")
+        DialogoAlineamientos(self, datos["padron"], alin_mod.cargar(), alin_mod.guardar)
+
+    def _generar_votos(self) -> None:
+        if self.hilo and self.hilo.is_alive():
+            return
+        plan = self._plan_actual()
+        if plan is None:
+            return
+        fecha = plan.fecha_sesion
+        if fecha is None:
+            texto = simpledialog.askstring("Fecha de la sesión", "El plan no indica la fecha de la sesión.\n"
+                                           "Escribila (dd/mm/aaaa):", parent=self)
+            fecha = parsear_fecha(texto)
+            if fecha is None:
+                return
+        formatos = tuple(f for f, v in self.vars_ses_formatos.items() if v.get())
+        if not formatos:
+            messagebox.showinfo("Formato", "Marcá al menos un formato.")
+            return
+        opciones = votos_sesion.OpcionesVotos(
+            incluir_particulares=self.var_votos_particulares.get(), formatos=formatos,
+            carpeta_salida=self._carpeta("votos"))
+        self._guardar_preferencias()
+        self.cancelar.clear()
+        self._registro(f"— Votaciones de la sesión del {fecha:%d/%m/%Y}")
+        self._ocupado(True)
+        self.hilo = threading.Thread(target=self._trabajo_votos, args=(fecha, opciones), daemon=True)
+        self.hilo.start()
+
+    def _trabajo_votos(self, fecha: date, opciones) -> None:
+        cliente = self._nuevo_cliente()
+        hechos, fallidos = 0, []
+
+        def avisar(evento, mensaje="", **datos):
+            self.cola.put((evento, mensaje, datos))
+
+        try:
+            res = votos_sesion.generar_votos(cliente, fecha, opciones, avisar)
+            self.cola.put(("resultado", "", {"resultado": res}))
+            hechos = 1
+        except Cancelado:
+            self.cola.put(("log", "Informe de votaciones cancelado.", {}))
+        except Exception as e:  # noqa: BLE001
+            fallidos.append(mensaje_de_error(e))
+            self.cola.put(("log", traceback.format_exc(), {}))
+        self.cola.put(("fin", "", {"hechos": hechos, "fallidos": fallidos, "carpeta": str(opciones.carpeta_salida),
+                                   "pedidos": cliente.pedidos_red, "cache": cliente.pedidos_cache}))
+
+    def _mostrar_votos(self, r: ResultadoVotos) -> None:
+        self._pestanias_visibles(True)
+        self.pestanias.tab(self.arbol_expedientes.master, state="hidden")
+        t = self.txt_resumen
+        t.configure(state="normal")
+        t.delete("1.0", "end")
+        self._enlaces.clear()
+        t.insert("end", "Informe de votaciones\n", "suave")
+        t.insert("end", f"{r.fecha:%d/%m/%Y}\n", "numero")
+        t.insert("end", resumen_votos(r) + "\n", "extracto")
+        ajustadas = votos_sesion.mas_ajustadas(r)
+        if ajustadas:
+            t.insert("end", "Votaciones más ajustadas\n", "rotulo")
+            for v in ajustadas:
+                t.insert("end", f"• {v.titulo}: {v.afirmativos} a {v.negativos}\n", "vineta")
+        sen = [x for x in votos_sesion.por_senador(r) if x.disidencias][:5]
+        if sen:
+            t.insert("end", "Quienes más se apartaron de su bloque\n", "rotulo")
+            for x in sen:
+                t.insert("end", f"• {x.senador.legible} ({x.senador.bloque}): {x.disidencias} veces\n", "vineta")
+        if r.advertencias:
+            t.insert("end", "Avisos\n", "rotulo")
+            for a in r.advertencias:
+                t.insert("end", f"• {a}\n", ("vineta", "suave"))
+        t.configure(state="disabled")
+        for formato, boton in (("docx", self.btn_word), ("html", self.btn_html), ("xlsx", self.btn_excel)):
+            boton.state(["!disabled"] if formato in r.archivos else ["disabled"])
+        self.btn_ficha.state(["disabled"])
+        self.btn_copiar.state(["!disabled"])
+        self.pestanias.select(0)
 
     def _mostrar_sesion(self, r: ResultadoSesion) -> None:
         self._pestanias_visibles(True)
@@ -2398,8 +2612,10 @@ class Aplicacion(tk.Tk):
             autores=autores, bloque=bloque,
         )
         opciones = OpcionesTematicas(
-            detallar=self.var_detallar.get() or self.var_reuniones_tema.get() or self.var_individuales.get(),
+            detallar=(self.var_detallar.get() or self.var_reuniones_tema.get() or self.var_individuales.get()
+                      or self.var_sumario.get()),
             buscar_reuniones=self.var_reuniones_tema.get(), informes_individuales=self.var_individuales.get(),
+            incluir_sumario=self.var_sumario.get(),
             formatos=formatos, carpeta_salida=self._carpeta("tema"),
         )
         self._guardar_preferencias()
@@ -2957,7 +3173,7 @@ class Aplicacion(tk.Tk):
     def _guardar_preferencias(self) -> None:
         self.cfg.update({
             "reuniones": self.var_reuniones.get(), "asesores": self.var_asesores.get(),
-            "agenda": self.var_agenda.get(), "docx": self.var_docx.get(), "html": self.var_html.get(),
+            "agenda": self.var_agenda.get(), "sumario": self.var_sumario.get(), "docx": self.var_docx.get(), "html": self.var_html.get(),
             "pdf": self.var_pdf.get(), "tema_pdf": self.var_t_pdf.get(),
             "carpeta": self.var_carpeta.get(), "usar_cache": self.var_cache.get(),
             "diagnostico": self.var_diagnostico.get(),
@@ -2970,6 +3186,7 @@ class Aplicacion(tk.Tk):
             "asuntos_informe": self.var_ae_informe.get(),
             "sesion_formatos": [f for f, v in self.vars_ses_formatos.items() if v.get()],
             "sesion_taquigrafica": self.var_ses_taquigrafica.get(),
+            "votos_particulares": self.var_votos_particulares.get(),
         })
         guardar_config(self.cfg)
 

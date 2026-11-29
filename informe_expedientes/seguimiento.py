@@ -506,7 +506,7 @@ def markdown(res: ResultadoSeguimiento) -> str:
 
 
 def html(res: ResultadoSeguimiento) -> str:
-    from .informe_html import ESTILOS
+    from .informe_html import ESTILOS, membrete_html
 
     def e(t) -> str:
         return escape(str(t or ""), quote=True)
@@ -514,8 +514,7 @@ def html(res: ResultadoSeguimiento) -> str:
     def enlace(texto, url) -> str:
         return f'<a href="{e(url)}" target="_blank" rel="noopener">{e(texto)}</a>' if url else e(texto)
 
-    partes = ['<div class="membrete"><span>H. Senado de la Nación</span>'
-              f"<span>Revisión del {res.generado:%d/%m/%Y, %H:%M} h</span></div>",
+    partes = [membrete_html("Informe de seguimiento", f"Revisión del {res.generado:%d/%m/%Y, %H:%M} h"),
               '<h1 class="numero">Seguimiento de expedientes</h1>',
               f'<p class="descripcion">Grupo: {e(res.grupo)}</p>' if res.grupo else "",
               f'<p class="extracto">{e(resumen(res))}</p>']
@@ -563,10 +562,10 @@ def escribir_lista_xlsx(lista: Lista, destino: Path, grupo: str | None = None) -
     from openpyxl.styles import Alignment, Font, PatternFill
     from openpyxl.utils import get_column_letter
 
-    normal = Font(name="Arial", size=10)
-    blanco = Font(name="Arial", size=10, bold=True, color="FFFFFF")
-    enlace = Font(name="Arial", size=10, color="114E9A", underline="single")
-    relleno = PatternFill("solid", fgColor="1A64AB")
+    normal = Font(name="Calibri", size=10)
+    blanco = Font(name="Calibri", size=10, bold=True, color="FFFFFF")
+    enlace = Font(name="Calibri", size=10, color="1F3A5F", underline="single")
+    relleno = PatternFill("solid", fgColor="1F3A5F")
     arriba, envolver = Alignment(vertical="top"), Alignment(vertical="top", wrap_text=True)
     columnas = [("Expediente", 13, "expediente"), ("Nombre", 28, "nombre"), ("Grupos", 22, "grupos"),
                 ("Situación", 40, "situacion"), ("Extracto", 60, "extracto"), ("Último movimiento", 13, "movimiento"),
@@ -610,7 +609,7 @@ def escribir_lista_xlsx(lista: Lista, destino: Path, grupo: str | None = None) -
 
 def html_lista(lista: Lista, grupo: str | None = None) -> str:
     """La lista como tabla, agrupada por grupo, para imprimir o pasar a PDF."""
-    from .informe_html import ESTILOS
+    from .informe_html import ESTILOS, membrete_html
 
     def e(t) -> str:
         return escape(str(t or ""), quote=True)
@@ -629,8 +628,7 @@ def html_lista(lista: Lista, grupo: str | None = None) -> str:
                 f"<th>Último movimiento</th></tr></thead><tbody>{cuerpo}</tbody></table></div>")
 
     ahora = datetime.now()
-    partes = ['<div class="membrete"><span>H. Senado de la Nación</span>'
-              f"<span>Lista al {ahora:%d/%m/%Y, %H:%M} h</span></div>",
+    partes = [membrete_html("Lista de seguimiento", f"Lista al {ahora:%d/%m/%Y, %H:%M} h"),
               '<h1 class="numero">Lista de seguimiento</h1>',
               f'<p class="descripcion">Grupo: {e(grupo)}</p>' if grupo else ""]
     if grupo or not lista.grupos:
@@ -713,7 +711,7 @@ def _ultima_revision(lista: Lista, grupo: str | None) -> str:
 
 
 def _pagina(titulo: str, cuerpo: list[str], lista: Lista, grupo: str | None, estilos: str = "") -> str:
-    from .informe_html import ESTILOS
+    from .informe_html import ESTILOS, membrete_html
     ahora = datetime.now()
     revision = _ultima_revision(lista, grupo)
     pie = ("Según la última revisión de cada expediente"
@@ -723,7 +721,7 @@ def _pagina(titulo: str, cuerpo: list[str], lista: Lista, grupo: str | None, est
     return ('<!DOCTYPE html>\n<html lang="es"><head><meta charset="utf-8">'
             f"<title>{escape(titulo)} — {ahora:%d/%m/%Y}</title><style>{ESTILOS}{estilos}</style></head>"
             "<body><main class='hoja'>"
-            f'<div class="membrete"><span>H. Senado de la Nación</span><span>{ahora:%d/%m/%Y, %H:%M} h</span></div>'
+            + membrete_html("Informe de seguimiento", f"{ahora:%d/%m/%Y, %H:%M} h") +
             f'<h1 class="numero">{escape(titulo)}</h1>'
             + (f'<p class="descripcion">Grupo: {escape(grupo)}</p>' if grupo else "")
             + "".join(cuerpo) + f"<footer><p>{pie}</p></footer></main></body></html>\n")

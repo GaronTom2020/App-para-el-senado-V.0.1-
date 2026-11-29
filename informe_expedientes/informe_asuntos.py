@@ -7,7 +7,7 @@ from pathlib import Path
 
 from . import __version__
 from .asuntos_entrados import TIPOS, Asunto, ResultadoAsuntos, resumen
-from .informe_html import pagina
+from .informe_html import membrete_html, pagina
 from .util import fmt_fecha, nombre_archivo_seguro
 
 NOMBRE_TIPO = {"PL": "Proyectos de ley", "PR": "Proyectos de resolución", "PC": "Proyectos de comunicación",
@@ -34,8 +34,7 @@ def _titulo(res: ResultadoAsuntos) -> str:
 
 
 def generar_html(res: ResultadoAsuntos, asuntos: list[Asunto], filtros: str = "") -> str:
-    partes = ['<div class="membrete"><span>H. Senado de la Nación</span>'
-              f"<span>Informe del {res.generado:%d/%m/%Y, %H:%M} h</span></div>",
+    partes = [membrete_html("Informe de asuntos entrados", f"Informe del {res.generado:%d/%m/%Y, %H:%M} h"),
               f'<h1 class="numero" style="font-size:40px">{_e(_titulo(res))}</h1>',
               f'<p class="extracto">{_e(resumen(res, len(asuntos)))}</p>']
     if filtros:
@@ -60,7 +59,7 @@ def escribir_docx(res: ResultadoAsuntos, asuntos: list[Asunto], destino: Path, f
     from .informe_docx import SERIF, _Escritor, _hipervinculo
 
     w = _Escritor(res, encabezado=f"H. Senado de la Nación — {_titulo(res)}")
-    w.parrafo("H. Senado de la Nación", 9, "suave", despues=0)
+    w.membrete("Informe de asuntos entrados", f"Informe del {res.generado:%d/%m/%Y, %H:%M} h")
     w.parrafo(_titulo(res), 24, "tinta", SERIF, antes=10, despues=4)
     w.parrafo(resumen(res, len(asuntos)), 11, "tinta", SERIF, despues=4)
     if filtros:

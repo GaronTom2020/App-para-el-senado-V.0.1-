@@ -48,7 +48,8 @@ VERSION_INDICE = 3
 _RE_ID = re.compile(r"(?:verActaVotacion|detalleActa)/(\d+)|mostrar\((\d+)\)")
 _RE_OD = re.compile(r"ordenDelDiaResultadoLink/(\d{4})/(\d+)")
 _RE_ARTICULO = re.compile(r"\bArt\.\s*[\w ]+?(?=\s*(?:,|$))")
-_VOTOS = {"SI": "AFIRMATIVO", "NO": "NEGATIVO", "ABSTENCION": "ABSTENCION", "AUSENTE": "AUSENTE"}
+_VOTOS = {"SI": "AFIRMATIVO", "NO": "NEGATIVO", "ABSTENCION": "ABSTENCION", "ABS.": "ABSTENCION",
+          "AUSENTE": "AUSENTE"}
 
 
 class ErrorVotaciones(Exception):
@@ -199,7 +200,19 @@ def texto_pdf(contenido: bytes) -> str:
         raise ErrorVotaciones(f"No se pudo leer el PDF ({type(e).__name__}).") from e
 
 
-_RE_VOTO_PDF = re.compile(r"\s(SI|NO|AUSENTE|ABSTENCI[OÓ]N)(?=\s|$)")
+_RE_VOTO_PDF = re.compile(r"\s(SI|NO|AUSENTE|ABSTENCI[OÓ]N|ABS\.)(?=\s|$)")     # algunas actas abrevian «ABS.»
+
+
+def votos_nominales(texto_acta: str) -> list[tuple[str, str]]:
+    """[(«Royon, Flavia», «AFIRMATIVO»), …]: el voto de cada senador, en el orden del acta."""
+    t = limpiar(texto_acta)
+    m = re.search(r"(\d{2}/\d{2}/\d{4})\s+(\d{1,2}:\d{2})(?::\d{2})?", t)
+    lista = t[m.end():] if m else t
+    pie_inicio = lista.find("Proyecto:")
+    lista = lista[:pie_inicio] if pie_inicio >= 0 else lista
+    partes = _RE_VOTO_PDF.split(" " + lista.replace("Nombre Completo Voto", " "))
+    return [(limpiar(nombre), _VOTOS[normalizar(voto)]) for nombre, voto in zip(partes[0::2], partes[1::2])
+            if "," in nombre]
 
 
 def parsear_pdf(texto_acta: str, vid: int) -> Votacion:
@@ -214,10 +227,7 @@ def parsear_pdf(texto_acta: str, vid: int) -> Votacion:
     lista = t[m.end():] if m else t
     pie_inicio = lista.find("Proyecto:")
     pie = lista[pie_inicio:] if pie_inicio >= 0 else ""
-    lista = lista[:pie_inicio] if pie_inicio >= 0 else lista
-    lista = " " + lista.replace("Nombre Completo Voto", " ")
-    partes = _RE_VOTO_PDF.split(lista)
-    votos = [_VOTOS[normalizar(voto)] for nombre, voto in zip(partes[0::2], partes[1::2]) if "," in nombre]
+    votos = [voto for _nombre, voto in votos_nominales(texto_acta)]
     if votos:
         v.afirmativos, v.negativos = votos.count("AFIRMATIVO"), votos.count("NEGATIVO")
         v.abstenciones, v.ausentes = votos.count("ABSTENCION"), votos.count("AUSENTE")
@@ -538,5 +548,5 @@ def sesiones(votaciones: list[Votacion]) -> list[Sesion]:
 
 __all__ = [
     "Indice", "ErrorVotaciones", "Sesion", "buscar", "corresponde", "relevante", "parsear_listado", "parsear_detalle",
-    "parsear_pdf", "texto_pdf", "ultima_votacion_general", "articulos", "rango", "describir_articulos", "sesiones",
+    "parsear_pdf", "votos_nominales", "texto_pdf", "ultima_votacion_general", "articulos", "rango", "describir_articulos", "sesiones",
 ]

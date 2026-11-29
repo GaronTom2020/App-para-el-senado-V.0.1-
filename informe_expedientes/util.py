@@ -107,7 +107,7 @@ _PALABRAS_MENORES = {
     "de", "del", "la", "las", "los", "el", "y", "e", "o", "u", "a", "al",
     "en", "por", "para", "con", "entre", "sus", "su",
 }
-_SIGLAS = {"DNU", "AGN", "ONG", "CABA", "II", "III", "IV"}
+_SIGLAS = {"DNU", "AGN", "ONG", "CABA", "UCR", "II", "III", "IV"}
 
 
 def _capitalizar(palabra: str) -> str:

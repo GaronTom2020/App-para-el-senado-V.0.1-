@@ -10,8 +10,10 @@
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass
+from datetime import date
 
 from . import config
 from .cliente import Cliente
@@ -19,6 +21,7 @@ from .paginas import sopa, texto
 from .util import limpiar, normalizar, titulo_es
 
 URL_BLOQUES = config.BASE + "/senadores/listados/agrupados-por-bloques"
+URL_LISTADO = config.BASE + "/micrositios/DatosAbiertos/ExportarListadoSenadores/json"
 TTL_SENADORES = 86400
 
 
@@ -115,4 +118,102 @@ def carpeta_bloque(nombre: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", normalizar(nombre).lower()).strip("-") or "bloque"
 
 
-__all__ = ["carpeta_bloque", "Senador", "parsear_autores", "parsear_bloques", "autores", "bloques", "buscar_senador", "buscar_bloque"]
+# ================================================================== listado oficial
+
+@dataclass(frozen=True)
+class Legislador:
+    """Un senador en funciones según el listado de datos abiertos del Senado."""
+    id: int
+    apellido: str
+    nombre: str
+    bloque: str
+    provincia: str
+    alianza: str                       # «partido o alianza» con que ingresó
+    mandato_desde: date | None = None
+    mandato_hasta: date | None = None
+
+    @property
+    def legible(self) -> str:
+        """«ROYON»+«FLAVIA GABRIELA» → «Royon, Flavia Gabriela»."""
+        return f"{titulo_es(limpiar(self.apellido))}, {titulo_es(limpiar(self.nombre))}"
+
+    @property
+    def mandato(self) -> str:
+        """«Hasta 2029»: el año en que vence el mandato (sirve para agrupar por tercio de renovación)."""
+        return f"Hasta {self.mandato_hasta.year}" if self.mandato_hasta else "Sin datos"
+
+
+def _fecha_iso(valor) -> date | None:
+    try:
+        return date.fromisoformat(str(valor)[:10])
+    except ValueError:
+        return None
+
+
+def parsear_listado(texto: str) -> list[Legislador]:
+    """Listado de senadores en funciones (JSON de datos abiertos: {"table": {"rows": [...]}})."""
+    try:
+        filas = json.loads((texto or "").lstrip("﻿"), strict=False)["table"]["rows"]
+    except (ValueError, KeyError, TypeError) as e:
+        raise ValueError("El listado de senadores cambió de formato.") from e
+    salida = []
+    for f in filas:
+        if str(f.get("ID", "")).isdigit():
+            salida.append(Legislador(
+                id=int(f["ID"]), apellido=limpiar(f.get("APELLIDO")), nombre=limpiar(f.get("NOMBRE")),
+                bloque=titulo_bloque(f.get("BLOQUE")), provincia=titulo_es(limpiar(f.get("PROVINCIA"))),
+                alianza=titulo_es(limpiar(f.get("PARTIDO O ALIANZA"))),
+                mandato_desde=_fecha_iso(f.get("D_LEGAL")), mandato_hasta=_fecha_iso(f.get("C_LEGAL"))))
+    return salida
+
+
+def titulo_bloque(nombre) -> str:
+    """El listado trae los bloques en mayúsculas: se llevan al nombre que usa la página de bloques."""
+    n = limpiar(nombre)
+    return n if n != n.upper() else titulo_es(n)
+
+
+def listado(cliente: Cliente) -> list[Legislador]:
+    return parsear_listado(cliente.get(URL_LISTADO, ttl=TTL_SENADORES).texto)
+
+
+def padron(cliente: Cliente) -> "Padron":
+    """Senadores en funciones con su bloque tal como lo nombra la página de bloques (la misma que usa la autoría)."""
+    from dataclasses import replace
+    lista = listado(cliente)
+    try:
+        por_id = {s.id: nombre for nombre, integrantes in bloques(cliente).items() for s in integrantes}
+    except Exception:  # noqa: BLE001 - sin esa página queda el nombre del listado
+        por_id = {}
+    return Padron([replace(x, bloque=por_id.get(x.id, x.bloque)) for x in lista])
+
+
+def _tokens(texto: str) -> list[str]:
+    return re.sub(r"[^A-Z ]", " ", normalizar(texto)).split()
+
+
+class Padron:
+    """Los senadores en funciones, para encontrar a uno por el nombre que figura en un acta de votación."""
+
+    def __init__(self, legisladores: list[Legislador]):
+        self.legisladores = legisladores
+        self._por_id = {x.id: x for x in legisladores}
+        self._por_apellido: dict[tuple, list[Legislador]] = {}
+        for x in legisladores:
+            self._por_apellido.setdefault(tuple(_tokens(x.apellido)), []).append(x)
+
+    def por_id(self, id_: int) -> Legislador | None:
+        return self._por_id.get(id_)
+
+    def buscar(self, nombre_acta: str) -> Legislador | None:
+        """«Royon, Flavia» → Royon, Flavia Gabriela. None si no figura o si hay más de uno que coincide."""
+        apellido, _, nombres = nombre_acta.partition(",")
+        candidatos = self._por_apellido.get(tuple(_tokens(apellido)), [])
+        propios = set(_tokens(nombres))
+        # Comparten algún nombre de pila: el acta dice «Carmen Silvia» y el listado, «Carmen».
+        coinciden = [x for x in candidatos if propios & set(_tokens(x.nombre))] if propios else candidatos
+        return coinciden[0] if len(coinciden) == 1 else None
+
+
+__all__ = ["carpeta_bloque", "Senador", "parsear_autores", "parsear_bloques", "autores", "bloques", "buscar_senador", "buscar_bloque",
+           "Legislador", "Padron", "parsear_listado", "listado", "padron"]

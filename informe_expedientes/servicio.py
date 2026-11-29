@@ -15,7 +15,7 @@ from datetime import date, datetime
 from pathlib import Path
 
 from . import comisiones, config, ficha as ficha_mod, hcdn, orden_dia, relacionados as relacionados_mod
-from . import situacion as situacion_mod, votaciones as votaciones_mod
+from . import situacion as situacion_mod, sumario as sumario_mod, votaciones as votaciones_mod
 from .cliente import Cancelado, Cliente, ErrorRed
 from .identificador import parsear
 from .modelos import BusquedaReuniones, Resultado
@@ -32,6 +32,7 @@ class Opciones:
     buscar_votaciones: bool = True
     contrastar_diputados: bool = True     # proyectos de ley: se confronta con hcdn.gob.ar
     buscar_relacionados: bool = True      # tratados en conjunto y tenidos a la vista
+    incluir_sumario: bool = False         # lectura automática del texto y del dictamen (descarga los PDF)
     formatos: tuple[str, ...] = ("docx", "html")
     carpeta_salida: Path = field(default_factory=config.carpeta_informes_por_defecto)
     notas_usuario: str = ""
@@ -74,6 +75,16 @@ def generar(texto: str, opciones: Opciones, cliente: Cliente, avisar=_nada, hoy:
     if opciones.completar_ordenes_del_dia and ficha.ordenes_del_dia:
         avisar("etapa", "Buscando los PDF de las órdenes del día…")
         ficha_mod.completar_ordenes_del_dia(cliente, ficha)
+
+    sumario = None
+    if opciones.incluir_sumario:
+        avisar("etapa", "Leyendo el texto del proyecto…")
+        try:
+            sumario = sumario_mod.para_ficha(cliente, ficha, avisar_y_guardar)
+            if sumario is None:
+                avisar("log", "El sitio no publica el texto ni el dictamen de este expediente: sin sumario.")
+        except ErrorRed as e:
+            avisar_y_guardar("advertencia", f"No se pudo leer el texto del proyecto: {e}")
 
     reuniones, busqueda = [], BusquedaReuniones()
     if opciones.buscar_reuniones:
@@ -144,6 +155,7 @@ def generar(texto: str, opciones: Opciones, cliente: Cliente, avisar=_nada, hoy:
         advertencias=advertencias,
         od=od,
         od_expedientes=od_expedientes,
+        sumario=sumario,
     )
     if escribir:
         escribir_informes(resultado, opciones, avisar)

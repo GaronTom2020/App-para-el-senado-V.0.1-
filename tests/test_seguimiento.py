@@ -77,7 +77,7 @@ def test_primera_revision_y_novedades_contra_la_foto(tmp_path):
     assert "([ver](https://www.senado.gob.ar/votaciones/verActaVotacion/2867))" in md
     html = res.archivos["html"].read_text(encoding="utf-8")
     assert "<h2><a href=\"https://www.senado.gob.ar/parlamentario/comisiones/verExp/99.26/PE/PL\"" in html
-    assert "#1A64AB" in html                          # misma paleta que los informes
+    assert "--cupula:#3A3A3A" in html and "Honorable Senado de la Nación" in html   # misma paleta y membrete que los informes
 
 
 def test_un_expediente_que_falla_no_corta_la_revision(tmp_path):
