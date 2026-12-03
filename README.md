@@ -20,12 +20,12 @@
 
 # Sistema de Información Parlamentaria — H. Senado de la Nación
 
-Versión actual: **1.7.1**. Programa de escritorio con cinco modos:
+Versión actual: **1.8.0**. Programa de escritorio con cinco modos:
 
 | | Modo | Qué hace |
 |:-:|---|---|
 | 📄 | **Un expediente** | A partir de su número, arma un informe en Word y HTML con su situación en el trámite parlamentario, las reuniones de comisión en que se trató y los enlaces a cada fuente. |
-| 🔎 | **Por tema** | A partir de un eje temático o de palabras clave, encuentra todos los expedientes que responden a ese tema y arma un informe consolidado en Word, HTML y Excel con la etapa de cada uno. |
+| 🔎 | **Búsqueda en masa** | Antes «Por tema». Un selector elige qué buscar: *expedientes por tema* (la búsqueda de siempre: eje o palabras clave, con un informe consolidado en Word, HTML y Excel) o listados completos de *reuniones de comisión* (con las plenarias señaladas, unicamerales y bicamerales, y las de asesores incluidas o no según se elija), *votaciones*, *sesiones* y *órdenes del día*, con filtros de período, palabras, tipo y comisión, conteos por categoría y archivos Excel, CSV y HTML. |
 | 👁️ | **Seguimiento** | Una lista de expedientes que se revisa seguido para avisar qué cambió. |
 | 🏛️ | **Sesión** | A partir del plan de labor parlamentaria, un único informe con cada asunto en el orden de tratamiento y la ficha de sus expedientes, más un CSV para el tablero de sesiones. También arma el informe de una orden del día («OD 366/26»), lee la versión taquigráfica de la sesión y, ya hecha la sesión, un informe de votaciones por oficialismo y oposición, bloque y provincia. |
 | 📥 | **Asuntos entrados** | Lee el Diario de Asuntos Entrados (DAE) digital del Senado desde una fecha de partida y después solo lo nuevo, con filtros por tipo, origen y palabras. Suma, si se pide, lo que entró y todavía no figura en un DAE (como las copias de cortesía) y los Oficiales Varios y Particulares. |
@@ -125,6 +125,7 @@ Cada cambio entra al programa por un *pull request* (PR) en GitHub: un pedido de
 | 1.6.0 | Función | #37 | Informe de votaciones de la sesión (oficialismo y oposición, bloque, provincia); sumario del proyecto y autoría por bloque en los informes; membrete y estética institucional en todos | 1.6.0 |
 | 1.7.0 | Función | #38 | Categoría «Oposición dialoguista»; voto de cada senador (por provincia) y links a las actas en la página del informe de votaciones; ventana de clasificación más grande | 1.7.0 |
 | 1.7.1 | Parche | #41 | Manual completo: oficialismo y oposición, votaciones, formatos, resumen diario y cuenta de envío, pestañas, menús y ventanas, con capturas nuevas | 1.7.1 |
+| 1.8.0 | Función | #44 | Búsqueda en masa (antes «Por tema»): listados de reuniones de comisión (plenarias señaladas, unicamerales y bicamerales, asesores incluidos o no), votaciones, sesiones y órdenes del día, con filtros, conteos y Excel, CSV y HTML | 1.8.0 |
 
 Desde la 1.1.3, la versión publicada es exactamente la de la tabla.
 

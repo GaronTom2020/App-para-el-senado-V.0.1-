@@ -75,6 +75,12 @@ def _clave_comision(nombre: str) -> str:
     return limpiar(re.sub(r"[^A-Z0-9 ]", " ", n))
 
 
+def nombres_de_comisiones() -> dict[int, str]:
+    """Copia del mapa número interno → nombre de todas las comisiones conocidas."""
+    with _bloqueo_mapa:
+        return dict(_mapa)
+
+
 def id_comision(nombre: str) -> int | None:
     clave = _clave_comision(nombre)
     if not clave:

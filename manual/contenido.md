@@ -25,7 +25,7 @@ Tiene cinco modos de trabajo, cada uno en una pestaña:
 | Pestaña | Para qué sirve |
 |---|---|
 | **Expedientes** | El informe completo de uno o varios expedientes, o de una orden del día. |
-| **Por tema** | Encontrar todos los proyectos sobre un tema, de un senador o de un bloque. |
+| **Búsqueda en masa** | Encontrar todos los proyectos sobre un tema, de un senador o de un bloque; o listar reuniones de comisión, votaciones, sesiones y órdenes del día, con conteos. |
 | **Seguimiento** | Una lista de expedientes que se revisa seguido para saber qué cambió. |
 | **Sesión** | El informe de una sesión a partir del plan de labor parlamentaria y, ya hecha la sesión, el informe de cómo votó cada grupo de senadores (oficialismo y oposición, bloque, provincia). |
 | **Asuntos entrados** | Lo nuevo que ingresó en el Diario de Asuntos Entrados (DAE). |
