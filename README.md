@@ -20,7 +20,7 @@
 
 # Sistema de Información Parlamentaria — H. Senado de la Nación
 
-Versión actual: **1.9.0**. Programa de escritorio con cinco modos:
+Versión actual: **1.9.1**. Programa de escritorio con cinco modos:
 
 | | Modo | Qué hace |
 |:-:|---|---|
@@ -126,8 +126,9 @@ Cada cambio entra al programa por un *pull request* (PR) en GitHub: un pedido de
 | 1.7.0 | Función | #38 | Categoría «Oposición dialoguista»; voto de cada senador (por provincia) y links a las actas en la página del informe de votaciones; ventana de clasificación más grande | 1.7.0 |
 | 1.7.1 | Parche | #41 | Manual completo: oficialismo y oposición, votaciones, formatos, resumen diario y cuenta de envío, pestañas, menús y ventanas, con capturas nuevas | 1.7.1 |
 | 1.8.0 | Función | #44 | Búsqueda en masa (antes «Por tema»): listados de reuniones de comisión (plenarias señaladas, unicamerales y bicamerales, asesores incluidos o no), votaciones, sesiones y órdenes del día, con filtros, conteos y Excel, CSV y HTML | 1.8.0 |
-| 1.8.1 | Parche | #45 | Manual y README con el nombre «Búsqueda en masa»: sección y capítulo nuevos, capturas al día | 1.8.1 |
+| 1.8.1 | Parche | #45 | Manual y README con el nombre «Búsqueda en masa»: sección y capítulo nuevos, capturas al día | |
 | 1.9.0 | Función | #46 | Búsqueda en masa más útil: las notas repetidas de una reunión se juntan en una fila, se trae el texto de cada reunión y se busca en él, enlaces a la versión taquigráfica y al video, «Formatos: … · cambiar» (Excel, CSV, HTML, PDF), más filtros (expediente, resultado, solo con taquigráfica, orden) y la taquigráfica de cada sesión en las votaciones | 1.9.0 |
+| 1.9.1 | Parche | #47 | Historial de versiones al día: la 1.8.1 no se compiló (el build es manual y la 1.9.0 la incluye) | |
 
 Desde la 1.1.3, la versión publicada es exactamente la de la tabla.
 
