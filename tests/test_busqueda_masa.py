@@ -38,7 +38,7 @@ class ClienteListados(ClienteFalso):
 def test_sesiones_por_tipo_y_periodo():
     c = ClienteListados()
     res = bm.buscar(c, bm.Filtros(bm.SESIONES, date(2025, 1, 1), date(2025, 12, 31)), hoy=HOY)
-    assert len(res.filas) == 14 and res.texto == "14 sesiones."
+    assert len(res.filas) == 14 and res.texto.startswith("14 sesiones")
     assert c.ultimo_post["busqueda_proyectos[ordenDelDiaPeriodoTac]"] == "2025"
     assert res.filas[0].valores[:2] == ["20/02/2025", "Extraordinaria"]
     assert dict(res.conteos[0][1])["Extraordinaria"] >= 1
@@ -51,7 +51,7 @@ def test_sesiones_por_tipo_y_periodo():
 def test_ordenes_del_dia_por_anio_y_tipo():
     c = ClienteListados()
     res = bm.buscar(c, bm.Filtros(bm.ORDENES, date(2025, 1, 1), date(2025, 12, 31), palabras="universidad", tipo="PL",
-                                  numero="706"), hoy=HOY)
+                                  numero="706", mas_nuevas_primero=True), hoy=HOY)
     assert c.ultimo_post["busqueda_orden[ordenDelDiaPeriodo]"] == "2025"
     assert c.ultimo_post["busqueda_orden[palabra]"] == "universidad" and c.ultimo_post["tipoExpedientes"] == "PL"
     assert c.ultimo_post["busqueda_orden[ordenDelDiaNumero]"] == "706"
@@ -103,9 +103,9 @@ def test_archivos_de_cada_busqueda(tmp_path):
     assert set(archivos) == {"xlsx", "csv", "html"}
     with open(archivos["csv"], encoding="utf-8-sig", newline="") as f:
         filas = list(csv.reader(f, delimiter=";"))
-    assert filas[0][-1] == "Enlace" and len(filas) == 15
+    assert filas[0][-2:] == ["Versión taquigráfica", "Diario de sesiones"] and len(filas) == 15
     libro = load_workbook(archivos["xlsx"])
     assert libro.sheetnames == ["Resultados", "Conteos"]
     assert libro["Resultados"].cell(row=5, column=1).value.year == 2025
     html = archivos["html"].read_text(encoding="utf-8")
-    assert "14 sesiones." in html and "Por tipo" in html
+    assert "14 sesiones" in html and "Por tipo" in html

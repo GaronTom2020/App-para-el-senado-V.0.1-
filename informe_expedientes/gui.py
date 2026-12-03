@@ -610,6 +610,14 @@ class Aplicacion(tk.Tk):
         self.var_mb_ambito = tk.StringVar(value=self.TODOS_MB)
         self.var_mb_comision = tk.StringVar(value=CUALQUIER_COMISION)
         self.var_mb_asesores = tk.BooleanVar(value=c.get("masa_asesores", True))
+        self.var_mb_juntar = tk.BooleanVar(value=c.get("masa_juntar", True))
+        self.var_mb_texto = tk.BooleanVar(value=c.get("masa_texto", True))
+        self.var_mb_vt = tk.BooleanVar(value=False)
+        self.var_mb_nuevas = tk.BooleanVar(value=c.get("masa_nuevas", False))
+        self.var_mb_resultado = tk.StringVar(value=self.TODOS_MB)
+        self.var_mb_expediente = tk.StringVar()
+        self.vars_masa_formatos = {f: tk.BooleanVar(value=f in c.get("masa_formatos", ["xlsx", "csv", "html"]))
+                                   for f in busqueda_masa.FORMATOS}
         self.var_individuales = tk.BooleanVar(value=False)
         self.var_t_docx = tk.BooleanVar(value=c.get("tema_docx", True))
         self.var_t_html = tk.BooleanVar(value=c.get("tema_html", True))
@@ -664,6 +672,8 @@ class Aplicacion(tk.Tk):
             "sesion": [("Word", self.vars_ses_formatos["docx"]), ("HTML", self.vars_ses_formatos["html"]),
                        ("Excel", self.vars_ses_formatos["xlsx"]), ("CSV (Power BI)", self.vars_ses_formatos["csv"]),
                        ("PDF", self.vars_ses_formatos["pdf"])],
+            "masa": [("Excel", self.vars_masa_formatos["xlsx"]), ("CSV (Power BI)", self.vars_masa_formatos["csv"]),
+                     ("HTML", self.vars_masa_formatos["html"]), ("PDF", self.vars_masa_formatos["pdf"])],
         }
         self.vars_resumen_formatos = {panel: tk.StringVar() for panel in self.formatos_paneles}
         for panel, opciones in self.formatos_paneles.items():
@@ -688,8 +698,8 @@ class Aplicacion(tk.Tk):
         marco.pack(fill="both", expand=True)
         ttk.Label(marco, text="Qué archivos se guardan al generar cada informe.", style="Tarjeta.TLabel").grid(
             row=0, column=0, columnspan=2, sticky="w", pady=(0, 8))
-        for fila, (panel, titulo) in enumerate((("expedientes", "Expedientes"), ("tema", MASA),
-                                                 ("sesion", "Sesión")), 1):
+        for fila, (panel, titulo) in enumerate((("expedientes", "Expedientes"), ("tema", "Por tema"),
+                                                 ("masa", MASA), ("sesion", "Sesión")), 1):
             ttk.Label(marco, text=titulo, style="Rotulo.TLabel").grid(row=fila, column=0, sticky="w", padx=(0, 12),
                                                                      pady=4)
             caja = ttk.Frame(marco, style="Tarjeta.TFrame")
@@ -1148,11 +1158,14 @@ class Aplicacion(tk.Tk):
                                "expedientes que trata cada una. Filtra por año, número, palabra y tipo de proyecto.",
     }
     CAMPOS_MASA = {   # qué filas del panel usa cada búsqueda
-        busqueda_masa.REUNIONES: {"fechas", "palabras", "tipo", "ambito", "comision", "asesores"},
-        busqueda_masa.VOTACIONES: {"fechas", "palabras", "tipo"},
-        busqueda_masa.SESIONES: {"fechas", "tipo"},
-        busqueda_masa.ORDENES: {"fechas", "palabras", "numero", "tipo"},
+        busqueda_masa.REUNIONES: {"fechas", "palabras", "tipo", "ambito", "comision", "expediente", "asesores",
+                                  "juntar", "texto", "vt", "orden"},
+        busqueda_masa.VOTACIONES: {"fechas", "palabras", "tipo", "resultado", "expediente", "vt", "orden"},
+        busqueda_masa.SESIONES: {"fechas", "tipo", "vt", "orden"},
+        busqueda_masa.ORDENES: {"fechas", "palabras", "numero", "tipo", "orden"},
     }
+    FILAS_MASA = {"fechas": 1, "palabras": 2, "numero": 3, "tipo": 4, "ambito": 5, "comision": 6, "resultado": 7,
+                  "expediente": 8, "asesores": 9, "juntar": 10, "texto": 11, "vt": 12, "orden": 13}
 
     def _tipos_masa(self, que: str) -> list[str]:
         if que == busqueda_masa.REUNIONES:
@@ -1174,8 +1187,10 @@ class Aplicacion(tk.Tk):
         hasta.pack(side="left")
         Ayuda(hasta, "dd/mm/aaaa. Por defecto, desde el 1 de enero hasta hoy. En órdenes del día cuenta solo el año.")
         self._rotulo(marco, "Palabras", 2)
-        ttk.Entry(marco, textvariable=self.var_mb_palabras).grid(row=2, column=1, columnspan=3, sticky="ew",
-                                                                 pady=(PAD_FILA, 0))
+        palabras = ttk.Entry(marco, textvariable=self.var_mb_palabras)
+        palabras.grid(row=2, column=1, columnspan=3, sticky="ew", pady=(PAD_FILA, 0))
+        Ayuda(palabras, "En reuniones se buscan en el título, las comisiones y el texto de la nota (si se lee), sin "
+                        "importar tildes ni mayúsculas; deben estar todas. En votaciones, en el título.")
         self._rotulo(marco, "Número", 3)
         ttk.Entry(marco, textvariable=self.var_mb_numero, width=10).grid(row=3, column=1, sticky="w",
                                                                          pady=(PAD_FILA, 0))
@@ -1190,24 +1205,47 @@ class Aplicacion(tk.Tk):
         ttk.Combobox(marco, textvariable=self.var_mb_comision, state="readonly",
                      values=[CUALQUIER_COMISION] + list(self.comisiones_por_nombre)).grid(
             row=6, column=1, columnspan=3, sticky="ew", pady=(PAD_FILA, 0))
-        asesores = ttk.Checkbutton(marco, text="Incluir reuniones de asesores", variable=self.var_mb_asesores,
-                                   style="Tarjeta.TCheckbutton")
-        asesores.grid(row=7, column=1, columnspan=3, sticky="w", pady=(PAD_FILA, 0))
-        Ayuda(asesores, "Con la casilla marcada, las reuniones de asesores van en la lista con el tipo «Asesores»; "
-                        "el informe siempre aclara si se incluyeron o no.")
-        self.btn_masa = self._botones_generar(marco, 8, "Buscar", self._buscar_masa)
-        self._explicacion(marco, "Guarda el resultado y sus conteos en Excel, CSV y HTML.", 9)
+        self._rotulo(marco, "Resultado", 7)
+        ttk.Combobox(marco, textvariable=self.var_mb_resultado, state="readonly",
+                     values=[self.TODOS_MB, *busqueda_masa.RESULTADOS_VOTACION]).grid(
+            row=7, column=1, columnspan=3, sticky="ew", pady=(PAD_FILA, 0))
+        self._rotulo(marco, "Expediente", 8)
+        exp = ttk.Entry(marco, textvariable=self.var_mb_expediente)
+        exp.grid(row=8, column=1, columnspan=3, sticky="ew", pady=(PAD_FILA, 0))
+        Ayuda(exp, "Solo las que nombran este expediente, por ejemplo S-2239/24. En reuniones lo busca en el texto de "
+                   "la nota (hace falta leer las notas).")
+        casillas = [
+            (9, "Incluir reuniones de asesores", self.var_mb_asesores,
+             "Con la casilla marcada, las reuniones de asesores van en la lista con el tipo «Asesores»; el informe "
+             "siempre aclara si se incluyeron o no."),
+            (10, "Juntar las notas de una misma reunión", self.var_mb_juntar,
+             "Una reunión suele tener varias notas (por ejemplo, la de la reunión y la de su dictamen, o la misma "
+             "nota publicada dos veces). Marcada, se juntan en una sola fila; sin marcar, hay una fila por nota."),
+            (11, "Leer el texto de cada nota (lento)", self.var_mb_texto,
+             "Abre cada nota para traer lo que cuenta la reunión, los expedientes que nombra y los enlaces a la "
+             "versión taquigráfica y al video, y para buscar en ese texto. Un año entero lleva unos minutos la "
+             "primera vez; después es mucho más rápido."),
+            (12, "Solo las que tienen versión taquigráfica", self.var_mb_vt, ""),
+            (13, "Las más nuevas primero", self.var_mb_nuevas, "Sin marcar, de la más antigua a la más nueva."),
+        ]
+        for fila, texto_casilla, variable, ayuda in casillas:
+            c = ttk.Checkbutton(marco, text=texto_casilla, variable=variable, style="Tarjeta.TCheckbutton")
+            c.grid(row=fila, column=1, columnspan=3, sticky="w", pady=(PAD_FILA, 0))
+            if ayuda:
+                Ayuda(c, ayuda)
+        self.btn_masa = self._botones_generar(marco, 14, "Buscar", self._buscar_masa, formatos="masa")
+        self._explicacion(marco, "Guarda el resultado y sus conteos en los formatos de arriba. Clic derecho en una fila: "
+                                 "abrir la nota, la versión taquigráfica o el video, o leer el texto.", 16)
+        # grid_slaves no devuelve lo que ya se ocultó: se guardan los controles de cada fila para poder mostrarlos de nuevo.
+        self.controles_masa = {fila: marco.grid_slaves(row=fila) for fila in self.FILAS_MASA.values()}
 
     def _ajustar_masa(self, marco) -> None:
         """Muestra solo los controles que usa la búsqueda elegida y le pone sus tipos."""
         que = self.var_masa.get()
         usa = self.CAMPOS_MASA.get(que, set())
-        filas = {"fechas": (1,), "palabras": (2,), "numero": (3,), "tipo": (4,), "ambito": (5,), "comision": (6,),
-                 "asesores": (7,)}
-        for campo, numeros in filas.items():
-            for n in numeros:
-                for w in marco.grid_slaves(row=n):
-                    (w.grid if campo in usa else w.grid_remove)()
+        for campo, fila in self.FILAS_MASA.items():
+            for w in self.controles_masa[fila]:
+                (w.grid if campo in usa else w.grid_remove)()
         self.lbl_ayuda_masa.configure(text=self.AYUDA_MASA.get(que, ""))
         valores = self._tipos_masa(que)
         self.combo_mb_tipo.configure(values=valores)
@@ -2818,8 +2856,48 @@ class Aplicacion(tk.Tk):
             self._ancla_exp = fila
         return "break"
 
+    def _menu_masa(self, evento, fila: str) -> None:
+        """Clic derecho en una fila de la búsqueda en masa: abrir cada enlace de la fila, leer el texto, copiar."""
+        res = self.actual
+        item = res.filas[int(fila)]
+        menu = tk.Menu(self, tearoff=False)
+        for nombre in res.enlaces:
+            urls = item.enlaces.get(nombre) or ([item.url] if nombre == "Enlace" and item.url else [])
+            for k, url in enumerate(urls, 1):
+                etiqueta = f"Abrir {nombre.lower()}" + (f" ({k} de {len(urls)})" if len(urls) > 1 else "")
+                menu.add_command(label=etiqueta, command=lambda u=url: webbrowser.open(u))
+        if not menu.index("end") is None:
+            menu.add_separator()
+        menu.add_command(label="Ver el texto de la reunión…", command=lambda: self._ver_texto_masa(item),
+                         state="normal" if item.detalle else "disabled")
+        todos = [u for nombre in res.enlaces for u in (item.enlaces.get(nombre) or [])] or ([item.url] if item.url else [])
+        menu.add_command(label="Copiar los enlaces", state="normal" if todos else "disabled",
+                         command=lambda: (self.clipboard_clear(), self.clipboard_append("\n".join(todos))))
+        menu.tk_popup(evento.x_root, evento.y_root)
+
+    def _ver_texto_masa(self, item) -> None:
+        """El texto completo de la nota (o de las notas) de la reunión, en una ventana."""
+        v = tk.Toplevel(self)
+        v.title("Texto de la reunión")
+        v.transient(self)
+        v.geometry("720x460")
+        marco = ttk.Frame(v, padding=10)
+        marco.pack(fill="both", expand=True)
+        cabecera = " · ".join(x for x in (item.valores[0], item.valores[4] if len(item.valores) > 4 else "") if x)
+        ttk.Label(marco, text=cabecera, style="Rotulo.TLabel", wraplength=680).pack(anchor="w")
+        caja = tk.Text(marco, wrap="word", font=self.f_normal, relief="flat", bg=P["papel"], fg=P["tinta"], padx=10,
+                       pady=8, highlightthickness=1, highlightbackground=P["linea"])
+        caja.pack(fill="both", expand=True, pady=(6, 6))
+        caja.insert("1.0", item.detalle)
+        caja.configure(state="disabled")
+        ttk.Button(marco, text="Cerrar", command=v.destroy).pack(anchor="e")
+
     def _menu_expedientes(self, evento) -> None:
         fila = self.arbol_expedientes.identify_row(evento.y)
+        if fila and isinstance(self.actual, busqueda_masa.ResultadoMasa):
+            self.arbol_expedientes.selection_set(fila)
+            self._menu_masa(evento, fila)
+            return
         if fila:
             if not self._marcados_exp and fila not in self.arbol_expedientes.selection():
                 self.arbol_expedientes.selection_set(fila)
@@ -3165,7 +3243,17 @@ class Aplicacion(tk.Tk):
             tipo=tipo, ambito=None if ambito == self.TODOS_MB or "ambito" not in usa else ambito,
             comision_id=self.comisiones_por_nombre.get(comision) if "comision" in usa else None,
             incluir_asesores=self.var_mb_asesores.get(),
-            numero=self.var_mb_numero.get().strip() if "numero" in usa else "")
+            numero=self.var_mb_numero.get().strip() if "numero" in usa else "",
+            juntar=self.var_mb_juntar.get(), con_texto=self.var_mb_texto.get(),
+            solo_con_vt=self.var_mb_vt.get() and "vt" in usa,
+            expediente=self.var_mb_expediente.get().strip() if "expediente" in usa else "",
+            resultado="" if self.var_mb_resultado.get() == self.TODOS_MB or "resultado" not in usa
+            else self.var_mb_resultado.get(),
+            mas_nuevas_primero=self.var_mb_nuevas.get())
+        formatos = tuple(f for f, v in self.vars_masa_formatos.items() if v.get())
+        if not formatos:
+            messagebox.showinfo("Formato", "Marcá Excel, CSV, HTML o PDF (el enlace «Formatos» de abajo del botón).")
+            return
         carpeta = self._carpeta("masa")
         self._guardar_preferencias()
         self.cancelar.clear()
@@ -3178,7 +3266,7 @@ class Aplicacion(tk.Tk):
             def accion(av):
                 res = busqueda_masa.buscar(cliente, filtros, av)
                 av("etapa", "Guardando los archivos…")
-                busqueda_masa.escribir(res, carpeta)
+                busqueda_masa.escribir(res, carpeta, formatos)
                 return res
             self._trabajo_simple(accion, f"la búsqueda de {que.lower()}", carpeta, cliente, "Consulta cancelada.")
 
@@ -3237,7 +3325,9 @@ class Aplicacion(tk.Tk):
             valores = [fila.valores[k] for k in mostradas] + [""] * (len(self.COLUMNAS_LISTA) - len(mostradas))
             a.insert("", "end", iid=str(i), values=(MARCA_NO, *valores))
         a.configure(displaycolumns=self.COLUMNAS_LISTA[:len(mostradas)])
-        self._ajustar_columnas(a, (self.COLUMNAS_LISTA[len(mostradas) - 1],))
+        # Se estira la columna del texto de la nota (si la lista la trae) y, si no, la última.
+        estirada = next((k for k, i in enumerate(mostradas) if r.columnas[i] == "Texto"), len(mostradas) - 1)
+        self._ajustar_columnas(a, (self.COLUMNAS_LISTA[estirada],))
         self._marcados_exp = set()
         for formato, boton in (("docx", self.btn_word), ("html", self.btn_html), ("xlsx", self.btn_excel)):
             boton.state(["!disabled"] if formato in r.archivos else ["disabled"])
@@ -3788,6 +3878,9 @@ class Aplicacion(tk.Tk):
             "carpeta": self.var_carpeta.get(), "usar_cache": self.var_cache.get(),
             "diagnostico": self.var_diagnostico.get(),
             "masa_asesores": self.var_mb_asesores.get(), "masa_busqueda": self.var_masa.get(),
+            "masa_juntar": self.var_mb_juntar.get(), "masa_texto": self.var_mb_texto.get(),
+            "masa_nuevas": self.var_mb_nuevas.get(),
+            "masa_formatos": [f for f, v in self.vars_masa_formatos.items() if v.get()],
             "tema_tipos": [c for c, v in self.vars_tipos.items() if v.get()], "tema_detallar": self.var_detallar.get(),
             "tema_docx": self.var_t_docx.get(), "tema_html": self.var_t_html.get(), "tema_xlsx": self.var_t_xlsx.get(),
             "seguimiento_reuniones": self.var_seg_reuniones.get(),

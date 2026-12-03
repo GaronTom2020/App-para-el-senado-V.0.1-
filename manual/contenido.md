@@ -291,9 +291,9 @@ El Excel trae una fila por expediente, con filtros y enlaces, y una hoja *Resume
 
 >> Pestaña «Búsqueda en masa», «Qué buscar».
 
-Además de la búsqueda por tema, la pestaña lista **reuniones de comisión, votaciones, sesiones y órdenes del día** de un período, con filtros y con la cuenta de cuántas hay de cada clase. Sirve, por ejemplo, para responder «¿cuántas reuniones de comisión hubo este año y cuántas fueron plenarias?» o «¿cuántas votaciones en particular hubo en la última sesión?».
+Además de la búsqueda por tema, la pestaña lista **reuniones de comisión, votaciones, sesiones y órdenes del día** de un período, con filtros y con la cuenta de cuántas hay de cada clase. Sirve, por ejemplo, para responder «¿cuántas reuniones de comisión hubo este año y cuántas fueron plenarias?», «¿en qué reuniones se habló de universidades?» o «¿dónde está la versión taquigráfica de esa reunión?».
 
-![Una búsqueda de votaciones: filtros a la izquierda y resumen con conteos a la derecha](capturas/23_busqueda_en_masa_resultado.png)
+![Una búsqueda de reuniones de comisión: filtros a la izquierda y resumen con conteos a la derecha](capturas/23_busqueda_en_masa_resultado.png)
 
 ## Paso a paso
 
@@ -301,23 +301,36 @@ Además de la búsqueda por tema, la pestaña lista **reuniones de comisión, vo
 
 1. En **Qué buscar** elija *Reuniones de comisión*, *Votaciones*, *Sesiones* u *Órdenes del día*. El panel muestra solo los filtros que sirven para esa búsqueda.
 2. Escriba el **Período** como `dd/mm/aaaa` (por defecto, del 1 de enero a hoy). En órdenes del día cuenta solo el año.
-3. Si quiere, acote por **Palabras**, por **Tipo** y, en reuniones, por **Ámbito** (unicameral o bicameral) y **Comisión**.
-4. En reuniones, la casilla **Incluir reuniones de asesores** las suma a la lista con el tipo «Asesores». El informe siempre aclara si se incluyeron.
-5. Presione **Buscar**.
+3. Si quiere, acote por **Palabras**, **Tipo** y, en reuniones, por **Ámbito** (unicameral o bicameral), **Comisión** y **Expediente** nombrado.
+4. Revise las casillas de abajo. En reuniones: **Incluir reuniones de asesores**, **Juntar las notas de una misma reunión** y **Leer el texto de cada nota**. En reuniones, votaciones y sesiones, **Solo las que tienen versión taquigráfica**. En todas, **Las más nuevas primero**.
+5. Con **Formatos: … · cambiar** (debajo del botón) elija si se guardan Excel, CSV, HTML o PDF.
+6. Presione **Buscar**.
+
+## Reuniones repetidas, texto y taquigráfica
+
+>> Una fila por reunión, con su texto y sus enlaces.
+
+El sitio publica varias notas por reunión: la de la reunión y la de su dictamen, la misma nota dos veces, la plenaria en cada comisión. Con **Juntar las notas de una misma reunión** (marcada por defecto) quedan **en una sola fila**: la fila junta los títulos, los textos, los expedientes y los enlaces, y la columna *Notas* dice cuántas se juntaron. Sin la casilla hay una fila por nota.
+
+Con **Leer el texto de cada nota** el programa trae, de cada reunión, lo que el Senado cuenta de ella (columna *Texto*), los expedientes que nombra y los enlaces a la **versión taquigráfica** y al **video**. Las palabras y el expediente que escriba se buscan también en ese texto; si buscó palabras, el texto muestra el pasaje donde aparecen.
+
+![La lista de reuniones: fecha, tipo, comisiones, título y texto de cada una](capturas/24_busqueda_en_masa_lista.png)
+
+En la lista, un **doble clic** abre la nota. El **clic derecho** ofrece abrir la **versión taquigráfica**, el **video** y los otros archivos de la reunión, **leer el texto completo** en una ventana o copiar los enlaces.
 
 ## Qué trae el resultado
 
->> La lista, los conteos y tres archivos.
+>> La lista, los conteos y los archivos.
 
 - **A la derecha, en *Resumen***: cuántos resultados hay, los criterios usados y los conteos por categoría (por tipo, por resultado, por comisión, por mes…).
-- **En la pestaña *Expedientes***: la lista. Un **doble clic** abre el enlace de la fila (la nota de la reunión, el acta, la versión taquigráfica o la orden del día).
-- **En la carpeta** *Búsqueda en masa*: el **Excel** (una hoja con los resultados y otra con los conteos), el **CSV** y el **HTML**.
+- **En la pestaña *Expedientes***: la lista.
+- **En la carpeta** *Búsqueda en masa*: los archivos elegidos. El **Excel** trae una hoja con los resultados (con una columna de enlaces por cada clase: nota, versión taquigráfica, video) y otra con los conteos; el **CSV** trae el texto entero de cada reunión.
 
 !!! consejo "Las plenarias"
-    Una reunión es «Plenario» si participan dos o más comisiones o si su título lo dice. Las comisiones bicamerales se cuentan aparte de las unicamerales permanentes, y las reuniones de asesores aparte de las dos.
+    Una reunión es «Plenario» si participan dos o más comisiones, si su título lo dice o si el texto de la nota cuenta que se reunieron en una plenaria. Las comisiones bicamerales se cuentan aparte de las unicamerales permanentes, y las reuniones de asesores aparte de las dos.
 
 !!! consejo "Cuánto tarda"
-    Las reuniones de *todas* las comisiones leen unas 46 páginas del sitio: un par de minutos la primera vez y mucho menos después, porque el programa recuerda lo ya leído. Elegir una comisión lo acorta.
+    Leer el texto de todas las notas de todas las comisiones de un año lleva unos minutos la primera vez y mucho menos después, porque el programa recuerda lo ya leído. Elegir una comisión lo acorta a segundos; sin leer el texto, la búsqueda es más rápida pero solo mira los títulos.
 
 # Lista de seguimiento
 
