@@ -125,6 +125,7 @@ Cada cambio entra al programa por un *pull request* (PR) en GitHub: un pedido de
 | 1.6.0 | Función | #37 | Informe de votaciones de la sesión (oficialismo y oposición, bloque, provincia); sumario del proyecto y autoría por bloque en los informes; membrete y estética institucional en todos | 1.6.0 |
 | 1.7.0 | Función | #38 | Categoría «Oposición dialoguista»; voto de cada senador (por provincia) y links a las actas en la página del informe de votaciones; ventana de clasificación más grande | 1.7.0 |
 | 1.7.1 | Parche | #41 | Manual completo: oficialismo y oposición, votaciones, formatos, resumen diario y cuenta de envío, pestañas, menús y ventanas, con capturas nuevas | 1.7.1 |
+| 1.8.0 | Función | #44 | Búsqueda en masa (antes «Por tema»): listados de reuniones de comisión (plenarias señaladas, unicamerales y bicamerales, asesores incluidos o no), votaciones, sesiones y órdenes del día, con filtros, conteos y Excel, CSV y HTML | 1.8.0 |
 
 Desde la 1.1.3, la versión publicada es exactamente la de la tabla.
 
