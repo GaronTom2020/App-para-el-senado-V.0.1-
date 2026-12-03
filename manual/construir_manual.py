@@ -188,7 +188,7 @@ def armar_html(caps: list[dict], ver: str, paginas: dict[str, int] | None = None
       <div class="f">{fecha.capitalize()}</div></div>
   </div>
   <div class="titulo-reg"><div>Guía paso a paso para el uso<br>del programa y sus funciones</div>
-    <span>Expedientes · Por tema · Seguimiento · Sesión · Asuntos entrados</span></div>
+    <span>Expedientes · Búsqueda en masa · Seguimiento · Sesión · Asuntos entrados</span></div>
 </div>
 <section class="indice" id="indice"><div class="banda">Índice general</div>{"".join(indice)}</section>
 {cuerpo}

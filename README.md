@@ -20,7 +20,7 @@
 
 # Sistema de Información Parlamentaria — H. Senado de la Nación
 
-Versión actual: **1.8.0**. Programa de escritorio con cinco modos:
+Versión actual: **1.8.1**. Programa de escritorio con cinco modos:
 
 | | Modo | Qué hace |
 |:-:|---|---|
@@ -32,7 +32,7 @@ Versión actual: **1.8.0**. Programa de escritorio con cinco modos:
 
 Usa solamente información pública de www.senado.gob.ar y www.hcdn.gob.ar.
 
-**Contenido:** 📰 [Novedades](#novedades-de-la-versión-11) · 🗂️ [Historial de versiones](#historial-de-versiones) · 📋 [Qué incluye el informe](#qué-incluye-el-informe) · 💾 [Instalación](#instalación) · ▶️ [Uso](#uso) · 🔎 [Por tema](#informe-temático-por-eje-o-palabras-clave) · 🏛️ [Sesión](#informe-de-sesión-plan-de-labor) · 📥 [Asuntos entrados](#asuntos-entrados-dae) · ✉️ [Resumen diario](#resumen-diario-correo-y-aviso-en-pantalla) · 👁️ [Seguimiento](#lista-de-seguimiento) · 🛟 [Si algo no funciona](#si-algo-no-funciona) · ⌨️ [Línea de comandos](#línea-de-comandos) · 🚀 [Despliegue](#despliegue)
+**Contenido:** 📰 [Novedades](#novedades-de-la-versión-11) · 🗂️ [Historial de versiones](#historial-de-versiones) · 📋 [Qué incluye el informe](#qué-incluye-el-informe) · 💾 [Instalación](#instalación) · ▶️ [Uso](#uso) · 🔎 [Búsqueda en masa](#búsqueda-en-masa) · 🏛️ [Sesión](#informe-de-sesión-plan-de-labor) · 📥 [Asuntos entrados](#asuntos-entrados-dae) · ✉️ [Resumen diario](#resumen-diario-correo-y-aviso-en-pantalla) · 👁️ [Seguimiento](#lista-de-seguimiento) · 🛟 [Si algo no funciona](#si-algo-no-funciona) · ⌨️ [Línea de comandos](#línea-de-comandos) · 🚀 [Despliegue](#despliegue)
 
 ### Novedades de la versión 1.5
 
@@ -50,7 +50,7 @@ Usa solamente información pública de www.senado.gob.ar y www.hcdn.gob.ar.
 
 - **Asuntos entrados sin DAE**: con la casilla *Sumar → Sin DAE*, también aparecen los expedientes que ya entraron por Mesa de Entradas pero todavía no figuran en un Diario de Asuntos Entrados, o no figuran nunca, como las copias de cortesía de mensajes ingresados por Diputados (por ejemplo, el PE-361/26). Se marcan con DAE «Sin asignar».
 - **Oficiales Varios y Particulares**: con la casilla *Sumar → Oficiales Varios y Particulares*, se agregan esos dos orígenes, que no salen en los DAE.
-- **Casillas ☐ en la lista de resultados** de *Asuntos entrados* y *Por tema*, como en *Seguimiento*: se marcan varios expedientes y el clic derecho actúa sobre ellos.
+- **Casillas ☐ en la lista de resultados** de *Asuntos entrados* y *Búsqueda en masa* (antes *Por tema*), como en *Seguimiento*: se marcan varios expedientes y el clic derecho actúa sobre ellos.
 - **Fecha y giro en columnas separadas** en la lista de asuntos entrados.
 - **PDF con Edge 156**: los informes en PDF vuelven a generarse con la versión actual de Edge.
 
@@ -191,9 +191,31 @@ En la pestaña *Reuniones*, el doble clic abre la nota de la reunión y el clic 
 
 <p align="center"><img src="docs/img/separador.svg" width="70%" alt=""></p>
 
+## Búsqueda en masa
+
+La pestaña **Búsqueda en masa** (antes *Por tema*) tiene un selector **Qué buscar**:
+
+| Qué buscar | Qué lista | Filtros |
+|---|---|---|
+| **Expedientes por tema** | Los expedientes de un eje o de palabras clave (la búsqueda de siempre, descripta en la sección siguiente). | Eje, palabras, años, origen, comisión, tipo, autor o bloque |
+| **Reuniones de comisión** | Las reuniones de todas las comisiones (o de una) del período, con las **plenarias** señaladas. | Período, palabras, tipo (comisión, plenario, asesores), ámbito (unicameral, bicameral), comisión y si se incluyen las de asesores |
+| **Votaciones** | Las actas de votación del recinto, con su resultado y mayoría. | Período, palabras, tipo (en general, en particular, en general y en particular, otras) |
+| **Sesiones** | Las sesiones con su tipo y si tienen versión taquigráfica y diario de sesiones. | Período, tipo (ordinaria, especial, extraordinaria, informativa…) |
+| **Órdenes del día** | El listado oficial de órdenes del día con los expedientes de cada una. | Año, número, palabra, tipo de proyecto |
+
+Los cuatro listados tienen el mismo formato de resultado: la tabla en la pestaña *Expedientes* (doble clic abre el enlace de la fila), un resumen con los **conteos por categoría** (por tipo, por resultado, por comisión, por mes…) y tres archivos: **Excel** (una hoja con los resultados y otra con los conteos), **CSV** (punto y coma, UTF-8) y **HTML**. Lo que se cuenta es lo que se lista, con los filtros puestos. Los archivos quedan en la carpeta *Búsqueda en masa*.
+
+- **Período.** `dd/mm/aaaa`; por defecto, del 1 de enero de este año a hoy. En órdenes del día cuenta solo el año.
+- **Plenarias.** Una reunión es *Plenario* si participa más de una comisión (las reuniones conjuntas figuran en el listado de cada una y se unen por su nota) o si su título dice «plenario» o «conjunta». Las comisiones **bicamerales** se cuentan aparte de las unicamerales permanentes. Una reunión conjunta cuenta en cada comisión que participa.
+- **Reuniones de asesores.** Se incluyen o no con la casilla *Incluir reuniones de asesores*; salen con el tipo «Asesores», no entran en la cuenta de unicamerales ni de bicamerales, y el resumen y los criterios dicen siempre si se incluyeron.
+- **Cuánto tarda.** Las reuniones de *todas* las comisiones leen unas 46 páginas del sitio: tarda un par de minutos la primera vez y mucho menos después, porque el programa recuerda lo ya leído. Elegir una comisión lo acorta.
+- **Qué no es.** No cuenta lo que el sitio no publica como listado (por ejemplo, las leyes sancionadas), y sus totales pueden diferir de los de un informe de gestión que cuente con otro criterio (por ejemplo, qué sesiones o votaciones computa).
+
+<p align="center"><img src="docs/img/separador.svg" width="70%" alt=""></p>
+
 ## Informe temático (por eje o palabras clave)
 
-En la pestaña **Por tema**:
+En la pestaña **Búsqueda en masa**, con *Qué buscar* en **Expedientes por tema**:
 
 1. Elegí un **eje temático** (completa solo las palabras) o escribí tus propias **palabras clave**, separadas por coma.
 2. Indicá si el extracto tiene que tener **alguna** o **todas** las palabras, y si querés **excluir** los que mencionen otras (por ejemplo, el eje «Consumo» excluye «consumo problemático»).
@@ -267,7 +289,7 @@ Al guardar se crea la tarea programada de Windows «Informe de Expedientes - res
 
 ## Lista de seguimiento
 
-En la pestaña **Seguimiento** se arma una lista de expedientes para revisar seguido. Se agregan escribiendo el número (o varios, separados por coma) o, desde la lista del modo *Por tema*, con clic derecho → *Agregar a la lista de seguimiento*. Para quitarlos, elegilos y usá *Acciones → Quitar de la lista* (o Supr). El botón *Informes* arma el estado de la lista (Excel o PDF), los vencimientos y la agenda de la semana.
+En la pestaña **Seguimiento** se arma una lista de expedientes para revisar seguido. Se agregan escribiendo el número (o varios, separados por coma) o, desde la lista del modo *Búsqueda en masa*, con clic derecho → *Agregar a la lista de seguimiento*. Para quitarlos, elegilos y usá *Acciones → Quitar de la lista* (o Supr). El botón *Informes* arma el estado de la lista (Excel o PDF), los vencimientos y la agenda de la semana.
 
 **Revisar novedades** vuelve a consultar cada expediente y lo compara con la revisión anterior. Avisa:
 

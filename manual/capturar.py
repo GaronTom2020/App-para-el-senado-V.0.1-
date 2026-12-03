@@ -334,6 +334,26 @@ def capturar_seguimiento(app, hoy) -> None:
     app.modos.select(0)
 
 
+def capturar_busqueda_masa(app) -> None:
+    """La pestaña «Búsqueda en masa» con una búsqueda de votaciones (páginas de prueba) ya hecha."""
+    from test_busqueda_masa import ClienteListados
+    from informe_expedientes import busqueda_masa
+    app.modos.select(1)
+    app.var_masa.set(busqueda_masa.VOTACIONES)
+    app.var_mb_desde.set("01/01/2026")
+    app.var_mb_hasta.set("30/10/2026")
+    app.combo_masa.event_generate("<<ComboboxSelected>>")
+    app.var_mb_tipo.set("EN GENERAL")
+    res = busqueda_masa.buscar(ClienteListados(), busqueda_masa.Filtros(
+        busqueda_masa.VOTACIONES, date(2026, 1, 1), date(2026, 10, 30), tipo="EN GENERAL"), hoy=HOY)
+    busqueda_masa.escribir(res, Path(tempfile.mkdtemp(prefix="masa_")))
+    app.resultados = [res]
+    app._mostrar(res)
+    app.pestanias.select(app.txt_resumen.master)
+    capturar(app, "23_busqueda_en_masa_resultado")
+    app.modos.select(0)
+
+
 def capturar_registro_y_lista(app) -> None:
     """La pestaña Registro con lo que anota el programa y la lista con casillas de un informe por tema."""
     from informe_expedientes.busqueda import Consulta
@@ -414,7 +434,7 @@ def principal() -> None:
     capturar(app, "03_tramite")
     app.pestanias.select(0)
 
-    for i, nombre in enumerate(["por_tema", "seguimiento", "sesion", "asuntos"], start=1):
+    for i, nombre in enumerate(["busqueda_en_masa", "seguimiento", "sesion", "asuntos"], start=1):
         app.modos.select(i)
         capturar(app, f"{i + 3:02d}_{nombre}", app.modos)
 
@@ -429,6 +449,7 @@ def principal() -> None:
     capturar(app, "09_correo", ventana)
     ventana.destroy()
 
+    capturar_busqueda_masa(app)
     capturar_luces(app)
     capturar_pausa(app)
     capturar_formatos(app)
