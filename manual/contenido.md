@@ -81,7 +81,7 @@ La parte derecha de la ventana tiene pestañas. No todas aparecen siempre: depen
 | Pestaña | Qué muestra |
 |---|---|
 | **Resumen** | El resultado en lenguaje corrido, con enlaces activos. Es la que se ve al terminar. |
-| **Expedientes** | La lista de expedientes encontrados (en *Por tema* y *Asuntos entrados*), con una casilla ☐ por fila. |
+| **Expedientes** | La lista de expedientes encontrados (en *Búsqueda en masa* y *Asuntos entrados*), con una casilla ☐ por fila. |
 | **Reuniones** | Las reuniones de comisión en que se trató un expediente. |
 | **Trámite** | Los giros a comisiones y los movimientos del expediente. |
 | **Registro** | El diario de trabajo del programa: qué consultó y qué pasó. |
@@ -106,10 +106,10 @@ Cada informe puede guardarse en distintos archivos. Qué formatos se guardan se 
 
 | Formato | Para qué sirve | En qué pestañas |
 |---|---|---|
-| **Word** | Documento para editar, completar o imprimir. | Expedientes, Por tema, Sesión |
-| **HTML** | Página para abrir con el navegador, con índice navegable y enlaces. | Expedientes, Por tema, Sesión, Votaciones |
-| **Excel** | Planilla con filtros y enlaces; los totales se recalculan solos. | Por tema, Sesión, Votaciones |
-| **PDF** | Listo para enviar o archivar. | Expedientes, Por tema, Sesión, Votaciones |
+| **Word** | Documento para editar, completar o imprimir. | Expedientes, Búsqueda en masa, Sesión |
+| **HTML** | Página para abrir con el navegador, con índice navegable y enlaces. | Expedientes, Búsqueda en masa, Sesión, Votaciones |
+| **Excel** | Planilla con filtros y enlaces; los totales se recalculan solos. | Búsqueda en masa, Sesión, Votaciones |
+| **PDF** | Listo para enviar o archivar. | Expedientes, Búsqueda en masa, Sesión, Votaciones |
 | **CSV (Power BI)** | Una fila por asunto (o por senador y votación), para el tablero de sesiones. | Sesión, Votaciones |
 
 >> Asuntos entrados y Seguimiento, aparte.
@@ -117,7 +117,7 @@ Cada informe puede guardarse en distintos archivos. Qué formatos se guardan se 
 **Asuntos entrados** tiene su propia casilla para armar un informe (Word, HTML y PDF), y **Seguimiento** guarda siempre su resumen (HTML y texto). El informe de **votaciones** usa los formatos marcados para *Sesión*, salvo Word: no tiene versión en Word.
 
 !!! consejo "Cada pestaña tiene su elección"
-    Los formatos de *Expedientes*, *Por tema* y *Sesión* son independientes: puede guardar Word y PDF en una y solo HTML en otra. Si no marca ninguno, el programa lo avisa antes de buscar.
+    Los formatos de *Expedientes*, *Búsqueda en masa* (la búsqueda por tema) y *Sesión* son independientes: puede guardar Word y PDF en una y solo HTML en otra. Si no marca ninguno, el programa lo avisa antes de buscar.
 
 ## Las luces de conexión
 
@@ -163,7 +163,7 @@ Cerrar la ventana con la **X** equivale a **Cancelar**. El detalle de lo que fal
 
 >> Vale para todas las pestañas de búsqueda.
 
-Esto funciona igual en las cinco pestañas (*Expedientes*, *Por tema*, *Seguimiento*, *Sesión* y *Asuntos entrados*). En las que arman un solo informe, la pausa es por la búsqueda completa; en *Expedientes*, con varios números a la vez, se detiene en el expediente que falló y los anteriores ya están hechos.
+Esto funciona igual en las cinco pestañas (*Expedientes*, *Búsqueda en masa*, *Seguimiento*, *Sesión* y *Asuntos entrados*). En las que arman un solo informe, la pausa es por la búsqueda completa; en *Expedientes*, con varios números a la vez, se detiene en el expediente que falló y los anteriores ya están hechos.
 
 !!! atencion "Un informe de expediente incompleto no se guarda"
     En la pestaña *Expedientes*, si el sitio falló a mitad de un informe, el programa no guarda un archivo con datos que faltan sin avisar: reintenta, y si no puede, le pregunta qué hacer antes de escribir nada.
@@ -241,15 +241,15 @@ Al terminar, use los botones de abajo: **Word** abre el documento para editar o 
 
 {{readme: Qué incluye el informe}}
 
-# Informe por tema
+# Búsqueda en masa: informe por tema
 
 ## Para qué sirve
 
->> Pestaña «Por tema».
+>> Pestaña «Búsqueda en masa», «Qué buscar»: «Expedientes por tema».
 
 Encuentra **todos los expedientes** sobre un tema, de un senador o de un bloque, y arma un informe con la etapa en que está cada uno. Sirve, por ejemplo, para responder «¿qué proyectos hay sobre universidades en 2025 y 2026?».
 
-![La pestaña «Por tema»](capturas/04_por_tema.png)
+![La pestaña «Búsqueda en masa»](capturas/04_busqueda_en_masa.png)
 
 ## Paso a paso
 
@@ -284,6 +284,40 @@ Con **Guardar…** se guardan las palabras, exclusiones y comisión actuales con
 >> Los totales se recalculan solos.
 
 El Excel trae una fila por expediente, con filtros y enlaces, y una hoja *Resumen* cuyos totales se recalculan si se filtran o borran filas.
+
+# Búsqueda en masa: listados
+
+## Para qué sirve
+
+>> Pestaña «Búsqueda en masa», «Qué buscar».
+
+Además de la búsqueda por tema, la pestaña lista **reuniones de comisión, votaciones, sesiones y órdenes del día** de un período, con filtros y con la cuenta de cuántas hay de cada clase. Sirve, por ejemplo, para responder «¿cuántas reuniones de comisión hubo este año y cuántas fueron plenarias?» o «¿cuántas votaciones en particular hubo en la última sesión?».
+
+![Una búsqueda de votaciones: filtros a la izquierda y resumen con conteos a la derecha](capturas/23_busqueda_en_masa_resultado.png)
+
+## Paso a paso
+
+>> Elija qué buscar y el período.
+
+1. En **Qué buscar** elija *Reuniones de comisión*, *Votaciones*, *Sesiones* u *Órdenes del día*. El panel muestra solo los filtros que sirven para esa búsqueda.
+2. Escriba el **Período** como `dd/mm/aaaa` (por defecto, del 1 de enero a hoy). En órdenes del día cuenta solo el año.
+3. Si quiere, acote por **Palabras**, por **Tipo** y, en reuniones, por **Ámbito** (unicameral o bicameral) y **Comisión**.
+4. En reuniones, la casilla **Incluir reuniones de asesores** las suma a la lista con el tipo «Asesores». El informe siempre aclara si se incluyeron.
+5. Presione **Buscar**.
+
+## Qué trae el resultado
+
+>> La lista, los conteos y tres archivos.
+
+- **A la derecha, en *Resumen***: cuántos resultados hay, los criterios usados y los conteos por categoría (por tipo, por resultado, por comisión, por mes…).
+- **En la pestaña *Expedientes***: la lista. Un **doble clic** abre el enlace de la fila (la nota de la reunión, el acta, la versión taquigráfica o la orden del día).
+- **En la carpeta** *Búsqueda en masa*: el **Excel** (una hoja con los resultados y otra con los conteos), el **CSV** y el **HTML**.
+
+!!! consejo "Las plenarias"
+    Una reunión es «Plenario» si participan dos o más comisiones o si su título lo dice. Las comisiones bicamerales se cuentan aparte de las unicamerales permanentes, y las reuniones de asesores aparte de las dos.
+
+!!! consejo "Cuánto tarda"
+    Las reuniones de *todas* las comisiones leen unas 46 páginas del sitio: un par de minutos la primera vez y mucho menos después, porque el programa recuerda lo ya leído. Elegir una comisión lo acorta.
 
 # Lista de seguimiento
 
@@ -606,7 +640,7 @@ En las PCs donde el antivirus solo deja correr los programas aprobados por Infor
 
 >> Una carpeta por pestaña.
 
-Dentro de la carpeta de informes, cada pestaña guarda sus archivos en su propia carpeta: **Expedientes**, **Por tema**, **Seguimiento**, **Sesión**, **Asuntos entrados** y **Votaciones** (el informe de cómo votó cada grupo de senadores). El botón **Carpeta** abre la carpeta del último informe.
+Dentro de la carpeta de informes, cada pestaña guarda sus archivos en su propia carpeta: **Expedientes**, **Por tema** (la búsqueda de expedientes por tema), **Búsqueda en masa** (los listados de reuniones, votaciones, sesiones y órdenes del día), **Seguimiento**, **Sesión**, **Asuntos entrados** y **Votaciones** (el informe de cómo votó cada grupo de senadores). El botón **Carpeta** abre la carpeta del último informe.
 
 Otros archivos que el programa guarda para usted, en su carpeta de configuración, y que no hace falta tocar: la lista de seguimiento, la clasificación en oficialismo y oposición, la configuración del resumen diario y el último resumen armado (`ultimo_resumen.html`).
 
