@@ -20,7 +20,7 @@
 
 # Sistema de Información Parlamentaria — H. Senado de la Nación
 
-Versión actual: **1.8.1**. Programa de escritorio con cinco modos:
+Versión actual: **1.9.0**. Programa de escritorio con cinco modos:
 
 | | Modo | Qué hace |
 |:-:|---|---|
@@ -126,6 +126,8 @@ Cada cambio entra al programa por un *pull request* (PR) en GitHub: un pedido de
 | 1.7.0 | Función | #38 | Categoría «Oposición dialoguista»; voto de cada senador (por provincia) y links a las actas en la página del informe de votaciones; ventana de clasificación más grande | 1.7.0 |
 | 1.7.1 | Parche | #41 | Manual completo: oficialismo y oposición, votaciones, formatos, resumen diario y cuenta de envío, pestañas, menús y ventanas, con capturas nuevas | 1.7.1 |
 | 1.8.0 | Función | #44 | Búsqueda en masa (antes «Por tema»): listados de reuniones de comisión (plenarias señaladas, unicamerales y bicamerales, asesores incluidos o no), votaciones, sesiones y órdenes del día, con filtros, conteos y Excel, CSV y HTML | 1.8.0 |
+| 1.8.1 | Parche | #45 | Manual y README con el nombre «Búsqueda en masa»: sección y capítulo nuevos, capturas al día | 1.8.1 |
+| 1.9.0 | Función | #46 | Búsqueda en masa más útil: las notas repetidas de una reunión se juntan en una fila, se trae el texto de cada reunión y se busca en él, enlaces a la versión taquigráfica y al video, «Formatos: … · cambiar» (Excel, CSV, HTML, PDF), más filtros (expediente, resultado, solo con taquigráfica, orden) y la taquigráfica de cada sesión en las votaciones | 1.9.0 |
 
 Desde la 1.1.3, la versión publicada es exactamente la de la tabla.
 
@@ -198,17 +200,18 @@ La pestaña **Búsqueda en masa** (antes *Por tema*) tiene un selector **Qué bu
 | Qué buscar | Qué lista | Filtros |
 |---|---|---|
 | **Expedientes por tema** | Los expedientes de un eje o de palabras clave (la búsqueda de siempre, descripta en la sección siguiente). | Eje, palabras, años, origen, comisión, tipo, autor o bloque |
-| **Reuniones de comisión** | Las reuniones de todas las comisiones (o de una) del período, con las **plenarias** señaladas. | Período, palabras, tipo (comisión, plenario, asesores), ámbito (unicameral, bicameral), comisión y si se incluyen las de asesores |
-| **Votaciones** | Las actas de votación del recinto, con su resultado y mayoría. | Período, palabras, tipo (en general, en particular, en general y en particular, otras) |
-| **Sesiones** | Las sesiones con su tipo y si tienen versión taquigráfica y diario de sesiones. | Período, tipo (ordinaria, especial, extraordinaria, informativa…) |
+| **Reuniones de comisión** | Las reuniones de todas las comisiones (o de una) del período, con las **plenarias** señaladas, **una fila por reunión**, el **texto** de la nota, los **expedientes** que nombra y los enlaces a la **versión taquigráfica** y al **video**. | Período, palabras (también en el texto de la nota), tipo (comisión, plenario, asesores), ámbito (unicameral, bicameral), comisión, expediente nombrado, solo con versión taquigráfica; y las opciones de asesores, juntar notas y leer el texto |
+| **Votaciones** | Las actas de votación del recinto, con su resultado, su mayoría y el enlace a la versión taquigráfica de la sesión. | Período, palabras, tipo (en general, en particular, en general y en particular, otras), resultado, expediente, solo con versión taquigráfica |
+| **Sesiones** | Las sesiones con su tipo y los enlaces a la versión taquigráfica y al diario de sesiones. | Período, tipo (ordinaria, especial, extraordinaria, informativa…), solo con versión taquigráfica |
 | **Órdenes del día** | El listado oficial de órdenes del día con los expedientes de cada una. | Año, número, palabra, tipo de proyecto |
 
-Los cuatro listados tienen el mismo formato de resultado: la tabla en la pestaña *Expedientes* (doble clic abre el enlace de la fila), un resumen con los **conteos por categoría** (por tipo, por resultado, por comisión, por mes…) y tres archivos: **Excel** (una hoja con los resultados y otra con los conteos), **CSV** (punto y coma, UTF-8) y **HTML**. Lo que se cuenta es lo que se lista, con los filtros puestos. Los archivos quedan en la carpeta *Búsqueda en masa*.
+Los cuatro listados tienen el mismo formato de resultado: la tabla en la pestaña *Expedientes*, un resumen con los **conteos por categoría** (por tipo, por resultado, por comisión, por mes…) y los archivos que se elijan en **Formatos: … · cambiar** (debajo del botón *Buscar*, igual que en las otras pestañas): **Excel** (una hoja con los resultados y otra con los conteos), **CSV** (punto y coma, UTF-8), **HTML** y **PDF**. Lo que se cuenta es lo que se lista, con los filtros puestos. Los archivos quedan en la carpeta *Búsqueda en masa*. En la lista, el **doble clic** abre el enlace principal de la fila y el **clic derecho** ofrece abrir la nota, la **versión taquigráfica**, el **video** u otros archivos, **leer el texto completo** de la reunión o copiar los enlaces. Con **Las más nuevas primero** se invierte el orden (por defecto, de la más antigua a la más nueva).
 
 - **Período.** `dd/mm/aaaa`; por defecto, del 1 de enero de este año a hoy. En órdenes del día cuenta solo el año.
-- **Plenarias.** Una reunión es *Plenario* si participa más de una comisión (las reuniones conjuntas figuran en el listado de cada una y se unen por su nota) o si su título dice «plenario» o «conjunta». Las comisiones **bicamerales** se cuentan aparte de las unicamerales permanentes. Una reunión conjunta cuenta en cada comisión que participa.
+- **Reuniones repetidas.** El sitio publica varias notas por reunión: la de la reunión y la de su dictamen, la misma nota dos veces, la plenaria en cada una de sus comisiones. Con **Juntar las notas de una misma reunión** (marcada por defecto) quedan en **una sola fila**: las del mismo día y comisión, o las de una comisión que participó de una plenaria ese día. La fila junta los títulos, los textos, los expedientes y todos los enlaces, y la columna *Notas* dice cuántas se juntaron. Las reuniones de asesores se juntan solo entre sí. Sin marcar, hay una fila por nota.
+- **Texto de la reunión.** Con **Leer el texto de cada nota (lento)** el programa abre cada nota y trae lo que el Senado cuenta de la reunión (columna *Texto*, con el comienzo o, si se buscaron palabras, el pasaje donde aparecen), los expedientes que nombra y los enlaces a la versión taquigráfica y al video. Las **palabras** y el **expediente** se buscan también en ese texto. Sin la casilla, se lista más rápido pero solo se busca en el título y no hay taquigráfica ni video. Un año entero de todas las comisiones lleva unos minutos la primera vez y mucho menos después; elegir una comisión lo acorta mucho.
+- **Plenarias.** Una reunión es *Plenario* si participa más de una comisión (las conjuntas figuran en el listado de cada una y se unen por su nota), si su título dice «plenario» o «conjunta», o si el texto de la nota cuenta que se reunieron en una plenaria. Las comisiones **bicamerales** se cuentan aparte de las unicamerales permanentes. Una reunión conjunta cuenta en cada comisión que participa.
 - **Reuniones de asesores.** Se incluyen o no con la casilla *Incluir reuniones de asesores*; salen con el tipo «Asesores», no entran en la cuenta de unicamerales ni de bicamerales, y el resumen y los criterios dicen siempre si se incluyeron.
-- **Cuánto tarda.** Las reuniones de *todas* las comisiones leen unas 46 páginas del sitio: tarda un par de minutos la primera vez y mucho menos después, porque el programa recuerda lo ya leído. Elegir una comisión lo acorta.
 - **Qué no es.** No cuenta lo que el sitio no publica como listado (por ejemplo, las leyes sancionadas), y sus totales pueden diferir de los de un informe de gestión que cuente con otro criterio (por ejemplo, qué sesiones o votaciones computa).
 
 <p align="center"><img src="docs/img/separador.svg" width="70%" alt=""></p>

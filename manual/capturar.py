@@ -335,22 +335,34 @@ def capturar_seguimiento(app, hoy) -> None:
 
 
 def capturar_busqueda_masa(app) -> None:
-    """La pestaña «Búsqueda en masa» con una búsqueda de votaciones (páginas de prueba) ya hecha."""
-    from test_busqueda_masa import ClienteListados
+    """La pestaña «Búsqueda en masa» con una búsqueda de reuniones de comisión (datos de prueba) ya hecha."""
+    import pytest
+    import test_reuniones_utiles as datos
     from informe_expedientes import busqueda_masa
     app.modos.select(1)
-    app.var_masa.set(busqueda_masa.VOTACIONES)
+    app.var_masa.set(busqueda_masa.REUNIONES)
     app.var_mb_desde.set("01/01/2026")
     app.var_mb_hasta.set("30/10/2026")
     app.combo_masa.event_generate("<<ComboboxSelected>>")
-    app.var_mb_tipo.set("EN GENERAL")
-    res = busqueda_masa.buscar(ClienteListados(), busqueda_masa.Filtros(
-        busqueda_masa.VOTACIONES, date(2026, 1, 1), date(2026, 10, 30), tipo="EN GENERAL"), hoy=HOY)
+    mp = pytest.MonkeyPatch()
+    mp.setattr(datos.reuniones_anio, "nombres_de_comisiones", lambda: datos.COMISIONES)
+    mp.setattr(datos.reuniones_anio, "actualizar_mapa_comisiones", lambda html: 0)
+    mp.setattr(datos.reuniones_anio, "listar_reuniones", lambda c, cid, d, av=None: [
+        datos.EntradaListado(e.nota_id, e.url, e.titulo, e.fecha, e.seccion) for e in datos.LISTADOS[cid]])
+    mp.setattr(datos.comisiones, "nota_reunion", lambda c, u, f, h=None: datos.NOTAS[u.split("/")[-2]])
+    try:
+        res = busqueda_masa.buscar(ClienteFalso(), busqueda_masa.Filtros(
+            busqueda_masa.REUNIONES, date(2026, 1, 1), date(2026, 10, 30)), hoy=HOY)
+    finally:
+        mp.undo()
     busqueda_masa.escribir(res, Path(tempfile.mkdtemp(prefix="masa_")))
     app.resultados = [res]
     app._mostrar(res)
     app.pestanias.select(app.txt_resumen.master)
     capturar(app, "23_busqueda_en_masa_resultado")
+    app.pestanias.select(app.arbol_expedientes.master)
+    capturar(app, "24_busqueda_en_masa_lista", app.pestanias)
+    _recortar("24_busqueda_en_masa_lista", 230)
     app.modos.select(0)
 
 

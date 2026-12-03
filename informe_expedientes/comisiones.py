@@ -244,6 +244,66 @@ def analizar_nota(html: str, ident: IdExpediente) -> dict | None:
     }
 
 
+# =============================================================== nota completa
+
+RE_EXP_TEXTO = re.compile(r"(?<![A-Za-z])(S|CD|PE|JGM|OVD|OV|P)\s*-\s*(\d{1,5})\s*/\s*(\d{2,4})(?!\d)")
+RE_EXP_ENLACE = re.compile(r"verExp/(\d+)\.(\d{2})/([A-Z]+)/")
+MAX_TEXTO_NOTA = 4000
+
+
+@dataclass
+class NotaReunion:
+    """Lo que dice y adjunta la nota de una reunión, sin buscar ningún expediente en particular."""
+    titulo: str = ""
+    texto: str = ""                       # el cuerpo de la nota (lo que el Senado cuenta de la reunión)
+    expedientes: list[str] = field(default_factory=list)       # los que nombra: S-2239/24…
+    fecha: date | None = None
+    videos: list[str] = field(default_factory=list)
+    versiones: list[Documento] = field(default_factory=list)   # versiones taquigráficas
+    otros: list[Documento] = field(default_factory=list)
+
+
+def expedientes_en(texto_o_html: str, anclas=()) -> list[str]:
+    """Expedientes que nombra un texto («EXPTE. S- 2239/24») o enlaza una ficha (verExp/2239.24/S/PL)."""
+    vistos: dict[str, None] = {}
+    for href in anclas:
+        m = RE_EXP_ENLACE.search(href or "")
+        if m:
+            vistos[f"{m.group(3)}-{int(m.group(1))}/{m.group(2)}"] = None
+    for origen, numero, anio in RE_EXP_TEXTO.findall(texto_o_html):
+        vistos[f"{origen}-{int(numero)}/{int(anio) % 100:02d}"] = None
+    return list(vistos)
+
+
+def leer_nota(html: str) -> NotaReunion:
+    s = sopa(html)
+    titulo = limpiar(meta(s, "og:title"))
+    if not titulo:
+        h2 = s.find("h2")
+        titulo = texto(h2) if h2 else (texto(s.title) if s.title else "")
+    cuerpo = s.find(id="resumen")
+    cuerpo_texto = limpiar(cuerpo.get_text(" ")) if cuerpo else ""
+    if not cuerpo_texto:
+        cuerpo_texto = desescapar(meta(s, "og:description") or meta(s, "description"))
+    cuerpo_texto = limpiar(cuerpo_texto.replace(" ", " "))
+    if len(cuerpo_texto) > MAX_TEXTO_NOTA:
+        cuerpo_texto = cuerpo_texto[:MAX_TEXTO_NOTA - 1].rsplit(" ", 1)[0] + "…"
+    videos = list(dict.fromkeys(f"https://www.youtube.com/watch?v={v}" for v in RE_YOUTUBE.findall(html)))
+    versiones, otros = _archivos(s)
+    anclas = [a["href"] for a in (cuerpo or s).find_all("a", href=True)]
+    return NotaReunion(titulo=titulo, texto=cuerpo_texto, expedientes=expedientes_en(cuerpo_texto, anclas),
+                       fecha=parsear_fecha_larga(limpiar(s.get_text(" "))), videos=videos, versiones=versiones,
+                       otros=otros)
+
+
+def nota_reunion(cliente: Cliente, url: str, fecha: date | None, hoy: date | None = None) -> NotaReunion:
+    """Abre y lee la nota (con la vigencia de caché de las notas recientes o antiguas)."""
+    hoy = hoy or date.today()
+    antigua = fecha is not None and (hoy - fecha).days > 60
+    r = cliente.get(url, ttl=config.TTL_NOTA_ANTIGUA if antigua else config.TTL_NOTA_RECIENTE)
+    return leer_nota(r.texto)
+
+
 def _es_version_taquigrafica(descripcion: str) -> bool:
     n = normalizar(descripcion)
     return "TAQUIGR" in n or bool(re.search(r"\bV\.?\s?T\b", n))
