@@ -310,7 +310,9 @@ Además de la búsqueda por tema, la pestaña lista **reuniones de comisión, vo
 
 >> Una fila por reunión, con su texto y sus enlaces.
 
-El sitio publica varias notas por reunión: la de la reunión y la de su dictamen, la misma nota dos veces, la plenaria en cada comisión. Con **Juntar las notas de una misma reunión** (marcada por defecto) quedan **en una sola fila**: la fila junta los títulos, los textos, los expedientes y los enlaces, y la columna *Notas* dice cuántas se juntaron. Sin la casilla hay una fila por nota.
+El sitio publica varias notas por reunión: la de la reunión y la de su dictamen, la misma nota dos veces, la plenaria en cada comisión. Con **Juntar las notas de una misma reunión** (marcada por defecto) **una reunión es una versión taquigráfica distinta**: varias notas con la misma versión quedan **en una sola fila**, y una comisión con varias reuniones el mismo día (cada una con su versión) tiene varias filas. La fila junta los títulos, los textos, los expedientes y los enlaces, y la columna *Notas* dice cuántas se juntaron. Las notas sin versión (el dictamen) se suman a la reunión de su día y comisión. Esto necesita **Leer el texto de cada nota**; sin esa casilla se juntan las notas del mismo día y comisión. Sin la casilla de juntar hay una fila por nota.
+
+La columna **Criterio** dice qué sostiene cada fila: *Versión taquigráfica* (la reunión tiene su acta con hora de inicio y de cierre, que es lo verificable) o *Sin versión taquigráfica (sin confirmar)* (asesores, jornadas, ciclos, distinciones o alguna plenaria reciente: no se pueden comprobar por su hora). El resumen da las dos cifras por separado. Si el sitio no deja leer alguna versión, el resumen avisa que el resultado puede estar incompleto: vuelva a buscar y se completa con lo ya leído.
 
 Con **Leer el texto de cada nota** el programa trae, de cada reunión, lo que el Senado cuenta de ella (columna *Texto*), los expedientes que nombra y los enlaces a la **versión taquigráfica** y al **video**. Las palabras y el expediente que escriba se buscan también en ese texto; si buscó palabras, el texto muestra el pasaje donde aparecen.
 
