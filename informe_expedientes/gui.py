@@ -575,6 +575,7 @@ class Aplicacion(tk.Tk):
         self.var_reuniones = tk.BooleanVar(value=c.get("reuniones", True))
         self.var_asesores = tk.BooleanVar(value=c.get("asesores", True))
         self.var_agenda = tk.BooleanVar(value=c.get("agenda", True))
+        self.var_mensaje = tk.BooleanVar(value=c.get("mensaje_pe", False))   # notas del PE: el OCR es lento
         self.var_sumario = tk.BooleanVar(value=c.get("sumario", False))   # compartida por los tres informes
         self.var_docx = tk.BooleanVar(value=c.get("docx", True))
         self.var_html = tk.BooleanVar(value=c.get("html", True))
@@ -1031,8 +1032,9 @@ class Aplicacion(tk.Tk):
         self.chk_asesores.pack(side="left")
         self._casillas(marco, 5, [("Reuniones ya convocadas (agenda)", self.var_agenda),
                                   ("Sumario del proyecto (lee el PDF)", self.var_sumario)])
+        self._casillas(marco, 6, [("Mensajes del Poder Ejecutivo (lee el PDF; el OCR es lento)", self.var_mensaje)])
 
-        mas = self._mas_opciones(marco, 6, "expedientes_mas_opciones")
+        mas = self._mas_opciones(marco, 7, "expedientes_mas_opciones")
         self._rotulo(mas, "Tipo", 0)
         ttk.Combobox(mas, textvariable=self.var_tipo, values=OPCIONES_TIPO, state="readonly").grid(
             row=0, column=1, columnspan=3, sticky="ew", pady=(PAD_FILA, 0))
@@ -1611,6 +1613,7 @@ class Aplicacion(tk.Tk):
             incluir_asesores=self.var_asesores.get(),
             buscar_agenda=self.var_agenda.get(),
             incluir_sumario=self.var_sumario.get(),
+            leer_mensaje=self.var_mensaje.get(),
             formatos=formatos,
             carpeta_salida=self._carpeta("expedientes"),
             notas_usuario=self.var_notas.get().strip(),
@@ -3873,7 +3876,7 @@ class Aplicacion(tk.Tk):
     def _guardar_preferencias(self) -> None:
         self.cfg.update({
             "reuniones": self.var_reuniones.get(), "asesores": self.var_asesores.get(),
-            "agenda": self.var_agenda.get(), "sumario": self.var_sumario.get(), "docx": self.var_docx.get(), "html": self.var_html.get(),
+            "agenda": self.var_agenda.get(), "sumario": self.var_sumario.get(), "mensaje_pe": self.var_mensaje.get(),"docx": self.var_docx.get(), "html": self.var_html.get(),
             "pdf": self.var_pdf.get(), "tema_pdf": self.var_t_pdf.get(),
             "carpeta": self.var_carpeta.get(), "usar_cache": self.var_cache.get(),
             "diagnostico": self.var_diagnostico.get(),

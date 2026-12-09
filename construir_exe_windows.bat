@@ -15,6 +15,7 @@ if not exist .venv\Scripts\python.exe (
   --name InformeExpediente ^
   --collect-submodules informe_expedientes ^
   --collect-data docx ^
+  --collect-all rapidocr_onnxruntime ^
   --hidden-import lxml.etree --hidden-import lxml._elementpath ^
   --icon informe_expedientes\recursos\icono.ico ^
   --add-data "informe_expedientes\recursos\icono.ico;informe_expedientes\recursos" ^
@@ -35,6 +36,8 @@ exit /b 1
 :buscar_python
 REM 1) lanzador py  2) python en el PATH  3) carpetas donde instala python.org
 set "PY="
+REM 3.12 primero: el reconocimiento de texto (OCR) todavia no tiene version para Python 3.13 o posterior.
+py -3.12 --version >nul 2>nul && set "PY=py -3.12" && exit /b 0
 py -3 --version >nul 2>nul && set "PY=py -3" && exit /b 0
 python --version >nul 2>nul && set "PY=python" && exit /b 0
 for /d %%D in ("%LOCALAPPDATA%\Programs\Python\Python3*" "%ProgramFiles%\Python3*" "%ProgramFiles(x86)%\Python3*") do (

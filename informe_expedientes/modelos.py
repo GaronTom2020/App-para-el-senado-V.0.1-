@@ -277,6 +277,7 @@ class Resultado:
     diputados_consultado: bool = False
     relacionados: list = field(default_factory=list)   # relacionados.Relacionado
     relacionados_consultados: bool = False
+    mensaje: object | None = None               # mensajes.Mensaje, si la ficha es una nota del PE y se pudo leer su PDF
     notas_usuario: str = ""
     generado: datetime = field(default_factory=datetime.now)
     archivos: dict[str, Path] = field(default_factory=dict)

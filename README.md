@@ -20,7 +20,7 @@
 
 # Sistema de Información Parlamentaria — H. Senado de la Nación
 
-Versión actual: **1.9.1**. Programa de escritorio con cinco modos:
+Versión actual: **1.10.0**. Programa de escritorio con cinco modos:
 
 | | Modo | Qué hace |
 |:-:|---|---|
@@ -129,6 +129,7 @@ Cada cambio entra al programa por un *pull request* (PR) en GitHub: un pedido de
 | 1.8.1 | Parche | #45 | Manual y README con el nombre «Búsqueda en masa»: sección y capítulo nuevos, capturas al día | |
 | 1.9.0 | Función | #46 | Búsqueda en masa más útil: las notas repetidas de una reunión se juntan en una fila, se trae el texto de cada reunión y se busca en él, enlaces a la versión taquigráfica y al video, «Formatos: … · cambiar» (Excel, CSV, HTML, PDF), más filtros (expediente, resultado, solo con taquigráfica, orden) y la taquigráfica de cada sesión en las votaciones | 1.9.0 |
 | 1.9.1 | Parche | #47 | Historial de versiones al día: la 1.8.1 no se compiló (el build es manual y la 1.9.0 la incluye) | |
+| 1.10.0 | Función | #49 | Mensajes del Poder Ejecutivo (convocatoria a sesiones extraordinarias, envío y retiro de proyectos): se lee el PDF, con OCR si es un escaneo, y los expedientes que nombra se suman como relacionados; opción «Mensajes del Poder Ejecutivo» (apagada por defecto, el OCR es lento) | |
 
 Desde la 1.1.3, la versión publicada es exactamente la de la tabla.
 
