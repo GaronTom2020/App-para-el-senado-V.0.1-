@@ -54,6 +54,9 @@ def linea_de_comandos(argumentos: list[str]) -> int:
     p.add_argument("--sin-reuniones", action="store_true", help="No buscar reuniones de comisión")
     p.add_argument("--sin-asesores", action="store_true", help="Excluir reuniones de asesores")
     p.add_argument("--sin-agenda", action="store_true", help="No revisar reuniones convocadas")
+    p.add_argument("--leer-mensaje", action="store_true",
+                   help="En notas del Poder Ejecutivo (PE, JGM), leer el PDF (con OCR si es un escaneo; lento) y "
+                        "sumar los expedientes que nombra")
     p.add_argument("--sin-cache", action="store_true", help="Descargar todo de nuevo")
     p.add_argument("--diagnostico", type=Path, help="Guardar las páginas descargadas en esta carpeta")
     t = p.add_argument_group("informe temático")
@@ -121,7 +124,8 @@ def linea_de_comandos(argumentos: list[str]) -> int:
     formatos = tuple(f.strip().lower() for f in (a.formatos or "docx,html").split(",") if f.strip())
     opciones = Opciones(
         tipo=a.tipo.upper() if a.tipo else None, buscar_reuniones=not a.sin_reuniones,
-        incluir_asesores=not a.sin_asesores, buscar_agenda=not a.sin_agenda, formatos=formatos,
+        incluir_asesores=not a.sin_asesores, buscar_agenda=not a.sin_agenda, leer_mensaje=a.leer_mensaje,
+        formatos=formatos,
         carpeta_salida=a.salida, nombre_archivo=a.nombre if len(a.expedientes) == 1 else None,
     )
     errores = 0

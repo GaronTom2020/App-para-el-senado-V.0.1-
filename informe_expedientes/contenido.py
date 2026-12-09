@@ -289,6 +289,29 @@ def texto_relacionados(resultado: Resultado) -> str:
     return texto + "."
 
 
+def lineas_mensaje(resultado: Resultado) -> list[str]:
+    """Qué comunica la nota del Poder Ejecutivo (vacío si no se leyó)."""
+    m = resultado.mensaje
+    if m is None:
+        return []
+    lineas = [m.nombre + (f" — Mensaje N° {m.numero}" if m.numero else "") + "."]
+    if m.convocatoria:
+        c = m.convocatoria
+        if c.desde and c.hasta:
+            lineas.append(f"Sesiones extraordinarias desde el {c.desde} hasta el {c.hasta}.")
+        for a in c.asuntos:
+            ref = "; ".join(x for x in (f"Msje. {a.mensaje}" if a.mensaje else "",
+                                        a.expediente_senado.corto if a.expediente_senado else "",
+                                        f"Diputados {a.expediente_diputados}" if a.expediente_diputados else "",
+                                        "a ser enviado por el Poder Ejecutivo" if a.a_enviar else "") if x)
+            lineas.append(f"{a.orden}. {a.titulo}" + (f" ({ref})" if ref else ""))
+    elif m.citados:
+        lineas.append("Expedientes nombrados: " + ", ".join(i.corto for i, _ in m.citados) + ".")
+    if m.leido_con_ocr:
+        lineas.append("Texto reconocido automáticamente del escaneo (OCR): conviene contrastarlo con el PDF.")
+    return lineas
+
+
 def filas_relacionados(resultado: Resultado) -> list[tuple[Fragmento, str, str]]:
     """(expediente con enlace, relación, situación resumida)."""
     filas = []
@@ -409,6 +432,8 @@ def texto_resumen(resultado: Resultado) -> str:
         lineas += ["", "Próximas reuniones convocadas"]
         for c in resultado.convocadas:
             lineas.append(f"  {fmt_fecha(c.fecha)} {c.hora}  {c.comision}  {c.lugar}")
+    if resultado.mensaje is not None:
+        lineas += ["", "Contenido del mensaje"] + [f"  {x}" for x in lineas_mensaje(resultado)]
     if resultado.relacionados:
         lineas += ["", "Expedientes relacionados"]
         lineas += [f"  {e.texto}: {rel} — {sit}" for e, rel, sit in filas_relacionados(resultado)]

@@ -16,7 +16,7 @@ from docx.shared import Cm, Pt, RGBColor
 from . import __version__
 from .contenido import (
     Linea, alcance_busqueda, bloques_resolucion, comisiones_texto, datos_diputados, datos_generales,
-    datos_diputados_hcdn, descripcion, filas_relacionados, sesiones_votadas, texto_relacionados, texto_votaciones,
+    datos_diputados_hcdn, descripcion, filas_relacionados, lineas_mensaje, sesiones_votadas, texto_relacionados, texto_votaciones,
     titulo_etapa_diputados, integrantes_od, texto_od,
 )
 from .modelos import Resultado
@@ -497,6 +497,11 @@ class _Escritor:
                     _hipervinculo(fila.cells[3].paragraphs[0], "Dictamen (PDF)", od.url_pdf, 9.5)
                 else:
                     self._run(fila.cells[3].paragraphs[0], "—", 9.5)
+
+        if r.mensaje is not None:
+            self.titulo("Contenido del mensaje")
+            for x in lineas_mensaje(r):
+                self.parrafo(x, 10)
 
         if r.relacionados_consultados:
             self.titulo("Expedientes relacionados")

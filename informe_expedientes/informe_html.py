@@ -10,7 +10,7 @@ from pathlib import Path
 from . import __version__
 from .contenido import (
     Linea, alcance_busqueda, bloques_resolucion, comisiones_texto, datos_diputados, datos_generales,
-    datos_diputados_hcdn, descripcion, filas_relacionados, sesiones_votadas, texto_relacionados, texto_votaciones,
+    datos_diputados_hcdn, descripcion, filas_relacionados, lineas_mensaje, sesiones_votadas, texto_relacionados, texto_votaciones,
     titulo_etapa_diputados, integrantes_od, texto_od,
 )
 from .modelos import Resultado
@@ -346,6 +346,10 @@ def contenido_html(resultado: Resultado, ejemplo: bool = False, incrustado: bool
             for od in f.ordenes_del_dia)
         agregar('<div class="tabla"><table><thead><tr><th>Número</th><th>Fecha</th><th>Estado</th>'
                 f"<th>Texto</th></tr></thead><tbody>{filas}</tbody></table></div>")
+
+    if resultado.mensaje is not None:
+        agregar("<h2>Contenido del mensaje</h2>")
+        agregar("".join(f"<p>{_e(x)}</p>" for x in lineas_mensaje(resultado)))
 
     if resultado.relacionados_consultados:
         agregar("<h2>Expedientes relacionados</h2>")

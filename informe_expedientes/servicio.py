@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 from pathlib import Path
 
-from . import comisiones, config, ficha as ficha_mod, hcdn, orden_dia, relacionados as relacionados_mod
+from . import comisiones, config, ficha as ficha_mod, hcdn, mensajes, orden_dia, relacionados as relacionados_mod
 from . import situacion as situacion_mod, sumario as sumario_mod, votaciones as votaciones_mod
 from .cliente import Cancelado, Cliente, ErrorRed
 from .identificador import parsear
@@ -34,6 +34,7 @@ class Opciones:
     diputados_no_disponible: bool = False  # se eligió seguir aunque el sitio de Diputados no responde: queda la nota
     buscar_relacionados: bool = True      # tratados en conjunto y tenidos a la vista
     incluir_sumario: bool = False         # lectura automática del texto y del dictamen (descarga los PDF)
+    leer_mensaje: bool = False            # notas del Poder Ejecutivo: lee el PDF, con OCR si es un escaneo (lento)
     formatos: tuple[str, ...] = ("docx", "html")
     carpeta_salida: Path = field(default_factory=config.carpeta_informes_por_defecto)
     notas_usuario: str = ""
@@ -140,11 +141,17 @@ def generar(texto: str, opciones: Opciones, cliente: Cliente, avisar=_nada, hoy:
 
     situacion = situacion_mod.calcular(ficha, hoy, votaciones, diputados)
 
+    mensaje = None
+    if opciones.leer_mensaje and mensajes.es_mensaje_del_pe(ficha):
+        avisar("etapa", "Leyendo el mensaje del Poder Ejecutivo…")
+        mensaje = mensajes.leer_pdf(cliente, ficha.texto_original.url, avisar)
+        for aviso in (mensaje.avisos if mensaje else []):
+            avisar_y_guardar("advertencia", aviso)
     relacionados = []
     if opciones.buscar_relacionados:
         avisar("etapa", "Buscando expedientes relacionados…")
         try:
-            relacionados = relacionados_mod.buscar(cliente, ficha, diputados, reuniones, avisar_y_guardar, hoy)
+            relacionados = relacionados_mod.buscar(cliente, ficha, diputados, reuniones, avisar_y_guardar, hoy, mensaje)
             avisar("log", f"Expedientes relacionados: {len(relacionados)}.")
         except ErrorRed as e:
             falla_red(f"No se pudieron buscar los expedientes relacionados: {e}")
@@ -161,6 +168,7 @@ def generar(texto: str, opciones: Opciones, cliente: Cliente, avisar=_nada, hoy:
         diputados_consultado=diputados_consultado,
         relacionados=relacionados,
         relacionados_consultados=opciones.buscar_relacionados,
+        mensaje=mensaje,
         notas_usuario=opciones.notas_usuario.strip(),
         generado=datetime.now(),
         advertencias=advertencias,
