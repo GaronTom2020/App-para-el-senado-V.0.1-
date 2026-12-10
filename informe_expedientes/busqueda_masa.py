@@ -18,6 +18,7 @@ from __future__ import annotations
 import csv
 import math
 import re
+import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
@@ -42,9 +43,19 @@ URL_ORDENES = config.BASE + "/parlamentario/parlamentaria/ordenDelDia"
 URL_ORDENES_RESULTADO = config.BASE + "/parlamentario/parlamentaria/ordenDelDiaResultado"
 MAX_PAGINAS_ORDENES = 120
 RE_PLENARIA = re.compile(r"\bPLENARI[AO]S?\b|\bREUNION(?:ES)? CONJUNTAS?\b|\bSE REUNIERON CONJUNTAMENTE\b")
+# Sin versión taquigráfica, lo que dice la propia noticia de la comisión decide qué es:
+RE_ASESORES = re.compile(r"\bREUNION(?:ES)? (?:CONJUNTAS? )?DE ASESORES\b|\bREUNIO A SUS ASESORES\b|"
+                         r"\bREUNIERON A SUS ASESORES\b|\bASESORES DE LAS? COMISIONES? .{0,160}\bREUNION")
+RE_ACTIVIDAD = re.compile(r"\b(?:JORNADAS?|CICLOS?|DISTINCION(?:ES)?|ENTREGA DE|VISITA(?:RON)?|CAPACITACION|CURSOS?|"
+                          r"SEMINARIOS?|CONFERENCIAS?|HOMENAJES?|CEREMONIA|EVENTO)\b")
+RE_SE_REUNIO = re.compile(r"\bSE REUNI(?:O|ERON)\b|\bSE REALIZO (?:UNA |LA )?REUNION\b|\bCONVOCARON A UNA REUNION\b|"
+                          r"\bSE TRATARON?\b|\bSE DICTAMINO\b|\bSE ANALIZARON?\b|"
+                          r"\bEXPUSIERON\b|\bEXPUSO\b")
+RE_QUORUM_TEXTO = re.compile(r"\bFALTA DE QUORUM\b|\bSIN QUORUM\b|\bNO HUBO QUORUM\b|\bNO SE ALCANZO EL QUORUM\b|"
+                             r"\bNO SE PUDO (?:LLEVAR A CABO|REALIZAR)\b")
 LARGO_TEXTO_CELDA = 600          # lo que entra del texto de la nota en una celda de la tabla (el resto, en «ver texto»)
 
-TIPOS_REUNION = ("Comisión", "Plenario", "Asesores")
+TIPOS_REUNION = ("Comisión", "Plenario", "Asesores", "Actividad")
 AMBITOS = ("Unicameral", "Bicameral")
 TIPOS_VOTACION = ("EN GENERAL", "EN PARTICULAR", "EN GENERAL Y EN PARTICULAR", "OTRAS")
 RESULTADOS_VOTACION = ("Afirmativo", "Negativo")
@@ -105,8 +116,11 @@ class Filtros:
         if self.que == REUNIONES:
             filas.append(("Reuniones de asesores", "incluidas" if self.incluir_asesores or self.tipo == "Asesores"
                           else "no incluidas"))
-            filas.append(("Notas de una misma reunión", "juntas en una sola fila" if self.juntar
-                          else "una fila por nota"))
+            filas.append(("Qué es una reunión",
+                          ("una versión taquigráfica distinta (las notas son un dato de la reunión); sin versión, "
+                           "las notas del mismo día y comisión" if self.con_texto else
+                           "las notas del mismo día y comisión (sin leerlas no se ven las versiones taquigráficas)")
+                          if self.juntar else "una fila por nota"))
             filas.append(("Texto de cada nota", "leído" if self.con_texto else "no leído (solo el listado)"))
         return filas
 
@@ -207,6 +221,38 @@ class Reunion:
     """Una reunión: una o varias notas del mismo día y comisión."""
     notas: list[reuniones_anio.ReunionAnual]
     leidas: list[comisiones.NotaReunion | None] = field(default_factory=list)
+    vt: list[str] | None = None           # si se sabe: los enlaces de SU versión taquigráfica (una nota puede traer varias)
+    por_texto: bool = False               # se le sumó una nota sin versión taquigráfica por lo que dicen los textos
+    sin_quorum: bool = False              # la versión taquigráfica o la noticia dicen que no hubo quórum (igual cuenta)
+    extra: list[str] = field(default_factory=list)   # comisiones que la noticia de una plenaria dice que convocó
+
+    @property
+    def criterio(self) -> str:
+        """Con qué se sostiene que esta fila es una reunión (para que se vea qué parte del conteo es firme)."""
+        if self.versiones:
+            return "Versión taquigráfica" + (" (una nota sumada por texto)" if self.por_texto else "")
+        if self.por_texto:
+            return "Unida por texto, sin versión taquigráfica"
+        if self.tipo == "Actividad":
+            return "Actividad de la comisión (no es una reunión)"
+        if self.confirmada_por_noticia:
+            return "Noticia de la comisión (sin versión taquigráfica)"
+        return "Sin versión taquigráfica (sin confirmar)"
+
+    @property
+    def _texto_noticia(self) -> str:
+        return normalizar(" ".join(self.titulos + self.textos))
+
+    @property
+    def confirmada_por_noticia(self) -> bool:
+        """Sin versión taquigráfica, la noticia de la propia comisión cuenta que la reunión se hizo (o que se convocó
+        y no hubo quórum). Una simple convocatoria o un texto vacío no alcanza."""
+        t = self._texto_noticia
+        return bool(RE_SE_REUNIO.search(t)) or (self.sin_quorum and bool(self.textos))
+
+    @property
+    def observaciones(self) -> str:
+        return "Sin quórum (cuenta como reunión)" if self.sin_quorum else ""
 
     @property
     def primera(self) -> reuniones_anio.ReunionAnual:
@@ -220,13 +266,20 @@ class Reunion:
     def tipo(self) -> str:
         if any(n.tipo == "Asesores" for n in self.notas):
             return "Asesores"
+        if not self.versiones:
+            texto = self._texto_noticia
+            if RE_ASESORES.search(texto):
+                return "Asesores"
+            if RE_ACTIVIDAD.search(texto) and not RE_SE_REUNIO.search(texto):
+                return "Actividad"
         # Además de las comisiones del listado y del título, la nota suele decirlo: «se reunieron en una plenaria…».
-        plenaria = any(n.plenaria for n in self.notas) or any(RE_PLENARIA.search(normalizar(t)) for t in self.textos)
+        plenaria = (any(n.plenaria for n in self.notas) or len(self.comisiones) > 1
+                    or any(RE_PLENARIA.search(normalizar(t)) for t in self.textos))
         return "Plenario" if plenaria else "Comisión"
 
     @property
     def comisiones(self) -> list[str]:
-        return sorted({c for n in self.notas for c in n.comisiones})
+        return sorted({c for n in self.notas for c in n.comisiones} | set(self.extra))
 
     @property
     def bicameral(self) -> bool:
@@ -246,6 +299,8 @@ class Reunion:
 
     @property
     def versiones(self) -> list[str]:
+        if self.vt is not None:
+            return self.vt
         return list(dict.fromkeys(d.url for n in self.leidas if n for d in n.versiones))
 
     @property
@@ -280,6 +335,340 @@ def juntar_notas(notas: list[reuniones_anio.ReunionAnual]) -> list[list[reunione
         else:
             grupos.append([nota])
     return grupos
+
+
+INICIO_HUELLA = 65536            # bytes del comienzo de una versión taquigráfica con que se la reconoce a primera vista
+
+
+HILOS_VT = 2                     # lecturas simultáneas de versiones taquigráficas: el sitio corta si se le piden muchas
+
+
+def _reintentar(accion, intentos: int = 3, espera: float = 2.0):
+    """Repite una lectura del sitio con espera creciente; un 404 no se reintenta (el archivo no existe)."""
+    for intento in range(intentos):
+        try:
+            return accion()
+        except ErrorRed as e:
+            if intento == intentos - 1 or "código 404" in str(e):
+                raise
+            time.sleep(espera * (intento + 1))
+
+
+def _claves_de_archivo(cliente: Cliente, urls: list[str], avisar=_nada, fallos: list[str] | None = None,
+                       sin_horario: list[int] | None = None) -> dict[str, str]:
+    """url → clave del contenido. El sitio sube a veces la misma versión taquigráfica con dos enlaces (por ejemplo
+    las notas 23296 y 23297 de Minería, 15/10/2025: archivos 56188 y 56189, idénticos), y no informa el tamaño.
+    Se compara el comienzo de cada archivo y solo si coinciden se baja entero para confirmarlo. Los archivos que no
+    se pudieron leer (error del sitio, ya reintentado) se anotan en `fallos` y se cuentan aparte."""
+    urls = list(dict.fromkeys(urls))
+    claves = {u: u for u in urls}
+    if len(urls) < 2:
+        return claves
+    avisar("etapa", f"Comparando {len(urls)} versiones taquigráficas de un mismo día…")
+    iniciales: dict[str, list[str]] = {}
+    for u in urls:
+        try:
+            iniciales.setdefault(_reintentar(lambda: cliente.huella(u, INICIO_HUELLA)), []).append(u)
+        except ErrorRed:
+            if fallos is not None:
+                fallos.append(u)
+    for iguales in iniciales.values():
+        if len(iguales) < 2:
+            continue
+        completas: dict[str, str] = {}
+        for u in iguales:
+            try:
+                claves[u] = completas.setdefault(_reintentar(lambda: cliente.huella(u)), u)
+            except ErrorRed:
+                if fallos is not None:
+                    fallos.append(u)
+    _unir_por_horario(cliente, claves, sin_horario, fallos)
+    return claves
+
+
+AVISO_INCOMPLETO = "Resultado incompleto"
+_FALLO = object()             # marca de «el sitio no dejó leer este archivo» (distinta de «no trae hora legible»)
+RE_INICIO_VT = re.compile(r"a las? ?(\d{1,2})[:.](\d{2}) del? [^\W\d]+ ?\d{1,2}|a la hora (\d{1,2}) y (\d{1,2})(?!\d)")
+RE_CIERRE_VT = re.compile(r"Son las (\d{1,2})[:.](\d{2})|Es la hora (\d{1,2}) y (\d{1,2})")
+# «sin quórum»: la versión taquigráfica lo dice al abrir o al cerrar (la reunión se levanta, se pasa a otro día o se
+# hace «en minoría»). «No tenemos quórum, esperemos» sin más no alcanza: hace falta que la reunión no siga.
+RE_SIN_QUORUM = re.compile(
+    r"(?:falta de|sin(?: alcanzar)?|no (?:hay|hubo|se alcanz\w+|alcanz\w+)|al no (?:alcanzar|haber)) (?:el )?qu[oó]rum"
+    r"[^.]{0,120}(?:levant|suspend|sin efecto|no (?:se )?(?:puede|pudo|podemos)|pasa\w* a|pr[oó]xima)"
+    r"|reuni[oó]n en minor[ií]a|se re[uú]ne en minor[ií]a", re.I)
+
+
+def _minutos(m: re.Match) -> int:
+    g = [x for x in m.groups() if x is not None]
+    return int(g[0]) * 60 + int(g[1])
+
+
+def _leer_vt(cliente: Cliente, url: str) -> dict:
+    """De la versión taquigráfica: «h» = (minuto de inicio, minuto de cierre) y «q» = si dice que no hubo quórum.
+    Un error del sitio se propaga (ErrorRed) y no se guarda; solo se guarda lo ya leído.
+    Si falta el cierre (archivos que terminan sin «Son las…»), el segundo número es –páginas: la copia de otra
+    comisión tiene las mismas páginas, así que sigue sirviendo para reconocerla sin confundirla con otra reunión."""
+    import hashlib
+    import io
+    import json
+
+    from pypdf import PdfReader
+
+    carpeta = getattr(cliente, "carpeta_cache", None) if getattr(cliente, "usar_cache", False) else None
+    archivo = Path(carpeta) / ("vt2_" + hashlib.sha1(url.encode("utf-8")).hexdigest() + ".json") if carpeta else None
+    if archivo is not None:
+        try:
+            datos = json.loads(archivo.read_text(encoding="utf-8"))
+            if isinstance(datos, dict):
+                return datos
+        except (OSError, ValueError):
+            pass
+    contenido = _reintentar(lambda: cliente.get(url, binario=True, max_bytes=80 * 1048576).contenido or b"")
+    horario, sin_quorum = None, False
+    try:
+        paginas = PdfReader(io.BytesIO(contenido)).pages
+
+        def leer(indices) -> str:
+            return re.sub(r"\s+", " ", " ".join(paginas[i].extract_text() or "" for i in indices))
+
+        principio = leer(range(min(2, len(paginas))))
+        final = leer(range(max(0, len(paginas) - 2), len(paginas)))
+        inicio = RE_INICIO_VT.search(principio)
+        cierres = list(RE_CIERRE_VT.finditer(final))
+        if inicio:
+            a = _minutos(inicio)
+            b = _minutos(cierres[-1]) if cierres else -len(paginas)
+            horario = [a, b] if b < 0 or a <= b else None
+        sin_quorum = bool(RE_SIN_QUORUM.search(principio) or RE_SIN_QUORUM.search(final))
+    except Exception:                      # un PDF dañado o con otro formato no frena la búsqueda
+        pass
+    datos = {"h": horario, "q": sin_quorum}
+    if archivo is not None:
+        try:
+            archivo.write_text(json.dumps(datos), encoding="utf-8")
+        except OSError:
+            pass
+    return datos
+
+
+def _horario_vt(cliente: Cliente, url: str) -> tuple[int, int] | None:
+    """(minuto de inicio, minuto de cierre) que dice la versión taquigráfica: «…a las 14:02 del miércoles 17 de…» y
+    «–Son las 14:19.». Es lo que identifica la reunión aunque cada comisión suba su propia copia del archivo."""
+    h = _leer_vt(cliente, url)["h"]
+    return tuple(h) if h else None
+
+
+def _sin_quorum_vt(cliente: Cliente, url: str) -> bool:
+    try:
+        return bool(_leer_vt(cliente, url)["q"])
+    except Exception:                      # dato accesorio: si no se puede leer, no se marca
+        return False
+
+
+def _unir_por_horario(cliente: Cliente, claves: dict[str, str], sin_horario: list[int] | None,
+                      fallos: list[str] | None = None) -> None:
+    """Una plenaria la publica cada comisión con su propia nota y su propia copia de la versión taquigráfica (no
+    idénticas byte a byte). Dos versiones del mismo día que abren y cierran en el mismo minuto son la misma reunión.
+    Verificado en septiembre-octubre de 2024 y 2025: 3 de 3 pares eran la misma plenaria (mismo encabezado,
+    páginas y palabras) y ningún par de reuniones distintas coincidió en inicio y cierre.
+    Se lee de a pocas a la vez y, si alguna falla por error del sitio, se vuelve a intentar al final de a una."""
+    representantes = list(dict.fromkeys(claves.values()))
+    if len(representantes) < 2:
+        return
+
+    def leer(u: str):
+        try:
+            return _horario_vt(cliente, u)
+        except ErrorRed as e:
+            return None if "código 404" in str(e) else _FALLO      # un archivo que no existe no se reintenta
+
+    with ThreadPoolExecutor(max_workers=HILOS_VT) as ejecutor:
+        horarios = dict(zip(representantes, ejecutor.map(leer, representantes)))
+    for u in [u for u, h in horarios.items() if h is _FALLO]:      # segunda pasada, en serie y con pausa
+        time.sleep(3)
+        horarios[u] = leer(u)
+    primeras: dict[tuple[int, int], str] = {}
+    union = {}
+    for u in representantes:
+        h = horarios[u]
+        if h is _FALLO:
+            if fallos is not None:
+                fallos.append(u)
+        elif h is None:
+            if sin_horario is not None:
+                sin_horario.append(1)
+        else:
+            union[u] = primeras.setdefault(h, u)
+    for u, k in claves.items():
+        if k in union:
+            claves[u] = union[k]
+
+
+def _encabezado_vt(cliente: Cliente, url: str) -> str | None:
+    """El encabezado de la primera página de la versión taquigráfica (normalizado): ahí figuran las comisiones que
+    se reunieron («REUNIÓN PLENARIA DE COMISIONES · MINERÍA… · CIENCIA Y TECNOLOGÍA»)."""
+    import hashlib
+    import io
+    import json
+
+    from pypdf import PdfReader
+
+    carpeta = getattr(cliente, "carpeta_cache", None) if getattr(cliente, "usar_cache", False) else None
+    archivo = Path(carpeta) / ("vtenc_" + hashlib.sha1(url.encode("utf-8")).hexdigest() + ".json") if carpeta else None
+    if archivo is not None:
+        try:
+            return json.loads(archivo.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            pass
+    contenido = _reintentar(lambda: cliente.get(url, binario=True, max_bytes=80 * 1048576).contenido or b"")
+    try:
+        encabezado = normalizar(PdfReader(io.BytesIO(contenido)).pages[0].extract_text() or "")[:900]
+    except Exception:
+        encabezado = None
+    if archivo is not None:
+        try:
+            archivo.write_text(json.dumps(encabezado), encoding="utf-8")
+        except OSError:
+            pass
+    return encabezado
+
+
+def _menciona(texto_normalizado: str, comision: str) -> bool:
+    """El texto nombra a la comisión como tal («con la comisión de Salud», «las comisiones de A, de B y de C»), no
+    cualquier aparición de la palabra («ley de salud mental»)."""
+    return bool(re.search(r"(?:COMISION(?:ES)? |, |\bY )(?:PERMANENTES? )?(?:DE LA |DEL |DE LOS |DE )?"
+                          + re.escape(normalizar(comision)) + r"(?![A-Z])", texto_normalizado))
+
+
+def unir_sin_vt_por_texto(reuniones: list[Reunion], cliente: Cliente, avisar=_nada,
+                          advertencias: list[str] | None = None) -> list[Reunion]:
+    """Suma una plenaria sin versión taquigráfica a la reunión con la que dice haberse reunido, pero solo si:
+    1) su texto nombra a otra comisión; 2) esa comisión tuvo UNA sola reunión ese día; y 3) lo confirma otra fuente:
+    el encabezado de la versión taquigráfica de esa reunión nombra a la comisión de la plenaria (o, si tampoco tiene
+    versión, su propio texto la nombra). Si falta una de las tres, queda aparte y marcada «sin confirmar»."""
+    nombres = sorted({c for r in reuniones for c in r.comisiones})
+    por_fecha: dict[date, list[Reunion]] = {}
+    for r in reuniones:
+        por_fecha.setdefault(r.fecha, []).append(r)
+    quitadas: set[int] = set()
+    sin_leer: list[str] = []
+    for u in reuniones:
+        if u.versiones or u.tipo == "Asesores":
+            continue
+        texto_u = normalizar(" ".join(u.titulos + u.textos))
+        if not (u.tipo == "Plenario" or RE_PLENARIA.search(texto_u)):
+            continue
+        propias = set(u.comisiones)
+        otras = [c for c in nombres if c not in propias and _menciona(texto_u, c)]
+        if not otras:
+            continue
+        candidatas = [[r for r in por_fecha[u.fecha] if r is not u and id(r) not in quitadas and r.tipo != "Asesores"
+                       and c in r.comisiones] for c in otras]
+        if any(len(c) != 1 for c in candidatas) or any(c[0] is not candidatas[0][0] for c in candidatas):
+            continue
+        t = candidatas[0][0]
+        if t.versiones:
+            try:
+                encabezado = _encabezado_vt(cliente, t.versiones[0])
+            except ErrorRed:
+                encabezado = None
+                sin_leer.append(t.versiones[0])
+            confirmada = bool(encabezado) and all(normalizar(c) in encabezado for c in propias)
+        else:
+            texto_t = normalizar(" ".join(t.titulos + t.textos))
+            confirmada = all(_menciona(texto_t, c) for c in propias)
+        if not confirmada:
+            continue
+        t.notas.extend(u.notas)
+        t.leidas.extend(u.leidas)
+        t.por_texto = True
+        quitadas.add(id(u))
+    if sin_leer and advertencias is not None:
+        advertencias.append(f"{AVISO_INCOMPLETO}: no se pudo leer el encabezado de {len(sin_leer)} versiones "
+                            f"taquigráficas para confirmar plenarias; esas plenarias figuran sin confirmar.")
+    return [r for r in reuniones if id(r) not in quitadas]
+
+
+def completar_reuniones(reuniones: list[Reunion], cliente: Cliente, avisar=_nada) -> None:
+    """Lo último, con las reuniones ya formadas (no cambia cuántas son):
+    - marca las que no tuvieron quórum, por lo que dice su versión taquigráfica o su noticia (cuentan igual);
+    - a una plenaria sin versión taquigráfica le suma las comisiones que su noticia dice que convocó."""
+    con_vt = {u: r for r in reuniones for u in r.versiones}
+    if con_vt:
+        with ThreadPoolExecutor(max_workers=HILOS_VT) as ejecutor:
+            marcas = dict(zip(con_vt, ejecutor.map(lambda u: _sin_quorum_vt(cliente, u), con_vt)))
+        for u, r in con_vt.items():
+            r.sin_quorum = r.sin_quorum or marcas[u]
+    nombres = sorted({c for r in reuniones for c in r.comisiones})
+    for r in reuniones:
+        texto = r._texto_noticia
+        if RE_QUORUM_TEXTO.search(texto):
+            r.sin_quorum = True
+        if not r.versiones and r.tipo == "Plenario" and RE_PLENARIA.search(texto):
+            r.extra = [c for c in nombres if c not in r.comisiones and _menciona(texto, c)]
+
+
+def reunir_por_taquigrafica(grupos: list[list[reuniones_anio.ReunionAnual]],
+                            leidas: dict[str, comisiones.NotaReunion | None], cliente: Cliente, avisar=_nada,
+                            advertencias: list[str] | None = None) -> list[Reunion]:
+    """Una reunión es una versión taquigráfica distinta (por su contenido y por su horario, no por su enlace).
+
+    - Una nota con varias versiones taquigráficas es varias reuniones (p. ej. «Reuniones plenarias por…», 4 el
+      mismo día); varias notas con la misma versión, una sola.
+    - Las notas sin versión taquigráfica (dictamen, comunicado) se suman a una reunión con versión del mismo día y
+      comisión: la que reúne sus comisiones o, si ninguna, la primera. Si en ese día y comisión ninguna nota tiene
+      versión, quedan juntas como una sola reunión (no hay con qué distinguirlas).
+    Se verificó en las versiones de septiembre a octubre de 2025: una misma comisión tuvo hasta 4 reuniones el mismo
+    día (Salud, 1/10), con distinta combinación de comisiones, de tema y de horario, sin superponerse."""
+    urls_por_fecha: dict[date, list[str]] = {}
+    for g in grupos:
+        for n in g:
+            nota = leidas.get(n.nota_id)
+            if nota:
+                urls_por_fecha.setdefault(n.fecha, []).extend(d.url for d in nota.versiones)
+    sin_horario: list[int] = []
+    fallos: list[str] = []
+    claves = {f: _claves_de_archivo(cliente, urls, avisar, fallos, sin_horario)
+              for f, urls in urls_por_fecha.items()}
+    if fallos and advertencias is not None:
+        advertencias.append(f"{AVISO_INCOMPLETO}: el sitio no dejó leer {len(set(fallos))} versiones taquigráficas "
+                            f"(ya reintentadas). Las plenarias que las usan pueden figurar repetidas; volvé a buscar "
+                            f"para completarlas, lo ya leído queda guardado.")
+    if sin_horario and advertencias is not None:
+        advertencias.append(f"No se pudo leer la hora de {len(sin_horario)} versiones taquigráficas de días con varias "
+                            f"reuniones: si alguna es de una plenaria que cada comisión publicó por su cuenta, esa "
+                            f"plenaria puede figurar repetida.")
+
+    reuniones: dict[tuple[date, str], Reunion] = {}
+    resultado: list[Reunion] = []
+    for g in grupos:
+        del_grupo: list[Reunion] = []
+        sin_vt: list[tuple[reuniones_anio.ReunionAnual, comisiones.NotaReunion | None]] = []
+        for n in g:
+            nota = leidas.get(n.nota_id)
+            urls = list(dict.fromkeys(d.url for d in nota.versiones)) if nota else []
+            if not urls:
+                sin_vt.append((n, nota))
+            for u in urls:
+                r = reuniones.get((n.fecha, claves[n.fecha][u]))
+                if r is None:
+                    r = reuniones[(n.fecha, claves[n.fecha][u])] = Reunion([], [], [])
+                    resultado.append(r)
+                if all(x.nota_id != n.nota_id for x in r.notas):
+                    r.notas.append(n)
+                    r.leidas.append(nota)
+                if u not in r.vt:
+                    r.vt.append(u)
+                if r not in del_grupo:
+                    del_grupo.append(r)
+        if not del_grupo:
+            resultado.append(Reunion([n for n, _ in sin_vt], [x for _, x in sin_vt]))
+            continue
+        for n, nota in sin_vt:
+            destino = next((r for r in del_grupo if set(n.comisiones) <= set(r.comisiones)), del_grupo[0])
+            destino.notas.append(n)
+            destino.leidas.append(nota)
+    return resultado
 
 
 def _leer_notas(cliente: Cliente, notas: list[reuniones_anio.ReunionAnual], avisar, hoy: date,
@@ -317,14 +706,26 @@ def buscar_reuniones(cliente: Cliente, f: Filtros, avisar=_nada, hoy: date | Non
     res = ResultadoMasa(
         REUNIONES, f.criterios(hoy),
         ["Fecha", "Ámbito", "Tipo", "Plenaria", "Comisiones", "Reunión", "Notas", "Texto", "Expedientes nombrados",
-         "Con versión taquigráfica", "Con video"], [0, 2, 5, 7, 4],
+         "Con versión taquigráfica", "Con video", "Observaciones", "Criterio"], [0, 2, 5, 7, 4],
         enlaces=["Nota", "Versión taquigráfica", "Video", "Otros archivos"])
     res.advertencias = list(bruto.advertencias)
     previas = [r for r in bruto.reuniones if not f.ambito or r.ambito == f.ambito]
     # Cada nota se lee una vez; con la casilla apagada se lista sin abrirlas (más rápido, sin texto ni taquigráfica).
     leidas = _leer_notas(cliente, previas, avisar, hoy, res.advertencias) if f.con_texto and previas else {}
     grupos = juntar_notas(previas) if f.juntar else [[n] for n in sorted(previas, key=lambda n: (n.fecha, n.nota_id))]
-    juntas = [Reunion(g, [leidas.get(n.nota_id) for n in g]) for g in grupos]
+    if f.juntar and leidas:
+        # Una reunión es una versión taquigráfica distinta; las notas son un dato más de ella.
+        juntas = reunir_por_taquigrafica(grupos, leidas, cliente, avisar, res.advertencias)
+        juntas = unir_sin_vt_por_texto(juntas, cliente, avisar, res.advertencias)
+        completar_reuniones(juntas, cliente, avisar)
+    else:
+        juntas = [Reunion(g, [leidas.get(n.nota_id) for n in g]) for g in grupos]
+        if f.juntar and previas:
+            res.advertencias.append("Sin leer las notas no se conocen las versiones taquigráficas: las reuniones se "
+                                    "cuentan juntando las notas del mismo día y comisión, y un día con varias "
+                                    "reuniones de una comisión cuenta como una.")
+    if not con_asesores:                    # la nota no lo decía, pero su texto cuenta que fue una reunión de asesores
+        juntas = [r for r in juntas if r.tipo != "Asesores"]
     if f.tipo:
         juntas = [r for r in juntas if r.tipo == f.tipo]
     elegidas = []
@@ -344,25 +745,45 @@ def buscar_reuniones(cliente: Cliente, f: Filtros, avisar=_nada, hoy: date | Non
              "Sí" if r.tipo == "Plenario" else "No", ", ".join(r.comisiones), titulos, str(len(r.notas)),
              _fragmento(" ".join(r.textos), f.palabras) if f.con_texto else "", ", ".join(r.expedientes),
              ("Sí" if r.versiones else "No") if f.con_texto else "—",
-             ("Sí" if r.videos else "No") if f.con_texto else "—"],
+             ("Sí" if r.videos else "No") if f.con_texto else "—",
+             r.observaciones if f.con_texto else "",
+             r.criterio if f.juntar and f.con_texto else "—"],
             r.primera.url, r.fecha,
             {"Nota": [n.url for n in r.notas], "Versión taquigráfica": r.versiones, "Video": r.videos,
              "Otros archivos": r.otros},
             r.detalle)
         res.filas.append(fila)
+    actividades = [r for r in elegidas if r.tipo == "Actividad"]      # jornadas, ciclos, distinciones, visitas…
+    elegidas = [r for r in elegidas if r.tipo != "Actividad"]        # lo que sigue cuenta solo reuniones
     uni = [r for r in elegidas if not r.bicameral and r.tipo != "Asesores"]
     bi = [r for r in elegidas if r.bicameral and r.tipo != "Asesores"]
     ases = [r for r in elegidas if r.tipo == "Asesores"]
-    notas_total = sum(len(r.notas) for r in elegidas)
+    notas_total = len({n.nota_id for r in elegidas for n in r.notas})
     res.texto = (f"{len(elegidas)} reuniones: {len(uni)} de comisiones unicamerales permanentes (de las cuales "
                  f"{sum(1 for r in uni if r.tipo == 'Plenario')} plenarias de 2 o más comisiones) y {len(bi)} de "
                  f"comisiones bicamerales; {len(ases)} reuniones de asesores"
                  + (" (incluidas)." if con_asesores else " (no incluidas).")
-                 + (f" Se juntaron {notas_total} notas en {len(elegidas)} reuniones." if f.juntar and
-                    notas_total != len(elegidas) else ""))
+                 + (f" Las {notas_total} notas corresponden a {len(elegidas)} reuniones (una reunión es una versión "
+                    f"taquigráfica distinta)." if f.juntar and notas_total != len(elegidas) else ""))
     if f.con_texto and elegidas:
         res.texto += (f" Con versión taquigráfica: {sum(1 for r in elegidas if r.versiones)}; "
                       f"con video: {sum(1 for r in elegidas if r.videos)}.")
+        if f.juntar:
+            sin = [r for r in elegidas if not r.versiones]
+            if sin:
+                firmes = sum(1 for r in sin if r.confirmada_por_noticia or r.por_texto)
+                res.texto += (f" Sin versión taquigráfica: {len(sin)} ("
+                              f"{sum(1 for r in sin if r.tipo == 'Plenario')} plenarias, "
+                              f"{sum(1 for r in sin if r.tipo == 'Comisión')} de comisión, "
+                              f"{sum(1 for r in sin if r.tipo == 'Asesores')} de asesores): {firmes} las confirma la "
+                              f"noticia de la propia comisión y {len(sin) - firmes} no se pudieron confirmar "
+                              f"(solo una convocatoria o un texto sin datos).")
+            sq = sum(1 for r in elegidas if r.sin_quorum)
+            if sq:
+                res.texto += f" Sin quórum: {sq} (cuentan como reunión)."
+        if actividades:
+            res.texto += (f" Además, {len(actividades)} actividades de comisión que no son reuniones (jornadas, "
+                          f"ciclos, distinciones, visitas): figuran en la tabla como «Actividad» y no se cuentan.")
     por_comision: Counter = Counter()
     plenarias: Counter = Counter()
     for r in elegidas:
@@ -375,6 +796,11 @@ def buscar_reuniones(cliente: Cliente, f: Filtros, avisar=_nada, hoy: date | Non
                     [(f"{c} — {plenarias[c]} plenarias" if plenarias[c] else c, n)
                      for c, n in sorted(por_comision.items(), key=lambda x: (-x[1], x[0]))]),
                    ("Por mes", _contar(f"{r.fecha:%Y-%m}" for r in elegidas))]
+    if any(a.startswith(AVISO_INCOMPLETO) for a in res.advertencias):
+        res.texto += (" ATENCIÓN: el resultado puede estar incompleto porque el sitio no dejó leer algunas versiones "
+                      "taquigráficas (ver avisos); las plenarias afectadas pueden figurar repetidas.")
+    if f.juntar and f.con_texto and elegidas:
+        res.conteos.insert(1, ("Por criterio (qué sostiene que es una reunión)", _contar(r.criterio for r in elegidas)))
     return res
 
 

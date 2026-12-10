@@ -133,6 +133,37 @@ class Cliente:
             raise ErrorRed(f"No se pudo conectar con {url} ({type(e).__name__}).") from e
         return self._procesar(url, resp, ttl, binario)
 
+    def huella(self, url: str, inicio: int | None = None, maximo: int = 64 * 1048576) -> str:
+        """SHA-1 del contenido de un archivo, para saber si dos enlaces apuntan al mismo. Con `inicio`, solo de sus
+        primeros bytes: se corta la descarga ahí (el sitio no informa el tamaño, así que no se puede comparar antes)."""
+        self.verificar_cancelacion()
+        self._esperar_turno()
+        self.verificar_cancelacion()
+        try:
+            resp = self._sesion().get(url, timeout=self.timeout, stream=True)
+        except requests.RequestException as e:
+            raise ErrorRed(f"No se pudo conectar con {url} ({type(e).__name__}).") from e
+        with self._contador:
+            self.pedidos_red += 1
+        try:
+            if resp.status_code >= 400:
+                raise ErrorRed(f"El sitio respondió con el código {resp.status_code} para {url}.")
+            suma, total = hashlib.sha1(), 0
+            for tanda in resp.iter_content(65536):
+                if inicio is not None and total + len(tanda) > inicio:
+                    tanda = tanda[:inicio - total]
+                total += len(tanda)
+                if total > maximo:
+                    raise ArchivoDemasiadoGrande(url, maximo)
+                suma.update(tanda)
+                if inicio is not None and total >= inicio:
+                    break
+            return suma.hexdigest()
+        except requests.RequestException as e:
+            raise ErrorRed(f"Se cortó la descarga de {url} ({type(e).__name__}).") from e
+        finally:
+            resp.close()
+
     def _descargar_limitado(self, url: str, resp: requests.Response, maximo: int) -> Respuesta:
         """Lee el cuerpo por tandas y corta si pasa del máximo (o si el sitio ya avisa que lo pasa)."""
         with self._contador:

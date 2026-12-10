@@ -1222,7 +1222,8 @@ class Aplicacion(tk.Tk):
              "siempre aclara si se incluyeron o no."),
             (10, "Juntar las notas de una misma reunión", self.var_mb_juntar,
              "Una reunión suele tener varias notas (por ejemplo, la de la reunión y la de su dictamen, o la misma "
-             "nota publicada dos veces). Marcada, se juntan en una sola fila; sin marcar, hay una fila por nota."),
+             "nota publicada dos veces). Marcada, una reunión es una versión taquigráfica distinta (hace falta leer el texto "
+             "de cada nota); sin marcar, hay una fila por nota."),
             (11, "Leer el texto de cada nota (lento)", self.var_mb_texto,
              "Abre cada nota para traer lo que cuenta la reunión, los expedientes que nombra y los enlaces a la "
              "versión taquigráfica y al video, y para buscar en ese texto. Un año entero lleva unos minutos la "
