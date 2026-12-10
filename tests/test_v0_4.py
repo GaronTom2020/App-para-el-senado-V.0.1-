@@ -284,6 +284,13 @@ def test_manual_local_o_de_releases(tmp_path, monkeypatch):
     assert actualizaciones.manual() == str(tmp_path / "Manual-de-usuario.pdf")
 
 
+def test_metodologia_local_o_de_releases(tmp_path, monkeypatch):
+    monkeypatch.setattr(actualizaciones, "METODOLOGIA_LOCAL", tmp_path / "Metodologia-de-calculo.pdf")
+    assert actualizaciones.metodologia().startswith("https://github.com/")
+    (tmp_path / "Metodologia-de-calculo.pdf").write_bytes(b"%PDF")
+    assert actualizaciones.metodologia() == str(tmp_path / "Metodologia-de-calculo.pdf")
+
+
 def test_resumen_diario_una_vez_por_dia_con_aviso(config_vacia, monkeypatch):
     enviados, avisos = [], []
     monkeypatch.setattr(correo, "enviar", lambda *a: enviados.append(a))

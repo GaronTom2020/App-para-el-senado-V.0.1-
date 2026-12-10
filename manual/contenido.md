@@ -624,7 +624,7 @@ Para dejar de recibirlo, vuelva a abrir la ventana, desmarque la primera casilla
 **Ayuda** tiene cinco opciones:
 
 - **Manual de usuario**: abre este manual.
-- **Cómo funciona**: un resumen, en una ventana, de cómo arma el programa cada informe (qué lee, cómo busca las reuniones y las votaciones, cómo estima la caducidad).
+- **Metodología de cálculo**: abre un PDF breve que explica cómo lee el programa los datos del Senado, cómo calcula la situación, la caducidad y la cohesión de las votaciones, y cómo cuenta las reuniones de comisión, con las ecuaciones y su validación.
 - **Buscar actualizaciones**: consulta en el momento si hay una versión nueva, aunque ya haya avisado hoy.
 - **Volver a la versión anterior**: aparece solo después de haber actualizado desde el programa. Pregunta si quiere volver a la versión que tenía antes; el programa se cierra y se abre solo con la anterior, y no vuelve a ofrecerle la que dejó, pero sí la próxima que se publique.
 - **Acerca del programa**: dice la versión instalada y la carpeta donde el programa guarda su configuración y la caché.
