@@ -247,7 +247,9 @@ def _centrado(pagina, caja: pymupdf.Rect, texto: str, fuente: str, tam: float, c
                        fontname=fuente, fontsize=tam, color=color)
 
 
-def decorar(pdf: Path, caps: list[dict], paginas: dict[str, int], ver: str, documento: str = "Manual de usuario") -> None:
+def decorar(pdf: Path, caps: list[dict], paginas: dict[str, int], ver: str, documento: str = "Manual de usuario",
+            rotulo: str | None = None) -> None:
+    rotulo = rotulo or f"Versión {ver}"                          # lo que lleva el pie y los metadatos
     doc = pymupdf.open(pdf)
     inicio = sorted(((paginas.get(c["id"], 0), c) for c in caps if c["id"] in paginas), key=lambda t: t[0])
     indice = 1                                                   # la página que sigue a la portada
@@ -285,7 +287,7 @@ def decorar(pdf: Path, caps: list[dict], paginas: dict[str, int], ver: str, docu
             p.insert_link({"kind": pymupdf.LINK_GOTO, "from": zona, "page": indice, "to": pymupdf.Point(0, 0)})
         margen = pymupdf.Rect(80, y + 3.5, ancho / 2 - 64, y + 16) if par else pymupdf.Rect(
             ancho / 2 + 64, y + 3.5, ancho - 82, y + 16)
-        p.insert_textbox(margen, f"Versión {ver}", fontname=sans, fontsize=7.5, color=(0.4, 0.42, 0.47),
+        p.insert_textbox(margen, rotulo, fontname=sans, fontsize=7.5, color=(0.4, 0.42, 0.47),
                          align=pymupdf.TEXT_ALIGN_LEFT if par else pymupdf.TEXT_ALIGN_RIGHT)
     marcadores = [[1, "Portada", 1], [1, "Índice general", 2]]
     for c in caps:
@@ -293,7 +295,7 @@ def decorar(pdf: Path, caps: list[dict], paginas: dict[str, int], ver: str, docu
             marcadores.append([1, f'{c["etiqueta"]}. {c["titulo"]}' if c["etiqueta"] else c["titulo"], paginas[c["id"]]])
             marcadores += [[3 if "-t" in s else 2, t, paginas[s]] for s, t in c["secciones"] if s in paginas]
     doc.set_toc(marcadores)
-    doc.set_metadata({"title": f"{documento} — {TITULO}", "subject": f"Versión {ver}",
+    doc.set_metadata({"title": f"{documento} — {TITULO}", "subject": rotulo,
                       "author": "H. Senado de la Nación — Prosecretaría Parlamentaria", "creator": "construir_manual.py"})
     doc.save(pdf.with_suffix(".tmp.pdf"), garbage=3, deflate=True)
     doc.close()

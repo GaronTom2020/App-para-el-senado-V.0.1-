@@ -24,6 +24,10 @@ from playwright.sync_api import sync_playwright
 
 import construir_manual as m
 
+# Edición del documento: un número entero que sube solo cuando cambia la metodología (un cálculo, una regla o una
+# validación), no con cada versión del programa.
+EDICION = 1
+ROTULO = f"Edición {EDICION}"
 m.SUBSECCIONES = True
 m.APARTADOS = ("Referencias",)
 m.FIGURA_INICIAL = 5
@@ -165,7 +169,7 @@ def portada(ver: str, titulo: str = "METODOLOGÍA<br>DE CÁLCULO", lema: str = "
   <div class="hemiciclo">Honorable Senado de la Nación<br><b>Prosecretaría Parlamentaria</b></div>
   <div class="columna">
     <div class="bloque b1"><img src="{logo}" alt="Senado Argentina"></div>
-    <div class="bloque b2"><div class="t">{titulo}</div><div class="v">Versión {html.escape(ver)}</div></div>
+    <div class="bloque b2"><div class="t">{titulo}</div><div class="v">{ROTULO}</div></div>
     <div class="bloque b3"><div class="raya"></div><div class="n">Sistema de<b>Información Parlamentaria</b></div>
       <div class="f">{fecha}</div></div>
   </div>
@@ -249,7 +253,7 @@ def construir(navegador, md: Path, salida: Path, nombre: str, doc: str, ver: str
             break
         paginas, terminos = nuevas, nuevos
     final = armar(paginas, terminos)
-    m.decorar(pdf, caps, paginas, ver, doc)
+    m.decorar(pdf, caps, paginas, ver, doc, ROTULO)
     if con_terminos:
         _enlazar_terminos(pdf)
     (salida / f"{nombre}.html").write_text(final, encoding="utf-8")
@@ -257,7 +261,7 @@ def construir(navegador, md: Path, salida: Path, nombre: str, doc: str, ver: str
         sin = [t for t, p in terminos.items() if not p]
         if sin:
             print("Términos sin página:", ", ".join(sin))
-    print(f"{doc} {ver}: {pdf} ({pymupdf.open(pdf).page_count} páginas)")
+    print(f"{doc}, {ROTULO}: {pdf} ({pymupdf.open(pdf).page_count} páginas)")
     return pdf
 
 
