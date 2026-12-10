@@ -767,15 +767,14 @@ class Aplicacion(tk.Tk):
             else:
                 enlaces.add_command(label=enlace[0], command=lambda u=enlace[1]: webbrowser.open(u))
         cascada("Enlaces útiles", enlaces)
-        documentacion = tk.Menu(barra, tearoff=False)
-        documentacion.add_command(label="Manual de usuario", command=self._manual)
-        documentacion.add_command(label="Metodología de cálculo", command=self._metodologia)
-        cascada("Documentación", documentacion)
-        novedades = tk.Menu(barra, tearoff=False)
-        novedades.add_command(label="Buscar actualizaciones", command=lambda: self._buscar_version(manual=True))
+        ayuda = tk.Menu(barra, tearoff=False)
+        ayuda.add_command(label="Manual de usuario", command=self._manual)
+        ayuda.add_command(label="Metodología de cálculo", command=self._metodologia)
+        ayuda.add_separator()
+        ayuda.add_command(label="Buscar actualizaciones", command=lambda: self._buscar_version(manual=True))
         if actualizaciones.hay_anterior():
-            novedades.add_command(label="Volver a la versión anterior", command=self._volver_a_anterior)
-        cascada("Actualizaciones", novedades)
+            ayuda.add_command(label="Volver a la versión anterior", command=self._volver_a_anterior)
+        cascada("Ayuda", ayuda)
         self._luces_en_menu(barra)
 
     # ------------------------------------------------------------- armado

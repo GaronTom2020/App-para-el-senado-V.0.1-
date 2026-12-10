@@ -59,7 +59,7 @@ Además, el programa puede mandarle todos los días, por correo o con un aviso e
 
 ![La ventana principal al abrir el programa](capturas/01_inicio.png)
 
-- **Arriba**, la barra de menús: *Archivo*, *Herramientas*, *Enlaces útiles*, *Documentación* y *Actualizaciones* (ver el capítulo «Menús y herramientas»), y a su derecha las **luces de conexión** HSN y HCDN (ver el apartado siguiente). Los menús se abren con el mouse.
+- **Arriba**, la barra de menús: *Archivo*, *Herramientas*, *Enlaces útiles* y *Ayuda* (ver el capítulo «Menús y herramientas»), y a su derecha las **luces de conexión** HSN y HCDN (ver el apartado siguiente). Los menús se abren con el mouse.
 - **A la izquierda**, las cinco pestañas de trabajo. En cada una se completa qué se quiere buscar y se presiona el botón azul grande.
 - **A la derecha**, el resultado: un resumen con enlaces activos y otras pestañas (*Reuniones*, *Trámite*, *Registro*). Mientras trabaja, la barra de progreso avanza y el texto de arriba dice qué está consultando.
 - **Abajo a la derecha**, los botones **Abrir**: los formatos que se guardaron (Word, HTML, Excel o PDF), la ficha en el sitio del Senado, copiar el resumen y la carpeta donde se guardan los informes. Solo aparecen los que sirven para el informe que se está viendo.
@@ -616,7 +616,7 @@ Para dejar de recibirlo, vuelva a abrir la ventana, desmarque la primera casilla
 - **Abrir carpeta de configuración**: abre la carpeta donde el programa guarda sus ajustes, la lista de seguimiento y la caché.
 - **Vaciar caché**: borra lo guardado y obliga a leer todo de nuevo. Úsela si ve datos viejos.
 
-## Enlaces útiles, Documentación y Actualizaciones
+## Enlaces útiles y Ayuda
 
 >> Accesos directos a los sitios oficiales.
 
@@ -627,7 +627,7 @@ Para dejar de recibirlo, vuelva a abrir la ventana, desmarque la primera casilla
 - **Manual de usuario**: abre este manual.
 - **Metodología de cálculo**: abre un PDF que explica de dónde saca el programa cada dato, qué regla le aplica y cómo lo calcula, con las ecuaciones y su validación.
 
-**Actualizaciones** tiene una opción fija y otra que aparece según el caso:
+Los dos siguientes son las actualizaciones (el segundo aparece solo cuando corresponde):
 
 - **Buscar actualizaciones**: consulta en el momento si hay una versión nueva, aunque ya haya avisado hoy.
 - **Volver a la versión anterior**: aparece solo después de haber actualizado desde el programa. Pregunta si quiere volver a la versión que tenía antes; el programa se cierra y se abre solo con la anterior, y no vuelve a ofrecerle la que dejó, pero sí la próxima que se publique.
@@ -637,7 +637,7 @@ La **versión instalada** figura entre paréntesis en el título de la ventana, 
 
 >> El programa avisa solo.
 
-Al abrir, una vez por día, el programa se fija si hay una versión más nueva. Si la hay, pregunta **«¿Querés instalarla ahora?»**: con **Sí**, la descarga, se cierra, se actualiza y se vuelve a abrir solo. Con **No**, no vuelve a preguntar por esa versión (puede instalarla después desde *Actualizaciones → Buscar actualizaciones*). El aviso lista, además, **qué cambia** en la versión nueva.
+Al abrir, una vez por día, el programa se fija si hay una versión más nueva. Si la hay, pregunta **«¿Querés instalarla ahora?»**: con **Sí**, la descarga, se cierra, se actualiza y se vuelve a abrir solo. Con **No**, no vuelve a preguntar por esa versión (puede instalarla después desde *Ayuda → Buscar actualizaciones*). El aviso lista, además, **qué cambia** en la versión nueva.
 
 ![A la izquierda, El aviso de una versión nueva (versión de ejemplo)](capturas/20_avisos.png)
 
@@ -650,7 +650,7 @@ En las PCs donde el antivirus solo deja correr los programas aprobados por Infor
 
 - **no se toca el programa que usted tiene**: sigue funcionando como siempre;
 - aparece el aviso **«Actualización bloqueada»**, con la **huella SHA-256** de la versión nueva, que además queda **copiada al portapapeles**;
-- envíe esa huella a Informática (péguela en el correo o el pedido) para que aprueben la versión nueva, y vuelva a probar *Actualizaciones → Buscar actualizaciones* cuando se la confirmen.
+- envíe esa huella a Informática (péguela en el correo o el pedido) para que aprueben la versión nueva, y vuelva a probar *Ayuda → Buscar actualizaciones* cuando se la confirmen.
 
 !!! consejo "Si el .exe desaparece después de actualizar"
     Como red de seguridad, si el antivirus borrara el programa recién actualizado, se restaura solo la versión anterior. Si no abre, avise a Sistemas.

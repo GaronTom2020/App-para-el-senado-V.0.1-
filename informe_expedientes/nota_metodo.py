@@ -6,7 +6,7 @@ Si cambia una regla, se corrige acá y en manual/metodologia.md.
 
 from __future__ import annotations
 
-REMISION = "Reglas completas: documento «Metodología de cálculo» (menú Documentación)."
+REMISION = "Reglas completas: documento «Metodología de cálculo» (menú Ayuda)."
 
 NOTAS = {
     "expediente": (

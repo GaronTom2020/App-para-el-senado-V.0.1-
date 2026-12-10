@@ -48,7 +48,7 @@ jobs:
             exit 1
           fi
 
-      # El manual viaja dentro del .exe (Documentación → Manual de usuario); si todavía no se publicó, se abre el de Releases.
+      # El manual viaja dentro del .exe (Ayuda → Manual de usuario); si todavía no se publicó, se abre el de Releases.
       - name: Incluir el manual de usuario
         shell: bash
         env:
