@@ -7,19 +7,16 @@ No lleva cifras de un período: esas van en «Cifras de referencia» (manual/cif
 
 # Resumen ejecutivo
 
-El programa lee información pública de `senado.gob.ar` y `hcdn.gob.ar`, aplica reglas fijas y entrega informes cuyas filas enlazan a la página de origen. Lo más relevante de cómo calcula:
+El programa es una lectura automática de información pública del Senado y de Diputados: no tiene base de datos propia, no accede a nada que no esté publicado y cada fila de un informe enlaza a la página de la que sale. Para quien decide o audita, lo esencial es esto.
 
-- **Situación:** se deduce de la ficha probando reglas en un orden fijo (sancionado, aprobado o rechazado, votación no registrada, caducado, en comisión, con dictamen); gana la primera que se cumple.
-- **Caducidad:** según la Ley 13.640 y la resolución DR-418/91, un proyecto sin sanción caduca al terminar el año siguiente al de su ingreso, y con media sanción tiene un año más. Si la ficha trae la fecha, se usa esa.
-- **Cohesión:** de los senadores presentes de un grupo, el porcentaje que votó como la mayoría del grupo. Quién es oficialismo u oposición lo define el usuario.
-- **Contraste con Diputados:** en proyectos de ley, solo se usa el proyecto de Diputados que coincide con la ficha en una orden del día o en el número de ley; si las fuentes difieren, manda la ficha y la diferencia se anota.
-- **Modificaciones del recinto:** lectura automática de la versión taquigráfica; cuentan los textos entre comillas de 80 caracteres o más que lee el Secretario o que se aceptan. Se verifica en la fuente.
-- **Temas:** se buscan las palabras de un eje en el extracto de cada expediente, como comienzo de palabra y sin tildes. El resultado es una lista de candidatos.
-- **Asuntos entrados y novedades:** los Diarios de Asuntos Entrados posteriores al último revisado, más los que todavía no figuran en uno; y la comparación de cada expediente con su «foto» anterior.
-- **Reuniones de comisión:** se cuentan versiones taquigráficas distintas, no notas; una plenaria cuenta una vez en el total y una vez en cada comisión.
+- **Qué es confiable.** Lo que el Senado publica y el programa copia (fichas, votos, giros, asuntos entrados) es tan confiable como la fuente. Lo que el programa deduce (la situación de un expediente, la cohesión, las novedades) vale lo que su regla, que está escrita y se puede revisar. Las reuniones de comisión son una reconstrucción, porque no existe un registro público de las realizadas.
+- **Qué se midió.** El conteo de reuniones se contrastó con el sitio real: de 55 versiones taquigráficas, 3 eran copias de otra reunión (5,5 %; con 95 % de seguridad, entre 1,9 % y 14,9 %) y las 3 se detectaron por la hora; de 26 reuniones de la agenda oficial, 24 figuraban en el conteo (92 %). Dos corridas seguidas dan el mismo resultado y hay más de 330 pruebas automáticas.
+- **Dónde conviene verificar.** Las modificaciones aprobadas en el recinto se leen de un texto y no cubren lo dicho sin comillas; los expedientes de un tema son candidatos, porque se busca solo en el extracto; y el contraste con Diputados solo se usa cuando coincide con la ficha en un dato oficial. En los tres casos, el enlace de la fila lleva a la fuente.
+- **Qué depende de quien lo usa.** Quién es oficialismo u oposición, qué palabras forman un eje y qué filtros lleva el Resumen diario los define cada usuario, por lo que esos resultados no son comparables entre usuarios.
+- **Cómo actúa ante una falla.** Si el sitio no responde, el informe lo declara («Resultado incompleto») y no guarda el error como dato; si una fuente no alcanza, marca el dato «sin confirmar» o no lo afirma, antes que inventarlo.
+- **Qué riesgo tiene.** Depende del formato de las páginas y los PDF del Senado: si lo cambian, una regla de lectura puede dejar de funcionar. El programa pide con cuidado (0,3 segundos entre pedidos) y avisa cuando algo no se pudo leer, pero requiere mantenimiento.
 
-Cada dato es **oficial** (se copia), **derivado** (resulta de una regla) o **contabilizado** (un total), y los dos últimos valen lo que su regla. Los informes no son un registro oficial: ante un trámite, el dato se verifica en la fuente. Las cifras de un período se publican en «Cifras de referencia».
-
+Los informes no son un registro oficial: ante un trámite, el dato se verifica en la fuente. Las cifras de un período se publican aparte, en «Cifras de referencia».
 
 # Cómo funciona el programa
 
