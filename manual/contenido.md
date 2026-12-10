@@ -632,7 +632,7 @@ Los dos siguientes son las actualizaciones (el segundo aparece solo cuando corre
 - **Buscar actualizaciones**: consulta en el momento si hay una versión nueva, aunque ya haya avisado hoy.
 - **Volver a la versión anterior**: aparece solo después de haber actualizado desde el programa. Pregunta si quiere volver a la versión que tenía antes; el programa se cierra y se abre solo con la anterior, y no vuelve a ofrecerle la que dejó, pero sí la próxima que se publique.
 
-La **versión instalada** figura entre paréntesis en el título de la ventana, por ejemplo «Sistema de Información Parlamentaria (1.11.1)».
+La **versión instalada** figura entre paréntesis en el título de la ventana, por ejemplo «Sistema de Información Parlamentaria (1.11.2)».
 ## Versiones nuevas
 
 >> El programa avisa solo.
