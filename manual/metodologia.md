@@ -145,9 +145,14 @@ Con eso se mide qué tan unido votó un grupo. La **cohesión** responde a esta 
 
 El resultado se lee así: 100 % quiere decir que todos los presentes votaron lo mismo, y cuanto más bajo, más dividido estuvo el grupo. La cuenta paso a paso está en la sección «Ecuaciones y cálculos». Quién es oficialismo y quién oposición lo define el usuario, como se explica a continuación.
 
+<div class="junto" markdown="1">
+
 ### Oficialismo y oposición
 
-El Senado no publica quién es oficialismo u oposición y el programa tampoco lo decide: cada usuario asigna una categoría (Oficialismo, Simpatizante, Oposición dialoguista, Oposición o Sin clasificar) a cada **bloque** y, si hace falta, a senadores sueltos; el ajuste de un senador manda sobre su bloque. Al comienzo solo La Libertad Avanza figura como oficialismo. El informe de votaciones calcula la cohesión de cada categoría con la ecuación (1).
+El Senado no publica quién es oficialismo u oposición y el programa tampoco lo decide: cada usuario asigna una categoría (Oficialismo, Simpatizante, Oposición dialoguista, Oposición o Sin clasificar) a cada **bloque** y, si hace falta, a senadores sueltos, cuyo ajuste manda sobre el bloque. Al comienzo solo La Libertad Avanza figura como oficialismo. La cohesión de cada categoría se calcula con la ecuación (1).
+
+</div>
+
 ## Contraste con Diputados
 
 En los **proyectos de ley**, el programa consulta además el buscador de Diputados (`hcdn.gob.ar`), porque la ficha del Senado a veces registra tarde la media sanción, el pase o el veto.
@@ -395,7 +400,7 @@ Las cuentas que sostienen los resultados se presentan como siete ecuaciones nume
 Mide qué tan unido votó un grupo de senadores. Si todos votaron lo mismo, la cohesión es 100 %.
 
 <div class="ecuacion"><div class="f">{{tex: C = \dfrac{\mathrm{m\acute{a}x}(A,\,E,\,F)}{P} \times 100 }}</div><div class="n">(1)</div></div>
-<div class="donde"><span class="w">donde</span><dl><dt>C</dt><dd>cohesión, en %</dd><dt>A, E, F</dt><dd>abstenciones, votos en contra y votos a favor del grupo</dd><dt>máx</dt><dd>toma el mayor de los tres</dd><dt>P</dt><dd>presentes; los ausentes no cuentan</dd></dl></div>
+<div class="donde"><span class="w">Donde</span><dl><dt>C</dt><dd>cohesión, en %</dd><dt>A, E, F</dt><dd>abstenciones, votos en contra y votos a favor del grupo</dd><dt>máx</dt><dd>toma el mayor de los tres</dd><dt>P</dt><dd>presentes; los ausentes no cuentan</dd></dl></div>
 
 </div>
 
@@ -410,7 +415,7 @@ Mide qué tan unido votó un grupo de senadores. Si todos votaron lo mismo, la c
 Una plenaria es una sola reunión, pero cada comisión participante la cuenta como suya; por eso la suma de todas las comisiones supera al total.
 
 <div class="ecuacion"><div class="f">{{tex: S = T + \sum_{j=1}^{m}\left(k_j - 1\right) }}</div><div class="n">(2)</div></div>
-<div class="donde"><span class="w">donde</span><dl><dt>S</dt><dd>suma por comisión</dd><dt>T</dt><dd>total de reuniones distintas</dd><dt>m</dt><dd>cantidad de plenarias</dd><dt>k<sub>j</sub></dt><dd>cantidad de comisiones de la plenaria <i>j</i></dd><dt>Σ</dt><dd>«sumá lo que sigue para todas las plenarias, de la 1 a la <i>m</i>»</dd></dl></div>
+<div class="donde"><span class="w">Donde</span><dl><dt>S</dt><dd>suma por comisión</dd><dt>T</dt><dd>total de reuniones distintas</dd><dt>m</dt><dd>cantidad de plenarias</dd><dt>k<sub>j</sub></dt><dd>cantidad de comisiones de la plenaria <i>j</i></dd><dt>Σ</dt><dd>«sumá lo que sigue para todas las plenarias, de la 1 a la <i>m</i>»</dd></dl></div>
 
 </div>
 
@@ -422,7 +427,7 @@ Una plenaria es una sola reunión, pero cada comisión participante la cuenta co
 
 ### Intervalo de confianza (método de Wilson)
 
-Cuando se revisan pocos casos, el porcentaje obtenido no es el valor exacto del total. El intervalo da dos números entre los cuales, con un 95 % de seguridad, está el valor verdadero: más ancho con pocos casos, más angosto con muchos.
+Con pocos casos, el porcentaje obtenido no es el valor exacto. El intervalo da dos números entre los cuales, con un 95 % de seguridad, está el valor verdadero.
 
 <div class="grupo">
 <div class="ecuacion"><div class="f">{{tex: p = \dfrac{x}{n} }}</div><div class="n">(3)</div></div>
@@ -430,13 +435,13 @@ Cuando se revisan pocos casos, el porcentaje obtenido no es el valor exacto del 
 <div class="ecuacion"><div class="f">{{tex: h = \dfrac{z\,\sqrt{\dfrac{p\,(1-p)}{n} + \dfrac{z^2}{4n^2}}}{1 + \dfrac{z^2}{n}} }}</div><div class="n">(5)</div></div>
 <div class="ecuacion"><div class="f">{{tex: \mathrm{IC} = \left[\,c - h\,;\ c + h\,\right] }}</div><div class="n">(6)</div></div>
 </div>
-<div class="donde"><span class="w">donde</span><dl><dt>n</dt><dd>casos revisados</dd><dt>x</dt><dd>casos que cumplen lo que se mide</dd><dt>p</dt><dd>proporción (0,055 equivale a 5,5 %)</dd><dt>z</dt><dd>1,96, número fijo para el 95 %</dd><dt>c</dt><dd>centro del intervalo</dd><dt>h</dt><dd>semiancho del intervalo</dd><dt>IC</dt><dd>intervalo de confianza; las ecuaciones (3) a (6) son una sola cuenta en cuatro pasos</dd></dl></div>
+<div class="donde"><span class="w">Donde</span><dl><dt>n</dt><dd>casos revisados</dd><dt>x</dt><dd>casos que cumplen lo que se mide</dd><dt>p</dt><dd>proporción (0,055 equivale a 5,5 %)</dd><dt>z</dt><dd>1,96, número fijo para el 95 %</dd><dt>c</dt><dd>centro del intervalo</dd><dt>h</dt><dd>semiancho del intervalo</dd><dt>IC</dt><dd>intervalo de confianza</dd></dl></div>
 
 </div>
 
 **Paso a paso.** a) Calculá *p* con la ecuación (3). b) Calculá *z*² ÷ *n* y sumale 1: es el divisor. c) Calculá *c* con la ecuación (4) y *h* con la (5). d) El intervalo va de *c* − *h* a *c* + *h*, como indica la (6).
 
-**Ejemplo.** De 55 VT, 3 eran copias: *n* = 55, *x* = 3. *p* = 0,0545; *z*² = 3,8416, *z*² ÷ *n* = 0,0698, divisor = 1,0698. *c* = (0,0545 + 0,0349) ÷ 1,0698 = 0,0836. *h* = 1,96 × √(0,000938 + 0,000317) ÷ 1,0698 = 0,0649. Intervalo: 0,0836 − 0,0649 = 0,0187 y 0,0836 + 0,0649 = 0,1485, es decir **entre 1,9 % y 14,9 %**. No se afirma que sean 5,5 %: la repetición real podría ser desde casi nada hasta una de cada siete VT, y por eso el programa compara también el horario.
+**Ejemplo.** De 55 VT, 3 eran copias: *n* = 55, *x* = 3. *p* = 0,0545; *z*² = 3,8416, *z*² ÷ *n* = 0,0698, divisor = 1,0698. *c* = (0,0545 + 0,0349) ÷ 1,0698 = 0,0836. *h* = 1,96 × √(0,000938 + 0,000317) ÷ 1,0698 = 0,0649. Intervalo: 0,0836 − 0,0649 = 0,0187 y 0,0836 + 0,0649 = 0,1485, es decir **entre 1,9 % y 14,9 %**. No se afirma que sean 5,5 %: por eso el programa compara también el horario.
 
 <div class="junto" markdown="1">
 
@@ -445,11 +450,12 @@ Cuando se revisan pocos casos, el porcentaje obtenido no es el valor exacto del 
 Para saber si dos reuniones abren y cierran a la vez, el programa pasa cada hora a minutos desde la medianoche.
 
 <div class="ecuacion"><div class="f">{{tex: m = 60 \times H + M }}</div><div class="n">(7)</div></div>
-<div class="donde"><span class="w">donde</span><dl><dt>H</dt><dd>horas</dd><dt>M</dt><dd>minutos</dd><dt>m</dt><dd>resultado, en minutos desde la medianoche</dd></dl></div>
+<div class="donde"><span class="w">Donde</span><dl><dt>H</dt><dd>horas</dd><dt>M</dt><dd>minutos</dd><dt>m</dt><dd>resultado, en minutos desde la medianoche</dd></dl></div>
+
+**Ejemplo.** 10:02 es *m* = 60 × 10 + 2 = **602**; 11:46 es 706; 10:30 es 630. A y B coinciden (602 y 706); C no.
 
 </div>
 
-**Ejemplo.** 10:02 es *m* = 60 × 10 + 2 = **602**; 11:46 es 706; 10:30 es 630. A y B coinciden (602 y 706); C no.
 
 # Referencias
 

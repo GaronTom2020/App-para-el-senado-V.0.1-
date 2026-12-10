@@ -29,7 +29,7 @@ import construir_manual as m
 EDICION = 2
 ROTULO = f"{EDICION}.ª edición"                  # el número es cardinal y se lee en ordinal: 1.ª, 2.ª, 3.ª… (nunca 1.1)
 m.SUBSECCIONES = False                          # el índice general cabe en una página: capítulos y secciones, sin subsecciones
-m.APARTADOS = ("Referencias",)
+m.APARTADOS = ("Resumen ejecutivo", "Referencias")
 m.FIGURA_INICIAL = 11                          # figuras dibujadas a mano que preceden a la primera captura (la 8)
 DOCUMENTO = "Metodología de cálculo"
 
@@ -97,8 +97,8 @@ pre { font-size: 8.6pt; }
 .fr > span:first-child { border-bottom: .35mm solid var(--tinta); padding: 0 1.4mm 0.6mm; }
 .fr > span:last-child { padding: 0.6mm 1.4mm 0; }
 .raiz { border-top: .35mm solid var(--tinta); padding: 0 1mm; }
-.donde { display: flex; gap: 4mm; font-family: var(--sans); font-size: 9.6pt; line-height: 1.45; margin: 0 0 3mm 8mm; break-inside: avoid; }
-.donde .w { flex: none; font-family: var(--serif); font-style: italic; }
+.donde { display: block; font-family: var(--sans); font-size: 9.6pt; line-height: 1.45; margin: 0 0 3mm 8mm; break-inside: avoid; }
+.donde .w { display: block; margin-bottom: 1.2mm; font-family: var(--serif); font-style: italic; font-size: 10.5pt; }
 .donde dl { display: grid; grid-template-columns: max-content 1fr max-content 1fr; gap: .8mm 4mm; margin: 0; align-items: baseline; }
 .donde dt { font-family: var(--serif); font-style: italic; font-size: 11pt; }
 .donde dd { margin: 0; }
