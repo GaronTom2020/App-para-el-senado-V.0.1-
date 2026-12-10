@@ -5,28 +5,29 @@ El índice de términos (página siguiente al índice general) lo arma el compil
 No lleva cifras de un período: esas van en «Cifras de referencia» (manual/cifras_referencia.md).
 -->
 
-# Alcance y objetivo
+# Resumen ejecutivo
 
-## Para qué sirve este documento
+El programa lee información pública de `senado.gob.ar` y `hcdn.gob.ar`. Cada dato es **oficial** (se copia tal cual), **derivado** (resulta de aplicar una regla) o **contabilizado** (un total). La regla de cada uno está en los capítulos siguientes.
 
-El programa entrega informes con datos que no siempre figuran así en el sitio del Senado: situaciones deducidas, totales, cohesiones, novedades. Este documento explica, para cada uno, **de dónde sale** (la página o el PDF oficial de `senado.gob.ar` o `hcdn.gob.ar`), **qué regla se le aplica** y **cuánta confianza merece**. Con eso, quien lee un informe puede comprobar un dato en su fuente y entender por qué el programa dice lo que dice, sin leer el código.
+<div class="ejecutivo" markdown="1">
 
-## A quién le habla
+| Dato | Clase | Fuente oficial | Confiabilidad |
+|---|---|---|---|
+| Ficha del expediente | Oficial | Ficha del Senado | Alta |
+| Situación y caducidad | Derivada | Ficha; Ley 13.640; DR-418/91 | Media a alta |
+| Votos y cohesión | Oficial y derivada | Actas de votación y padrón de senadores | Alta |
+| Oficialismo y oposición | Criterio del usuario | — | No comparable entre usuarios |
+| Contraste con Diputados | Oficial | Buscador de proyectos de Diputados | Media a alta |
+| Votaciones y modificaciones del recinto | Derivada | Versión taquigráfica | Media: se verifica en la fuente |
+| Expedientes de un tema | Derivada | Buscador avanzado del Senado | Media |
+| Asuntos entrados | Oficial | Diario de Asuntos Entrados | Alta |
+| Novedades y relacionados | Derivada | Ficha, dictamen y Diputados | Media a alta |
+| Reuniones de comisión | Contabilizada | Notas y versiones taquigráficas | Media a alta, con intervalo |
 
-A quien usa los informes en su trabajo: equipos de comisión, asesores y áreas que siguen expedientes. No hace falta saber programación ni estadística; las pocas cuentas que hay están explicadas paso a paso en la sección «Ecuaciones y cálculos».
+</div>
 
-## Qué no cubre
+Los informes no son un registro oficial: cada fila lleva el enlace a la página de donde sale, y ante un trámite oficial el dato se verifica allí. Las cifras de un período se publican aparte, en «Cifras de referencia».
 
-- **El uso del programa.** Cómo se instala, qué botón se aprieta y cómo se actualiza está en el Manual de usuario.
-- **Las cifras de un período.** Cambian cada vez que el sitio se actualiza y se publican aparte, en «Cifras de referencia».
-- **Un registro oficial.** Los informes son una lectura automática de información pública, no un documento del Senado: ante un trámite oficial, el dato se verifica en la fuente, cuyo enlace figura en cada fila.
-- **Juicios políticos.** El programa no decide quién es oficialismo ni oposición, ni qué proyectos pertenecen a un tema por su contenido: aplica los criterios que fija cada usuario o las palabras que se le indican.
-
-## Cómo está organizado
-
-El capítulo «Cómo funciona el programa» explica de dónde saca los datos y cómo los pide. El «Resumen ejecutivo» reúne en una tabla cada dato, su clase, su fuente y su confiabilidad. Los capítulos siguientes describen las reglas, una por una: primero las que se aplican a un expediente, después las de cada informe y, por último, el conteo de reuniones de comisión. Cierra el documento el capítulo de validación, con lo que se controla y qué hacer ante un dato dudoso, las ecuaciones y las referencias.
-
-El número de edición figura en la portada y en el pie de cada página. Sube cuando cambia una regla, un cálculo o una validación, y no con cada versión del programa.
 
 # Cómo funciona el programa
 
@@ -70,30 +71,6 @@ Todo pedido pasa por un único módulo, `cliente.py`. Deja 0,3 segundos entre pe
 </svg>
 <figcaption><b>Figura 2.</b> Un pedido que falla se reintenta con esperas crecientes. Los errores nunca entran en la caché.</figcaption>
 </figure>
-
-
-# Resumen ejecutivo
-
-La tabla lista lo que muestra el programa. «Clase» es la de la Figura 1; «Fuente» es la página o el PDF oficial de donde sale; «Regla» remite a la sección que la explica. La confiabilidad dice qué tan firme es el dato y cuándo conviene verificarlo.
-
-| Dato | Clase | Fuente oficial | Regla | Confiabilidad |
-|---|---|---|---|---|
-| Extracto, autores, giros, fechas y órdenes del día de un expediente | Oficial | Ficha del expediente (`senado.gob.ar`, «verExp») | Se copian sin cambios | Alta: un error estaría en la fuente |
-| Situación (en comisión, con dictamen, sancionado…) | Derivada | Ficha; en proyectos de ley, también `hcdn.gob.ar` | Primera regla que se cumple, en orden fijo | Media a alta: tan buena como la regla |
-| Caducidad y días para el vencimiento | Derivada (oficial si la ficha trae la fecha) | Ficha; Ley 13.640; DR-418/91 | Fin del año parlamentario siguiente, más un año si hay media sanción | Media: es una estimación si la ficha no la registra |
-| Voto de cada senador | Oficial | Actas de votación (PDF, `senado.gob.ar/votaciones`) | Se copia el voto de cada nombre | Alta |
-| Bloque, provincia y partido de cada senador | Oficial | Padrón de senadores (`senado.gob.ar`) | Cruce por nombre | Alta; un nombre que no cruza se marca |
-| Cohesión de un grupo | Derivada | Actas y padrón | Ecuación (1) | Alta si el cruce está completo |
-| Oficialismo, oposición | Definida por el usuario | No es un dato oficial | Lo que cada usuario asigna a bloques y senadores | No comparable entre usuarios |
-| Contraste con Diputados | Oficial (otra fuente) | Buscador de proyectos de `hcdn.gob.ar` | Se acepta si coincide con la ficha en una orden del día o en el número de ley | Media a alta; solo para proyectos de ley |
-| Votaciones y modificaciones del recinto | Derivada de un texto | Versión taquigráfica (`senado.gob.ar`, «busquedaTac») | Lectura automática del PDF | Media: se verifica en la fuente |
-| Expedientes de un tema | Derivada | Buscador avanzado del Senado (extracto) | Palabras clave de un eje | Media: puede haber falsos positivos y negativos |
-| Asuntos entrados | Oficial; los «sin DAE» son derivados | Diario de Asuntos Entrados (`senado.gob.ar`, «DAEDIGITAL») y fichas | Se toman los DAE posteriores al último revisado | Alta en los DAE; media en los «sin DAE» |
-| Novedades del seguimiento y del Resumen diario | Derivada | Ficha, Diputados, notas de comisión | Diferencia con la «foto» de la revisión anterior | Alta para cada cambio; depende de la revisión previa |
-| Expedientes relacionados | Derivada | Orden del día, dictamen (PDF), ficha, Diputados, notas de comisión | Clases de relación, de la más fuerte a la más débil | Media: la más débil es «citado» |
-| Cantidad de reuniones de comisión | Contabilizada | Notas y versiones taquigráficas de las comisiones | Se cuentan versiones taquigráficas distintas | Media a alta, con intervalo de confianza |
-
-La clase y la confiabilidad no se mezclan: un dato oficial puede estar incompleto en la fuente, y uno derivado puede ser muy firme si su regla es simple. Por eso cada informe lleva, junto al dato, el enlace a la página de la que sale.
 
 
 # Cómo se calculan los datos
@@ -161,62 +138,29 @@ El resultado se lee así: 100 % quiere decir que todos los presentes votaron lo 
 
 ### Oficialismo y oposición
 
-El Senado no publica quién es oficialismo u oposición, y el programa tampoco lo decide. Cada usuario asigna una categoría a cada **bloque** y, si hace falta, a **senadores sueltos**: Oficialismo, Simpatizante (dialoguista que acompaña al gobierno), Oposición dialoguista (negocia, pero se inclina hacia la oposición), Oposición, o Sin clasificar. La categoría de un senador es la suya, si tiene un ajuste propio, y si no la de su bloque: el ajuste de un senador manda sobre el de su bloque.
-
-El punto de partida es mínimo: solo el bloque La Libertad Avanza figura como oficialismo y todo lo demás queda «Sin clasificar» hasta que el usuario lo defina. La elección se guarda en la carpeta de configuración del programa (`alineamientos.json`) y se usa en el informe de votaciones, que agrupa los votos de cada categoría y calcula su cohesión con la misma ecuación (1). Si se cambia una categoría, la hoja «Oficialismo y oposición» del Excel se recalcula sola, con fórmulas.
-
-Como la clasificación es un criterio y no un dato, dos informes con clasificaciones distintas no son comparables entre sí. Cada informe indica la categoría con que contó a cada senador.
-
+El Senado no publica quién es oficialismo u oposición y el programa tampoco lo decide: cada usuario asigna una categoría (Oficialismo, Simpatizante, Oposición dialoguista, Oposición o Sin clasificar) a cada **bloque** y, si hace falta, a senadores sueltos; el ajuste de un senador manda sobre su bloque. Al comienzo solo La Libertad Avanza figura como oficialismo. El informe de votaciones calcula la cohesión de cada categoría con la ecuación (1).
 ## Contraste con Diputados
 
-### Para qué sirve
+En los **proyectos de ley**, el programa consulta además el buscador de Diputados (`hcdn.gob.ar`), porque la ficha del Senado a veces registra tarde la media sanción, el pase o el veto.
 
-La ficha del Senado a veces registra tarde lo que pasó con un proyecto: la media sanción, el pase a la otra Cámara, el veto. La Cámara de Diputados suele registrarlo antes. Por eso, **en los proyectos de ley** (y solo en ellos), el programa consulta además el buscador de proyectos de Diputados (`hcdn.gob.ar/proyectos/buscador`, que lee la API que la propia Cámara publica) y compara. Con los demás tipos de proyecto no se hace contraste.
+**Cómo ubica el proyecto.** Si vino de Diputados, usa el número que da la ficha. Si es del Senado o del Poder Ejecutivo, Diputados le pone su propio número (PE-159/25 figura allí como 0065-S-2025) y nadie publica la equivalencia; entonces busca por el número del Senado escrito al modo de Diputados (S-1234/24 es 1234-S-2024), por orden del día y por número de ley, y **solo acepta un proyecto que coincida con la ficha en una orden del día o en el número de ley**. Si ninguno coincide, no afirma nada.
 
-### Cómo ubica el proyecto
-
-- **Un proyecto que vino de Diputados** (por ejemplo CD-14/24): se busca con el número de Diputados que da la ficha del Senado (0422-D-2024). Si la ficha no lo trae, no hay contraste.
-- **Un proyecto del Senado o del Poder Ejecutivo**: Diputados le pone su propio número al recibirlo (el mensaje PE-159/25 figura allí como 0065-S-2025) y ninguna de las dos páginas publica la equivalencia. El programa busca entonces por el número del Senado escrito al modo de Diputados (S-1234/24 se escribe 1234-S-2024), por cada orden del día del Senado y por el número de ley, y **solo acepta un resultado que coincida con la ficha en un dato oficial**: alguna orden del día del Senado en común o el mismo número de ley.
-
-Si Diputados tiene un proyecto con ese número pero nada oficial confirma que sea el mismo, el programa no lo usa y lo avisa: «no se encontró un proyecto que coincida con la ficha del Senado en un dato oficial». No afirma ni que figure ni que no figure.
-
-### Qué compara
-
-Los giros a comisiones, los dictámenes (con el número de orden del día y lo que aconseja el de mayoría), el recorrido del trámite (media sanción, pase, sanción definitiva, rechazo, veto, insistencia) y el número de ley. Cuando el movimiento del trámite nombra los artículos votados en particular, también se informan los **artículos aprobados con modificaciones o rechazados**.
-
-Desde noviembre de 2026 el buscador de Diputados publica cada movimiento sin la cámara ni el resultado («media sanción», «sancionado»). El programa no lo deduce: lo que depende de la cámara se toma de lo que Diputados sí publica por cámara (giros, dictámenes, número de ley), y lo que no se puede confirmar no se afirma.
-
-### Qué pasa si las dos fuentes difieren
-
-La ficha del Senado manda en lo que registra. Diputados solo completa lo que la ficha todavía no tiene, y cada diferencia queda escrita en la situación del informe como una nota de contraste, por ejemplo: «El sitio de Diputados registra la media sanción del Senado del 29/10/2026; la ficha del Senado todavía no». Cuando el dato sale de Diputados, la situación lo dice («según Diputados»). Si las dos fuentes traen **números de ley distintos**, el programa no corrige ninguno: avisa con «Atención: Diputados registra la Ley X y la ficha del Senado, la Ley Y» y conviene mirar las dos páginas.
-
-Si el sitio de Diputados no responde o su buscador está fuera de servicio, el informe sale igual, sin contraste, y lo declara en un aviso. Eso no significa que el proyecto no figure allí, sino que no se pudo consultar. El resultado de una consulta se guarda seis horas.
-
+**Qué compara.** Giros, dictámenes, trámite y número de ley, y los artículos modificados o rechazados cuando el movimiento los nombra. Desde noviembre de 2026 el buscador no informa la cámara de cada movimiento y el programa no la adivina. **Si difieren**, manda la ficha: Diputados solo completa lo que falta, la diferencia se anota en la situación y, si los números de ley no coinciden, no se corrige ninguno y se avisa.
 # Cómo se arman los informes
-
-Cada informe combina fichas, PDF y listados del Senado. Este capítulo explica, informe por informe, de dónde sale cada dato y cómo se decide qué es una modificación, qué pertenece a un tema o qué es una novedad.
 
 ## Informe de sesión
 
-### Qué trae y de dónde sale
+El informe ordena los asuntos del **plan de labor** (el PDF del Plenario de Labor Parlamentaria, en `senado.gob.ar`, o un archivo cargado), resuelve cada orden del día a sus expedientes con la página de la orden del día y lee la ficha de cada uno. Si la sesión ya se hizo, suma la **versión taquigráfica** (VT) que publica la Dirección General de Taquígrafos en la página «busquedaTac»: se busca el enlace de la fecha de la sesión, se baja el PDF y se lo pasa a texto.
 
-El informe de sesión ordena los asuntos del **plan de labor** (el PDF del Plenario de Labor Parlamentaria, en `senado.gob.ar/parlamentario/parlamentaria/actas`, o el archivo que cargue el usuario). Cada orden del día se resuelve a sus expedientes con la página de la orden del día del Senado, y de cada expediente se lee su ficha. Si la sesión ya se hizo, se suma lo que dice la **versión taquigráfica** (VT): las votaciones y las modificaciones aprobadas en el recinto.
+### Cómo se ubica cada asunto
 
-La VT la publica la Dirección General de Taquígrafos en `senado.gob.ar/parlamentario/sesiones/busquedaTac`, una fila por sesión. El programa busca el enlace de descarga cuyo texto lleva la fecha de la sesión, baja el PDF y lo pasa a texto. Antes de leer los datos, quita los encabezados y pies de cada página.
-
-### Cómo se ubica cada asunto en el texto
-
-El PDF trae un índice numerado («15. Régimen de Incentivo para Inversiones Relevantes…») y el cuerpo repite esos títulos. El programa parte el cuerpo en puntos y deja los que nombran una orden del día o tienen una votación. A cada asunto del plan le asigna el punto que trata alguna de sus órdenes del día. Si ninguna coincide, usa el título: toma las palabras de cuatro letras o más y acepta el punto si comparten al menos dos y esas palabras son el 60 % o más de las del título más corto. Si no hay un punto así, el asunto queda sin datos del recinto y el informe no inventa ninguno.
+El PDF trae un índice numerado y el cuerpo repite los títulos. El programa lo parte en puntos y asigna a cada asunto el que trata alguna de sus órdenes del día; si ninguna coincide, usa el título (al menos dos palabras de cuatro letras o más en común, que sean el 60 % o más de las del título más corto). Si no hay punto, no se inventa ningún dato.
 
 ### Cómo se detectan las modificaciones aprobadas en el recinto
 
-Las modificaciones se leen del texto, con esta regla:
+<div class="junto" markdown="1">
 
-1. Se buscan los **textos entre comillas de 80 caracteres o más**. Un texto más corto no se considera.
-2. Se descarta el que sigue a «dice:», porque es el texto que se reemplaza y no el nuevo.
-3. Se determina **quién** lo dijo: el último orador anterior a la cita.
-4. Se mira el tramo que sigue (hasta 900 caracteres, hasta la próxima cita o hasta el número de acta de la votación). Si aparece un rechazo («no se acepta», «no aceptamos»), la propuesta va a **no aceptadas**. Si no, es una **modificación aprobada** cuando la lee el Secretario, o cuando la propone un senador y en ese tramo aparece una aceptación («se acepta», «aceptamos», «resulta aceptada»).
-5. El **artículo** sale del comienzo de la cita («Artículo 6° bis…») o, si no lo dice, del último artículo nombrado en los 600 caracteres anteriores. Si no se puede determinar, el texto figura como «Texto incorporado».
+Las modificaciones se leen del texto con esta regla:
 
 <figure>
 <svg viewBox="0 0 640 158" width="100%" role="img" aria-label="Detección de modificaciones" font-family="Calibri, Arial, sans-serif" font-size="11">
@@ -231,96 +175,77 @@ Las modificaciones se leen del texto, con esta regla:
 <figcaption><b>Figura 5.</b> De la versión taquigráfica a las modificaciones que figuran en negrita.</figcaption>
 </figure>
 
-### Qué se muestra
+1. Se buscan los textos entre comillas de **80 caracteres o más**, salvo los que siguen a «dice:» (el texto que se reemplaza).
+2. Si en el tramo siguiente (hasta 900 caracteres, la próxima cita o el acta de votación) aparece un rechazo («no se acepta»), la propuesta va a **no aceptadas**, sin su texto.
+3. Si no, es una **modificación aprobada** cuando la lee el Secretario o cuando la propone un senador y aparece una aceptación («se acepta», «aceptamos»).
+4. El artículo sale del comienzo de la cita o del último artículo nombrado antes; si no se puede, figura como «Texto incorporado».
 
-Cada votación se toma de las actas que cita el texto («surge del Acta N° 2»): el resultado que lee el Secretario justo antes («afirmativos 60, negativos 2, abstenciones cero») y lo que se votaba (en general, en particular o los artículos anunciados). El desenlace es la frase que cierra el punto («Resulta aprobado en general y en particular el Orden del Día…»).
+</div>
 
-La **versión revisada** no repite el dictamen completo. Muestra, artículo por artículo, **solo lo que se modificó**, en negrita, con quién lo leyó o propuso («leído por Secretaría», «propuesto por la senadora X y aceptado»). Los artículos que no figuran se aprobaron como venían en el dictamen, que el informe enlaza.
+Cada votación sale de las actas que cita el texto («Acta N° 2»): el resultado que lee el Secretario (afirmativos, negativos, abstenciones) y lo que se votaba. La **versión revisada** no repite el dictamen: muestra solo lo modificado, en negrita, con quién lo leyó o propuso, y enlaza el dictamen para el resto.
 
-### Si la versión taquigráfica todavía no está, o si no hay modificaciones
+Si la VT todavía no está publicada, el informe sale igual con el plan y las fichas y avisa que no trae votaciones ni modificaciones; al generarlo de nuevo se completa. Si no se detecta ninguna modificación, dice que la versión taquigráfica «no registra modificaciones»: es lo que el programa encontró, no una garantía, porque una modificación dicha sin texto entre comillas no se detecta. Antes de usar la versión revisada en un trámite, se verifica en la VT, cuyo enlace figura en el informe.
 
-- **La VT todavía no está publicada.** Es lo habitual en los primeros días. El informe sale igual con el plan y las fichas, la columna se titula «Situación» en lugar de «Resultado en el recinto» y un aviso dice: «La versión taquigráfica de la sesión del… todavía no está publicada: el informe no trae las votaciones ni las modificaciones del recinto». Al generarlo de nuevo cuando se publique, se completa. Solo se busca si la fecha de la sesión es hoy o anterior.
-- **El PDF no se pudo leer.** Un aviso lo dice y el informe sigue sin esa parte.
-- **No se detectó ninguna modificación.** El informe dice: «La versión taquigráfica no registra modificaciones aprobadas en el recinto: rige el texto del dictamen». La frase es literal: significa que el programa no encontró textos que cumplan la regla, no que se pueda asegurar que no los hubo. Una modificación dicha en pocas palabras, sin texto entre comillas, no se detecta.
-
-**Ejemplo.** En el punto 15 de una VT, que trata la Orden del Día 413/26, el Secretario lee un artículo entre comillas de 300 caracteres que empieza «Artículo 6°…»: entra, «leído por Secretaría». Una senadora propone otro texto y el miembro informante contesta «se acepta»: entra, «propuesta por la senadora y aceptada». Una tercera propuesta recibe «no se acepta»: figura solo como propuesta no aceptada, con su artículo y su autor. La votación: «Resultado: afirmativos 60, negativos 2, abstenciones cero… Acta N° 2» da la fila «en general y en particular: 60, 2, 0, acta 2».
-
-La versión revisada es una lectura automática del texto: antes de usarla en un trámite oficial, se contrasta con la VT, cuyo enlace figura en el informe. El oficialismo y la oposición no se separan en este informe, sino en el de votaciones (ver «Oficialismo y oposición»).
+**Ejemplo.** En el punto de la Orden del Día 413/26, el Secretario lee un artículo de 300 caracteres: entra, «leído por Secretaría». Otra propuesta recibe «no se acepta»: figura solo como no aceptada. «Resultado: afirmativos 60, negativos 2, abstenciones cero… Acta N° 2» da la fila «en general y en particular: 60, 2, 0, acta 2».
 
 ## Informe por tema
 
-### Qué es un eje
-
-Un **eje** es un tema guardado con un nombre. Tiene cinco partes: el **nombre**, las **palabras clave**, el **modo** («alguna» o «todas»), las **exclusiones** (palabras que descartan un expediente) y, de forma opcional, una **comisión asociada**. Los ejes se guardan en `ejes.json`, en la carpeta de configuración del programa. Si ese archivo no existe se usan doce ejes iniciales (Educación y universidades, Salud, Ambiente, Seguridad y justicia penal, Economía y finanzas públicas, y otros), y cada usuario puede agregar, cambiar o borrar los suyos.
+Un **eje** es un tema guardado con nombre: palabras clave, modo («alguna» o «todas»), exclusiones y, si se quiere, una comisión asociada (con ella se piden al Senado solo los expedientes girados a esa comisión). Hay doce ejes iniciales, como Salud o Ambiente, y cada usuario puede cambiarlos.
 
 ### Cómo se decide que un expediente pertenece a un tema
 
-Se busca **solo en el extracto**, la frase que el Senado publica para describir cada expediente. No se lee el texto del proyecto. La búsqueda tiene dos pasos:
+Se busca **solo en el extracto**, la frase con que el Senado describe cada expediente; no se lee el texto del proyecto.
 
-1. **Se le pide al Senado.** Se consulta el buscador avanzado (`senado.gob.ar/parlamentario/parlamentaria/avanzada`), una vez por año y por palabra, y se descarga la exportación en planilla, que trae el resultado completo (la página muestra solo diez por vez). La palabra se prueba con y sin tildes, porque el sitio no siempre las iguala. Con el modo «todas» alcanza con pedir la palabra más larga y el resto se verifica después. Si el eje tiene comisión asociada, se piden solo los expedientes girados a ella.
-2. **Se filtra en el programa.** Cada extracto se pasa a mayúsculas y sin tildes y se busca cada palabra clave **como comienzo de palabra**. Primero se aplican los años, el origen y el tipo; después se descarta todo extracto que contenga una palabra excluida; por último, con el modo «alguna» alcanza con que figure una palabra y con el modo «todas» deben figurar todas.
+1. **Se le pide al Senado** el buscador avanzado, una vez por año y por palabra (con y sin tildes), y se descarga la planilla completa. Con el modo «todas» se pide solo la palabra más larga.
+2. **Se filtra en el programa.** Sin distinguir tildes ni mayúsculas, cada palabra se busca como **comienzo de palabra**. Se aplican años, origen y tipo; se descarta todo extracto con una palabra excluida; y entra el que tenga alguna palabra («alguna») o todas («todas»). Las palabras encontradas quedan marcadas en el informe.
 
-El informe resume cuántos expedientes encontró y en qué etapa está cada uno (la etapa sale de la ficha, con las reglas de situación). Las palabras encontradas aparecen marcadas en cada extracto, para ver por qué entró.
+### Límites
 
-### Tildes, plurales y límites
+- «universidad» encuentra «universidades» pero no «universitaria», por eso cada eje lista las formas que interesan. La eñe se trata como n.
+- **Falsos positivos:** una palabra que sirve para otra cosa («penal» encuentra «penalización»). Para eso están las exclusiones.
+- **Falsos negativos:** el extracto no usa ninguna palabra del eje, aunque el proyecto sea del tema.
 
-- **Tildes y mayúsculas no importan**: «educación» encuentra «EDUCACION». La eñe se trata como n, así que «niñez» también encuentra «ninez».
-- **Plurales y derivados**: como la palabra se busca como comienzo, «universidad» encuentra «universidades», pero no «universitaria». Por eso los ejes listan las formas que interesan («universidad», «universitario», «universitaria»).
-- **Falsos positivos** (entra algo que no es del tema): una palabra que sirve para otra cosa, o que es el comienzo de una más larga («penal» encuentra «penalización»). Para eso están las exclusiones: el eje «Seguridad y justicia penal» excluye «seguridad social», «seguridad alimentaria» y «seguridad vial».
-- **Falsos negativos** (queda afuera algo que sí es del tema): el extracto no usa ninguna de las palabras, o el tema aparece solo en el texto del proyecto. Es el límite de leer solo el extracto.
+El resultado es una **lista de candidatos para revisar**, no una clasificación definitiva.
 
-Por eso el resultado de un eje es una **lista de candidatos para revisar**, no una clasificación definitiva.
+<div class="junto" markdown="1">
+
+**Ejemplo.** Eje «Consumo» (palabras «consumidor», «consumidores», «consumo»; se excluyen «consumo problemático», «consumo de sustancias» y «consumo de alcohol»), con cuatro extractos ilustrativos:
 
 <figure>
-<svg viewBox="0 0 640 158" width="100%" role="img" aria-label="Ejemplo del eje Consumo" font-family="Calibri, Arial, sans-serif" font-size="11">
+<svg viewBox="0 0 640 140" width="100%" role="img" aria-label="Ejemplo del eje Consumo" font-family="Calibri, Arial, sans-serif" font-size="11">
 <g fill="#0B3D7C" font-weight="700"><text x="6" y="16">Extracto</text><text x="372" y="16">Resultado</text></g>
 <path d="M4 22H636" stroke="#9AA6B8"/>
 <g fill="#292F3D"><text x="6" y="42">A. «Modifica la ley de defensa del consumidor»</text><text x="6" y="68">B. «Prevención del consumo problemático de sustancias»</text><text x="6" y="94">C. «Declara de interés el consumo de yerba mate»</text><text x="6" y="120">D. «Protege a usuarios de servicios financieros»</text></g>
 <g font-weight="700"><text x="372" y="42" fill="#2F8F57">Entra: «consumidor»</text><text x="372" y="68" fill="#B3261E">Afuera: excluido «consumo problemático»</text><text x="372" y="94" fill="#2F8F57">Entra: «consumo» (falso positivo)</text><text x="372" y="120" fill="#B3261E">Afuera: ninguna palabra del eje</text></g>
-<path d="M4 130H636" stroke="#9AA6B8"/>
-<text x="6" y="148" fill="#0B3D7C" font-weight="700">Eje «Consumo»: de 4 extractos entran 2, y uno de ellos (C) no es del tema; D es del tema y queda afuera.</text>
 </svg>
-<figcaption><b>Figura 6.</b> Cuatro extractos de ejemplo frente al eje «Consumo» (palabras «consumidor», «consumidores», «consumo»; se excluyen «consumo problemático», «consumo de sustancias» y «consumo de alcohol»).</figcaption>
+<figcaption><b>Figura 6.</b> Entran 2 de 4: C no es del tema y D, que sí lo es, queda afuera.</figcaption>
 </figure>
 
-**Ejemplo con el modo «todas».** El eje «Transferencia de inmuebles» exige «transfiere» e «inmueble». Un extracto que dice «Transfiérese a título gratuito un inmueble…» entra: «transfiérese» empieza con «transfiere» e «inmueble» figura. «Autoriza la venta de un inmueble» no entra: falta la primera palabra. Como las dos son necesarias, al buscar en el sitio se pide solo la más larga, «transfiere».
+Con el modo «todas», el eje «Transferencia de inmuebles» exige «transfiere» e «inmueble»: «Transfiérese a título gratuito un inmueble…» entra; «Autoriza la venta de un inmueble» no.
 
-Los extractos de la Figura 6 y de este ejemplo son ilustrativos: sirven para ver la regla, no son expedientes reales.
+</div>
 
 ## Asuntos entrados y Resumen diario
 
 ### Asuntos entrados
 
-La fuente es el **Diario de Asuntos Entrados (DAE) digital** del Senado, en `senado.gob.ar/parlamentario/DAEDIGITAL/`. Cada DAE está numerado por período parlamentario, de marzo a febrero («84/2026»), y trae por asunto la fecha de Mesa de Entradas, el expediente, los giros a comisiones y el extracto. La página principal muestra el último y la lista de los anteriores; el programa pide cada uno por su número.
+La fuente es el **Diario de Asuntos Entrados (DAE) digital** del Senado, numerado por período parlamentario («84/2026»). Cada DAE trae, por asunto, la fecha de Mesa de Entradas, el expediente, los giros y el extracto.
 
-**Qué es una novedad.** Cada revisión trae solo los DAE **posteriores al último revisado**, que el programa guarda en `asuntos_entrados.json`. La primera vez se indica una fecha de partida: se leen los DAE hacia atrás hasta pasar esa fecha y se quedan los asuntos desde ella. Si un período termina, se sigue con el anterior. Hay un tope de 60 DAE por revisión; si se alcanza, el informe avisa y la revisión siguiente trae el resto. Los filtros (tipo, origen y palabras en el extracto o el giro, sin tildes) se aplican sobre lo traído y no cambian qué DAE se leyó.
+**Qué es una novedad.** Cada revisión trae solo los DAE **posteriores al último revisado**, que el programa recuerda. La primera vez se indica una fecha de partida y se leen los DAE hacia atrás hasta pasarla. Hay un tope de 60 DAE por revisión; si se alcanza, se avisa. Los filtros por tipo, origen y palabras se aplican después y no cambian qué DAE se leyó.
 
-**Los asuntos «sin DAE».** Algunos asuntos tardan en aparecer en un DAE o no aparecen nunca, por ejemplo las copias de cortesía de mensajes que remite la Jefatura de Gabinete. Para no perderlos, el programa mira también la búsqueda avanzada del año: los expedientes de origen S, PE y CD con número **mayor al último publicado en un DAE** (para ese origen y año) se completan con su ficha, que da la fecha de Mesa de Entradas y los giros, y se agregan con DAE «Sin asignar». Se leen como máximo 120 fichas por revisión. Cuando un asunto sin DAE aparece luego en uno, se lista con su DAE y deja de figurar como «sin DAE». Los Oficiales Varios y los Particulares no salen en los DAE: se incluyen si el usuario lo elige, partiendo del primer número que entró desde la fecha de partida.
+**Asuntos «sin DAE».** Algunos tardan en publicarse en un DAE o no se publican (por ejemplo, copias de cortesía de mensajes de la Jefatura de Gabinete). Por eso se consulta también la búsqueda avanzada del año: los expedientes de origen S, PE y CD con número **mayor al último publicado en un DAE** se completan con su ficha y entran con DAE «Sin asignar» (hasta 120 por revisión). Cuando luego aparecen en un DAE, se listan con él.
 
-**Ejemplo.** Si la última revisión llegó al DAE 83/2026 y hoy el último publicado es el 86/2026, se leen el 86, el 85 y el 84 (tres DAE) y se corta al llegar al 83. Si el mayor número de mensajes del Poder Ejecutivo publicado en esos DAE es PE-360/26 y la búsqueda avanzada devuelve también PE-361/26, se lee su ficha y entra como «Sin asignar».
+**Ejemplo.** Si la última revisión llegó al DAE 83/2026 y hoy el último es el 86/2026, se leen el 86, el 85 y el 84. Si el mayor PE publicado en un DAE es el PE-360/26 y la búsqueda avanzada devuelve el PE-361/26, se lee su ficha y entra como «Sin asignar».
 
 ### Resumen diario
 
-El Resumen diario es opcional y lo configura cada usuario en su computadora. Una tarea programada de Windows corre todos los días a la hora elegida (por defecto, 7:30), arma el resumen y lo manda por correo, lo muestra como aviso en pantalla, o ambas cosas. Se envía desde una cuenta de correo de la oficina creada solo para esto; el usuario indica únicamente a qué dirección lo quiere recibir. Contiene dos partes, cada una con la misma regla que su informe:
-
-1. **Novedades de la lista de seguimiento**, de toda la lista o de los grupos elegidos, calculadas como se explica en la sección siguiente. Solo cuentan las novedades verdaderas; la «Primera revisión» de un expediente recién agregado no se informa.
-2. **Asuntos entrados nuevos**, con los filtros de tipo y palabras que haya definido el usuario. La primera vez parte de ayer.
-
-El resumen lleva su **propio registro** de lo ya avisado (`correo_seguimiento.json` y `correo_asuntos_entrados.json`), separado del que usa la ventana. Así, lo que el usuario revisa a mano no hace desaparecer novedades del correo, ni al revés. Los días sin novedades no se envía nada, salvo que el usuario pida recibirlo igual. Si una de las dos partes falla, el resumen sale con la otra y un aviso aclara qué no se pudo leer.
+Es opcional y lo configura cada usuario. Una tarea programada de Windows corre todos los días a la hora elegida, arma el resumen y lo manda por correo, como aviso en pantalla, o ambas cosas. Tiene dos partes con la misma regla que sus informes: las **novedades de la lista de seguimiento** (solo las verdaderas; la «Primera revisión» no se informa) y los **asuntos entrados nuevos**, con los filtros del usuario. Lleva su propio registro de lo ya avisado, separado del de la ventana, así que revisar a mano no hace desaparecer novedades del correo. Los días sin novedades no se envía nada, salvo que el usuario lo pida.
 
 ## Lista de seguimiento y expedientes relacionados
 
-### Cómo se detectan los cambios
+La lista guarda los expedientes que el usuario quiere revisar seguido. De cada uno conserva una **foto** de su último estado conocido: situación, giros, órdenes del día, sanción, votaciones, movimientos en Diputados, reuniones, caducidad y relacionados. Al revisar, el programa arma el informe de nuevo y **compara la foto nueva con la anterior**: hay una novedad cuando algo se agregó o cambió (otra situación, un giro o un dictamen nuevo, una votación, un movimiento en Diputados, una reunión). Si falta menos de 60 días para la caducidad, se avisa en cada revisión. La primera revisión no tiene con qué compararse y queda como «Primera revisión». Si un expediente no se puede leer, se dice y se siguen los demás.
 
-La **lista de seguimiento** guarda los expedientes (y los despachos, como «OD 413/26») que el usuario quiere revisar seguido, con un nombre y grupos opcionales. De cada uno guarda una **foto** de su último estado conocido: la situación, los giros, las órdenes del día, lo que registra la ficha sobre la sanción, las votaciones, los movimientos clave en Diputados, las reuniones, las convocatorias, la caducidad y los relacionados.
-
-Al revisar, el programa arma el informe del expediente de nuevo, sin escribir archivos, y **compara la foto nueva con la anterior**. Hay una novedad cuando algo se agregó o cambió: otra situación, un giro nuevo o un egreso de comisión, un dictamen nuevo o uno que cambió de estado, una votación en una sesión nueva, un movimiento, un giro o un dictamen nuevo en Diputados, una reunión en que se trató, una reunión convocada que lo tiene en el temario, un expediente relacionado nuevo. Aparte, si falta menos de 60 días para la caducidad, se avisa en cada revisión. Las reuniones y los relacionados se comparan solo si las dos revisiones los buscaron. La primera revisión no tiene con qué compararse: queda anotada como «Primera revisión».
-
-Si un expediente no se puede leer, la revisión lo dice («No se pudo revisar») con la última situación conocida, y las demás siguen.
-
-### Qué son los expedientes relacionados
-
-Son los expedientes que se trataron junto con el que se mira o que el trámite nombra. El programa los reconoce por siete clases de pistas, de la más fuerte a la más débil: (1) figuran en la **misma orden del día**; (2) el texto del dictamen dice que se los «consideró» en conjunto; (3) la ficha o el sitio de Diputados los registran como dictaminados o aprobados en conjunto; (4) el dictamen, la ficha o Diputados dicen que se los tuvo **a la vista**; (5) se los cita en las observaciones de la ficha; (6) figuran en el temario de la misma reunión de comisión, solo si ese temario tiene entre dos y ocho expedientes (uno más largo es una reunión de muchos asuntos y no un tratamiento conjunto); (7) los cita el mensaje del Poder Ejecutivo. Cada relacionado se muestra con su relación más fuerte, y de los primeros quince se lee la ficha para mostrar su situación.
+Los **expedientes relacionados** son los que se trataron junto con el que se mira. Se reconocen por siete pistas, de la más fuerte a la más débil: la misma orden del día; el dictamen que los «considera» en conjunto; la ficha o Diputados que los registran como tratados en conjunto; el dictamen, la ficha o Diputados que dicen que se los tuvo «a la vista»; la cita en las observaciones de la ficha; el temario de la misma reunión de comisión (si tiene entre dos y ocho expedientes); y la cita en el mensaje del Poder Ejecutivo. Cada relacionado se muestra con su relación más fuerte.
 
 # Cómo se cuentan las reuniones de comisión
 
@@ -397,7 +322,9 @@ El detalle de cómo se obtuvo cada una está en el documento «Cifras de referen
 
 ## Qué se controla y qué hacer si un dato no cuadra
 
-El programa lee páginas y PDF que hace otra institución, con un formato que puede cambiar y con datos que a veces se cargan con demora. Por eso tiene controles incorporados, y cada uno deja una señal visible en el informe. Esto es lo que conviene saber, qué se ve y qué hacer.
+<div class="junto" markdown="1">
+
+El programa lee páginas y PDF de otra institución, con un formato que puede cambiar y datos que a veces se cargan con demora. Por eso tiene controles, y cada uno deja una señal visible en el informe:
 
 | Situación | Cómo se controla | Qué se ve en el informe | Qué hacer |
 |---|---|---|---|
@@ -411,7 +338,9 @@ El programa lee páginas y PDF que hace otra institución, con un formato que pu
 | Una versión taquigráfica no tiene hora legible | Una plenaria podría figurar repetida | El programa avisa cuántas son | Revisar esas filas |
 | El Senado cambia el formato de una página o un PDF | Las reglas de lectura validan lo que esperan encontrar | Aviso o «Resultado incompleto» en lugar de un dato dudoso | Avisar a quien mantiene el programa |
 
-Dos aclaraciones sobre el alcance. La agenda oficial es un plan, así que su cotejo detecta reuniones que faltan en el conteo pero no duplicadas, y la muestra es chica. Y no existe una fuente pública de las reuniones efectivamente realizadas: el conteo es una reconstrucción hecha con información pública, por eso se informa con su criterio y su intervalo.
+</div>
+
+La agenda oficial es un plan: su cotejo detecta reuniones que faltan en el conteo, no duplicadas, y la muestra es chica. Tampoco existe una fuente pública de las reuniones efectivamente realizadas: el conteo es una reconstrucción con información pública, y por eso se informa con su criterio y su intervalo.
 
 La regla general es sencilla: **ante un dato que importa, abrir el enlace de la fila y mirar la fuente**. Cada informe lo permite, y el programa prefiere decir «sin confirmar» o no afirmar antes que mostrar un dato que no puede respaldar.
 

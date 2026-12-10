@@ -28,7 +28,7 @@ import construir_manual as m
 # validación), no con cada versión del programa.
 EDICION = 2
 ROTULO = f"{EDICION}.ª edición"                  # el número es cardinal y se lee en ordinal: 1.ª, 2.ª, 3.ª… (nunca 1.1)
-m.SUBSECCIONES = True
+m.SUBSECCIONES = False                          # el índice general cabe en una página: capítulos y secciones, sin subsecciones
 m.APARTADOS = ("Referencias",)
 m.FIGURA_INICIAL = 7                            # figuras dibujadas a mano que preceden a la primera captura (la 8)
 DOCUMENTO = "Metodología de cálculo"
@@ -62,6 +62,10 @@ figure img { max-height: 50mm; }
 figure.ancha img { max-height: 90mm; }
 p, li { hyphens: manual; }
 .junto { break-inside: avoid; }
+figure { break-inside: avoid; break-before: avoid; }
+.ejecutivo table { font-size: 8.8pt; margin: 2mm 0 4mm; } .ejecutivo th, .ejecutivo td { padding: 1.6mm 2.4mm; }
+.ejecutivo tr { break-inside: avoid; }
+.capitulo > p:first-of-type { margin-top: 0; }
 table { break-inside: auto; } thead { display: table-header-group; }
 .apertura .banda:empty, .indice .num:empty { display: none; } tr { break-inside: avoid; }
 /* Cada figura, ecuación o tabla va con el texto que la presenta */
