@@ -1123,7 +1123,7 @@ def generar_html(res: ResultadoMasa) -> str:
     else:
         partes.append('<p class="vacio">No hay resultados para mostrar.</p>')
     partes.append("<footer><p>Búsqueda armada con los listados públicos del sitio del H. Senado de la Nación. "
-                  f"Sistema de Información Parlamentaria, versión {e(__version__)}.</p><p>{e(nota('reuniones'))}</p></footer>")
+                  f"Sistema de Información Parlamentaria, versión {e(__version__)}.</p><p class='nota'>{e(nota('reuniones'))}</p></footer>")
     return pagina(f"{res.titulo} — H. Senado de la Nación", "".join(partes))
 
 

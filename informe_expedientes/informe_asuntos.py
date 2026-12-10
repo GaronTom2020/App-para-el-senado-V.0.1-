@@ -51,7 +51,7 @@ def generar_html(res: ResultadoAsuntos, asuntos: list[Asunto], filtros: str = ""
         partes.append('<p class="vacio">No hay asuntos para mostrar.</p>')
     partes.append("<footer><p>Informe generado con el Diario de Asuntos Entrados (DAE) del sitio del H. Senado de la "
                   f"Nación (DAE leídos: {_e(', '.join(res.daes))}). Sistema de Información Parlamentaria, versión "
-                  f"{_e(__version__)}.</p><p class='secundario'>{_e(nota('asuntos'))}</p></footer>")
+                  f"{_e(__version__)}.</p><p class='nota'>{_e(nota('asuntos'))}</p></footer>")
     return pagina(f"{_titulo(res)} — H. Senado de la Nación", "".join(partes))
 
 

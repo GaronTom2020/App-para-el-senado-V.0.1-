@@ -98,6 +98,7 @@ td.fecha{white-space:nowrap;font-variant-numeric:tabular-nums}
 .notas{white-space:pre-wrap;font-family:var(--serif);font-size:16px;border-left:3px solid var(--linea);padding-left:16px}
 footer{margin-top:44px;padding-top:14px;border-top:1px solid var(--linea);font-size:12.5px;color:var(--tinta-suave)}
 footer ul{padding-left:18px;margin:6px 0}
+footer .nota{font-size:11px;line-height:1.45;margin:10px 0 0;padding-top:8px;border-top:1px dotted var(--linea)}
 @media (max-width:680px){
   .hoja{margin:0;padding:28px 20px}
   .numero{font-size:40px}
@@ -392,7 +393,7 @@ def contenido_html(resultado: Resultado, ejemplo: bool = False, incrustado: bool
             f"({_enlace('ficha del expediente', f.url)}). Antes de usarlo en un trámite oficial, "
             "verificá los datos en la fuente. Programa Informe de Expedientes, versión "
             f"{_e(__version__)}.</p>")
-    agregar(f"<p class='secundario'>{_e(nota('expediente'))}</p>")
+    agregar(f"<p class='nota'>{_e(nota('expediente'))}</p>")
     if resultado.advertencias:
         agregar("<p>Durante la consulta hubo avisos:</p><ul>"
                 + "".join(f"<li>{_e(a)}</li>" for a in resultado.advertencias) + "</ul>")

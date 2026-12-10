@@ -535,7 +535,7 @@ def html(res: ResultadoSeguimiento) -> str:
         partes.append("<h2>Sin novedades</h2><div class='tabla'><table><thead><tr><th>Expediente</th>"
                       f"<th>Situación</th><th>Último movimiento</th></tr></thead><tbody>{filas}</tbody></table></div>")
     partes.append("<footer><p>Revisión automática con datos públicos del sitio del H. Senado de la Nación. "
-                  f"Programa Informe de Expedientes, versión {e(__version__)}.</p><p>{e(nota('seguimiento'))}</p></footer>")
+                  f"Programa Informe de Expedientes, versión {e(__version__)}.</p><p class='nota'>{e(nota('seguimiento'))}</p></footer>")
     return ('<!DOCTYPE html>\n<html lang="es"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width, initial-scale=1">'
             f"<title>Seguimiento de expedientes — {res.generado:%d/%m/%Y}</title>"

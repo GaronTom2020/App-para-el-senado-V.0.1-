@@ -140,7 +140,7 @@ def generar_html(res: ResultadoSesion) -> str:
                   "datos públicos del sitio del H. Senado de la Nación y de la H. Cámara de Diputados. La versión "
                   "revisada es una lectura automática del texto taquigráfico: antes de usarla en un trámite oficial, "
                   f"verificala en la fuente. Programa Informe de Expedientes, versión {_e(__version__)}.</p>"
-                  f"<p class='secundario'>{_e(nota('sesion'))}</p>")
+                  f"<p class='nota'>{_e(nota('sesion'))}</p>")
     if res.autoria is not None:
         partes.append(f"<p>{_e(AVISO_AUTORIA)}</p>")
     if res.advertencias:
