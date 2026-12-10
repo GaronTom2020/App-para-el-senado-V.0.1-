@@ -28,6 +28,7 @@ from pathlib import Path
 from urllib.parse import urljoin
 
 from . import __version__, comisiones, config, reuniones_anio
+from .nota_metodo import nota
 from .busqueda import separar_palabras
 from .cliente import Cancelado, Cliente, ErrorRed
 from .paginas import sopa, texto
@@ -1122,7 +1123,7 @@ def generar_html(res: ResultadoMasa) -> str:
     else:
         partes.append('<p class="vacio">No hay resultados para mostrar.</p>')
     partes.append("<footer><p>Búsqueda armada con los listados públicos del sitio del H. Senado de la Nación. "
-                  f"Sistema de Información Parlamentaria, versión {e(__version__)}.</p></footer>")
+                  f"Sistema de Información Parlamentaria, versión {e(__version__)}.</p><p class='nota'>{e(nota('reuniones'))}</p></footer>")
     return pagina(f"{res.titulo} — H. Senado de la Nación", "".join(partes))
 
 

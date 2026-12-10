@@ -25,6 +25,7 @@ from .modelos import Resultado
 from .numeros import cantidad, en_letras
 from .contenido import sesiones_votadas
 from .servicio import Opciones, generar
+from .nota_metodo import nota
 from .util import fmt_fecha, nombre_comision, nombre_archivo_seguro, normalizar, parsear_fecha, titulo_es
 
 DIAS_AVISO_CADUCIDAD = 60
@@ -502,6 +503,7 @@ def markdown(res: ResultadoSeguimiento) -> str:
         lineas.append("")
     lineas.append(f"_Generado el {res.generado:%d/%m/%Y a las %H:%M} con Informe de Expedientes {__version__}, "
                   "con datos públicos de senado.gob.ar._")
+    lineas.append(f"_{nota('seguimiento')}_")
     return "\n".join(x for x in lineas) + "\n"
 
 
@@ -533,7 +535,7 @@ def html(res: ResultadoSeguimiento) -> str:
         partes.append("<h2>Sin novedades</h2><div class='tabla'><table><thead><tr><th>Expediente</th>"
                       f"<th>Situación</th><th>Último movimiento</th></tr></thead><tbody>{filas}</tbody></table></div>")
     partes.append("<footer><p>Revisión automática con datos públicos del sitio del H. Senado de la Nación. "
-                  f"Programa Informe de Expedientes, versión {e(__version__)}.</p></footer>")
+                  f"Programa Informe de Expedientes, versión {e(__version__)}.</p><p class='nota'>{e(nota('seguimiento'))}</p></footer>")
     return ('<!DOCTYPE html>\n<html lang="es"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width, initial-scale=1">'
             f"<title>Seguimiento de expedientes — {res.generado:%d/%m/%Y}</title>"
@@ -717,7 +719,7 @@ def _pagina(titulo: str, cuerpo: list[str], lista: Lista, grupo: str | None, est
     pie = ("Según la última revisión de cada expediente"
            + (f" (la más antigua, del {revision})" if revision else "")
            + ". Para tenerlo al día, primero «Revisar novedades». "
-           f"Programa Informe de Expedientes, versión {escape(__version__)}.")
+           f"Programa Informe de Expedientes, versión {escape(__version__)}. " + escape(nota("seguimiento")))
     return ('<!DOCTYPE html>\n<html lang="es"><head><meta charset="utf-8">'
             f"<title>{escape(titulo)} — {ahora:%d/%m/%Y}</title><style>{ESTILOS}{estilos}</style></head>"
             "<body><main class='hoja'>"

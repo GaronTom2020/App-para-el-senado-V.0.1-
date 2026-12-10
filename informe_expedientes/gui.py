@@ -452,7 +452,7 @@ class DialogoAlineamientos(tk.Toplevel):
 class Aplicacion(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title(TITULO)                 # es lo que muestra la barra de tareas al pasar el mouse
+        self.title(f"{TITULO} ({__version__})")     # barra de título y de tareas: cada copia dice qué versión es
         self._icono()
         self.configure(bg=P["piedra"])
         self.minsize(940, 600)
@@ -754,6 +754,7 @@ class Aplicacion(tk.Tk):
         herramientas.add_checkbutton(label="Guardar las páginas descargadas (diagnóstico)",
                                      variable=self.var_diagnostico)
         herramientas.add_command(label="Abrir carpeta de diagnóstico", command=self._abrir_diagnostico)
+        herramientas.add_command(label="Abrir carpeta de configuración", command=self._abrir_configuracion)
         herramientas.add_separator()
         herramientas.add_command(label="Resumen diario (correo y aviso)…", command=self._config_correo)
         herramientas.add_separator()
@@ -769,10 +770,10 @@ class Aplicacion(tk.Tk):
         ayuda = tk.Menu(barra, tearoff=False)
         ayuda.add_command(label="Manual de usuario", command=self._manual)
         ayuda.add_command(label="Metodología de cálculo", command=self._metodologia)
+        ayuda.add_separator()
         ayuda.add_command(label="Buscar actualizaciones", command=lambda: self._buscar_version(manual=True))
         if actualizaciones.hay_anterior():
             ayuda.add_command(label="Volver a la versión anterior", command=self._volver_a_anterior)
-        ayuda.add_command(label="Acerca del programa", command=self._acerca)
         cascada("Ayuda", ayuda)
         self._luces_en_menu(barra)
 
@@ -3600,6 +3601,11 @@ class Aplicacion(tk.Tk):
         carpeta.mkdir(parents=True, exist_ok=True)
         abrir_en_sistema(carpeta)
 
+    def _abrir_configuracion(self) -> None:
+        carpeta = config.carpeta_app()
+        carpeta.mkdir(parents=True, exist_ok=True)
+        abrir_en_sistema(carpeta)
+
     def _vaciar_cache(self) -> None:
         borrados = Cliente(carpeta_cache=config.carpeta_app() / "cache").vaciar_cache()
         messagebox.showinfo("Caché", f"Se borraron {borrados} páginas guardadas.")
@@ -3847,13 +3853,6 @@ class Aplicacion(tk.Tk):
         self.cfg["version_omitida"] = __version__
         actualizaciones.lanzar_reemplazo(bat)
         self._cerrar()
-
-    def _acerca(self) -> None:
-        messagebox.showinfo("Acerca del programa", (
-            f"{TITULO} (SIP – HSN), versión {__version__}\n\n"
-            "Usa solamente información pública del sitio del H. Senado de la Nación "
-            "(www.senado.gob.ar) y de la H. Cámara de Diputados.\n\n"
-            f"Configuración y caché: {config.carpeta_app()}"))
 
     def _guardar_preferencias(self) -> None:
         self.cfg.update({

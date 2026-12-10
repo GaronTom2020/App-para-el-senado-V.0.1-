@@ -19,6 +19,7 @@ from .informe_docx import (
 from .informe_html import celda_autoria, membrete_html, pagina, sumario_corto
 from .autoria import AVISO as AVISO_AUTORIA
 from .sesion import ResultadoSesion, Tema, comisiones, etiqueta_referencias, resumen
+from .nota_metodo import nota
 from .util import fmt_fecha
 
 # Columnas del CSV para el tablero de sesiones de Power BI. Las siete primeras se acordaron el 31/10/2026; las
@@ -138,7 +139,8 @@ def generar_html(res: ResultadoSesion) -> str:
     partes.append("<footer><p>Informe generado automáticamente con el plan de labor, la versión taquigráfica y los "
                   "datos públicos del sitio del H. Senado de la Nación y de la H. Cámara de Diputados. La versión "
                   "revisada es una lectura automática del texto taquigráfico: antes de usarla en un trámite oficial, "
-                  f"verificala en la fuente. Programa Informe de Expedientes, versión {_e(__version__)}.</p>")
+                  f"verificala en la fuente. Programa Informe de Expedientes, versión {_e(__version__)}.</p>"
+                  f"<p class='nota'>{_e(nota('sesion'))}</p>")
     if res.autoria is not None:
         partes.append(f"<p>{_e(AVISO_AUTORIA)}</p>")
     if res.advertencias:
@@ -292,6 +294,7 @@ class _EscritorSesion(_Escritor):
                      "es una lectura automática del texto taquigráfico: antes de usarla en un trámite oficial, "
                      f"verificala en la fuente. Programa Informe de Expedientes, versión {__version__}.",
                      8.5, "suave", antes=22)
+        self.parrafo(nota("sesion"), 8, "suave", antes=2)
         if res.autoria is not None:
             self.parrafo(AVISO_AUTORIA, 8.5, "suave", antes=2)
         if res.advertencias:

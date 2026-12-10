@@ -613,6 +613,7 @@ Para dejar de recibirlo, vuelva a abrir la ventana, desmarque la primera casilla
 - **Resumen diario (correo y aviso)…**: ver el capítulo anterior.
 - **Usar caché**: recuerda las páginas ya leídas para que las consultas repetidas sean más rápidas. Conviene dejarla marcada.
 - **Guardar las páginas descargadas (diagnóstico)** y **Abrir carpeta de diagnóstico**: sirven para enviar a quien mantiene el programa lo que el programa vio, cuando un informe sale raro.
+- **Abrir carpeta de configuración**: abre la carpeta donde el programa guarda sus ajustes, la lista de seguimiento y la caché.
 - **Vaciar caché**: borra lo guardado y obliga a leer todo de nuevo. Úsela si ve datos viejos.
 
 ## Enlaces útiles y Ayuda
@@ -621,21 +622,24 @@ Para dejar de recibirlo, vuelva a abrir la ventana, desmarque la primera casilla
 
 **Enlaces útiles** abre en el navegador los buscadores de proyectos del Senado y de Diputados, la Constitución Nacional, los reglamentos de ambas cámaras, las versiones taquigráficas, las votaciones nominales y los planes de labor.
 
-**Ayuda** tiene cinco opciones:
+**Documentación** tiene dos opciones:
 
 - **Manual de usuario**: abre este manual.
-- **Metodología de cálculo**: abre un PDF breve que explica cómo lee el programa los datos del Senado, cómo calcula la situación, la caducidad y la cohesión de las votaciones, y cómo cuenta las reuniones de comisión, con las ecuaciones y su validación.
+- **Metodología de cálculo**: abre un PDF que explica de dónde saca el programa cada dato, qué regla le aplica y cómo lo calcula, con las ecuaciones y su validación.
+
+Los dos siguientes son las actualizaciones (el segundo aparece solo cuando corresponde):
+
 - **Buscar actualizaciones**: consulta en el momento si hay una versión nueva, aunque ya haya avisado hoy.
 - **Volver a la versión anterior**: aparece solo después de haber actualizado desde el programa. Pregunta si quiere volver a la versión que tenía antes; el programa se cierra y se abre solo con la anterior, y no vuelve a ofrecerle la que dejó, pero sí la próxima que se publique.
-- **Acerca del programa**: dice la versión instalada y la carpeta donde el programa guarda su configuración y la caché.
 
+La **versión instalada** figura entre paréntesis en el título de la ventana, por ejemplo «Sistema de Información Parlamentaria (1.11.1)».
 ## Versiones nuevas
 
 >> El programa avisa solo.
 
 Al abrir, una vez por día, el programa se fija si hay una versión más nueva. Si la hay, pregunta **«¿Querés instalarla ahora?»**: con **Sí**, la descarga, se cierra, se actualiza y se vuelve a abrir solo. Con **No**, no vuelve a preguntar por esa versión (puede instalarla después desde *Ayuda → Buscar actualizaciones*). El aviso lista, además, **qué cambia** en la versión nueva.
 
-![A la izquierda, «Acerca del programa»; a la derecha, el aviso de una versión nueva (versión de ejemplo)](capturas/20_avisos.png)
+![A la izquierda, El aviso de una versión nueva (versión de ejemplo)](capturas/20_avisos.png)
 
 !!! atencion "Si el programa está en una carpeta compartida"
     Si no tiene permiso para escribir en la carpeta del programa, el aviso ofrece abrir la página de descarga. Avise a quien mantiene el programa.

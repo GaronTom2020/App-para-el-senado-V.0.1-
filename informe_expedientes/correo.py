@@ -40,6 +40,7 @@ from pathlib import Path
 
 from . import __version__, asuntos_entrados, config, seguimiento
 from .cliente import Cliente
+from .nota_metodo import nota
 
 TAREA = "Informe de Expedientes - resumen diario"
 GMAIL = ("smtp.gmail.com", 587)
@@ -221,7 +222,8 @@ def html(res: Resumen) -> str:
                           f"{filas}</table>")
     partes.append(f'<p style="color:{gris};font-size:12px;margin-top:20px">Enviado automáticamente por el Sistema de '
                   f"Información Parlamentaria {e(__version__)}, con datos públicos de senado.gob.ar. Para cambiar qué "
-                  "recibís: Herramientas → Resumen diario (correo y aviso).</p></div>")
+                  "recibís: Herramientas → Resumen diario (correo y aviso).</p>"
+                  f'<p style="color:{gris};font-size:12px">{e(nota("resumen"))}</p></div>')
     return "".join(partes)
 
 

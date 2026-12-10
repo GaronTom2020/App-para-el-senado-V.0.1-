@@ -21,6 +21,7 @@ from .contenido import (
 )
 from .modelos import Resultado
 from .sumario import AVISO
+from .nota_metodo import nota
 from .util import fmt_fecha, nombre_comision
 
 C = {
@@ -404,6 +405,7 @@ class _Escritor:
                      "Antes de usarlo en un trámite oficial, verificá los datos en la ", 8.5, "suave")
         _hipervinculo(p, "ficha del expediente", f.url, 8.5)
         self._run(p, f". Programa Informe de Expedientes, versión {__version__}.", 8.5, "suave")
+        self.parrafo(nota("expediente"), 8, "suave", antes=2)
         if r.advertencias:
             self.parrafo("Durante la consulta hubo avisos:", 8.5, "suave", antes=4)
             for a in r.advertencias:

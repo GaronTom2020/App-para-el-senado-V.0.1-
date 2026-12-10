@@ -6,7 +6,7 @@ No abras un *issue* público. Usá el reporte privado de GitHub:
 pestaña **Security** → **Report a vulnerability**.
 
 Incluí qué encontraste, cómo reproducirlo y qué versión del programa usás
-(Ayuda → Acerca de, o el nombre de la versión en Releases). Respondemos en
+(el título de la ventana del programa, o el nombre de la versión en Releases). Respondemos en
 cuanto podamos; es un proyecto chico, mantenido por una sola persona.
 
 ## Versiones con soporte
