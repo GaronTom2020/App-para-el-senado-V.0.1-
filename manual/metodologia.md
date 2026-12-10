@@ -5,6 +5,29 @@ El índice de términos (página siguiente al índice general) lo arma el compil
 No lleva cifras de un período: esas van en «Cifras de referencia» (manual/cifras_referencia.md).
 -->
 
+# Alcance y objetivo
+
+## Para qué sirve este documento
+
+El programa entrega informes con datos que no siempre figuran así en el sitio del Senado: situaciones deducidas, totales, cohesiones, novedades. Este documento explica, para cada uno, **de dónde sale** (la página o el PDF oficial de `senado.gob.ar` o `hcdn.gob.ar`), **qué regla se le aplica** y **cuánta confianza merece**. Con eso, quien lee un informe puede comprobar un dato en su fuente y entender por qué el programa dice lo que dice, sin leer el código.
+
+## A quién le habla
+
+A quien usa los informes en su trabajo: equipos de comisión, asesores y áreas que siguen expedientes. No hace falta saber programación ni estadística; las pocas cuentas que hay están explicadas paso a paso en la sección «Ecuaciones y cálculos».
+
+## Qué no cubre
+
+- **El uso del programa.** Cómo se instala, qué botón se aprieta y cómo se actualiza está en el Manual de usuario.
+- **Las cifras de un período.** Cambian cada vez que el sitio se actualiza y se publican aparte, en «Cifras de referencia».
+- **Un registro oficial.** Los informes son una lectura automática de información pública, no un documento del Senado: ante un trámite oficial, el dato se verifica en la fuente, cuyo enlace figura en cada fila.
+- **Juicios políticos.** El programa no decide quién es oficialismo ni oposición, ni qué proyectos pertenecen a un tema por su contenido: aplica los criterios que fija cada usuario o las palabras que se le indican.
+
+## Cómo está organizado
+
+El capítulo «Cómo funciona el programa» explica de dónde saca los datos y cómo los pide. «Los datos de un vistazo» resume en una tabla cada dato, su clase, su fuente y su confiabilidad. Los capítulos siguientes describen las reglas, una por una: primero las que se aplican a un expediente, después las de cada informe y, por último, el conteo de reuniones de comisión. Cierra el documento el capítulo de validación, con lo que se controla y qué hacer ante un dato dudoso, las ecuaciones y las referencias.
+
+El número de edición figura en la portada y en el pie de cada página. Sube cuando cambia una regla, un cálculo o una validación, y no con cada versión del programa.
+
 # Cómo funciona el programa
 
 ## Qué información usa
@@ -47,6 +70,32 @@ Todo pedido pasa por un único módulo, `cliente.py`. Deja 0,3 segundos entre pe
 </svg>
 <figcaption><b>Figura 2.</b> Un pedido que falla se reintenta con esperas crecientes. Los errores nunca entran en la caché.</figcaption>
 </figure>
+
+
+# Los datos de un vistazo
+
+## Cada dato, su fuente y su confiabilidad
+
+La tabla lista lo que muestra el programa. «Clase» es la de la Figura 1; «Fuente» es la página o el PDF oficial de donde sale; «Regla» remite a la sección que la explica. La confiabilidad dice qué tan firme es el dato y cuándo conviene verificarlo.
+
+| Dato | Clase | Fuente oficial | Regla | Confiabilidad |
+|---|---|---|---|---|
+| Extracto, autores, giros, fechas y órdenes del día de un expediente | Oficial | Ficha del expediente (`senado.gob.ar`, «verExp») | Se copian sin cambios | Alta: un error estaría en la fuente |
+| Situación (en comisión, con dictamen, sancionado…) | Derivada | Ficha; en proyectos de ley, también `hcdn.gob.ar` | Primera regla que se cumple, en orden fijo | Media a alta: tan buena como la regla |
+| Caducidad y días para el vencimiento | Derivada (oficial si la ficha trae la fecha) | Ficha; Ley 13.640; DR-418/91 | Fin del año parlamentario siguiente, más un año si hay media sanción | Media: es una estimación si la ficha no la registra |
+| Voto de cada senador | Oficial | Actas de votación (PDF, `senado.gob.ar/votaciones`) | Se copia el voto de cada nombre | Alta |
+| Bloque, provincia y partido de cada senador | Oficial | Padrón de senadores (`senado.gob.ar`) | Cruce por nombre | Alta; un nombre que no cruza se marca |
+| Cohesión de un grupo | Derivada | Actas y padrón | Ecuación (1) | Alta si el cruce está completo |
+| Oficialismo, oposición | Definida por el usuario | No es un dato oficial | Lo que cada usuario asigna a bloques y senadores | No comparable entre usuarios |
+| Contraste con Diputados | Oficial (otra fuente) | Buscador de proyectos de `hcdn.gob.ar` | Se acepta si coincide con la ficha en una orden del día o en el número de ley | Media a alta; solo para proyectos de ley |
+| Votaciones y modificaciones del recinto | Derivada de un texto | Versión taquigráfica (`senado.gob.ar`, «busquedaTac») | Lectura automática del PDF | Media: se verifica en la fuente |
+| Expedientes de un tema | Derivada | Buscador avanzado del Senado (extracto) | Palabras clave de un eje | Media: puede haber falsos positivos y negativos |
+| Asuntos entrados | Oficial; los «sin DAE» son derivados | Diario de Asuntos Entrados (`senado.gob.ar`, «DAEDIGITAL») y fichas | Se toman los DAE posteriores al último revisado | Alta en los DAE; media en los «sin DAE» |
+| Novedades del seguimiento y del Resumen diario | Derivada | Ficha, Diputados, notas de comisión | Diferencia con la «foto» de la revisión anterior | Alta para cada cambio; depende de la revisión previa |
+| Expedientes relacionados | Derivada | Orden del día, dictamen (PDF), ficha, Diputados, notas de comisión | Clases de relación, de la más fuerte a la más débil | Media: la más débil es «citado» |
+| Cantidad de reuniones de comisión | Contabilizada | Notas y versiones taquigráficas de las comisiones | Se cuentan versiones taquigráficas distintas | Media a alta, con intervalo de confianza |
+
+La clase y la confiabilidad no se mezclan: un dato oficial puede estar incompleto en la fuente, y uno derivado puede ser muy firme si su regla es simple. Por eso cada informe lleva, junto al dato, el enlace a la página de la que sale.
 
 
 # Cómo se calculan los datos
