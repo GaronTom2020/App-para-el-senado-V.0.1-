@@ -33,7 +33,7 @@ MAX_TEMARIO = 8                # un temario más largo es una reunión de muchos
 PAGINAS_DICTAMEN = 3           # el «considerado» y el «a la vista» están en la primera página
 
 # Orden de las relaciones (la primera que se encuentra es la que se muestra primero).
-CONJUNTO_OD, CONJUNTO_DICTAMEN, CONJUNTO_SANCION, A_LA_VISTA, CITADO, REUNION = range(6)
+CONJUNTO_OD, CONJUNTO_DICTAMEN, CONJUNTO_SANCION, A_LA_VISTA, CITADO, REUNION, MENSAJE = range(7)
 
 
 @dataclass
@@ -137,7 +137,8 @@ class _Juntar:
 
 
 def detectar(f: Ficha, ods: dict[str, list[IdExpediente]] | None = None, dictamenes: dict[str, str] | None = None,
-             diputados=None, reuniones: list[tuple[Reunion, list[IdExpediente]]] | None = None) -> list[Relacionado]:
+             diputados=None, reuniones: list[tuple[Reunion, list[IdExpediente]]] | None = None,
+             mensaje=None) -> list[Relacionado]:
     """Relacionados a partir de lo ya leído: expedientes de cada OD, texto de cada dictamen, Diputados y temarios."""
     j = _Juntar(f.id)
     for od, idents in (ods or {}).items():
@@ -178,6 +179,9 @@ def detectar(f: Ficha, ods: dict[str, list[IdExpediente]] | None = None, dictame
         if 2 <= len(idents) <= MAX_TEMARIO:
             for i in idents:
                 j.sumar(i, REUNION, f"tratado en la misma reunión de comisión ({fmt_fecha(reunion.fecha)})")
+    if mensaje is not None:
+        for ident, como in mensaje.citados:
+            j.sumar(ident, MENSAJE, f"{como} (mensaje del Poder Ejecutivo)")
     return j.lista()
 
 
@@ -193,7 +197,7 @@ def _nada(*_a, **_k):
 
 
 def buscar(cliente: Cliente, f: Ficha, diputados=None, reuniones: list[Reunion] | None = None, avisar=_nada,
-           hoy: date | None = None) -> list[Relacionado]:
+           hoy: date | None = None, mensaje=None) -> list[Relacionado]:
     """Lee las órdenes del día, sus dictámenes y los temarios, y arma la lista de relacionados con su situación."""
     from .plan_labor import expedientes_de_od
 
@@ -219,7 +223,7 @@ def buscar(cliente: Cliente, f: Ficha, diputados=None, reuniones: list[Reunion] 
             temarios.append((r, temario(cliente.get(r.url, ttl=config.TTL_NOTA_ANTIGUA).texto)))
         except ErrorRed:
             continue
-    lista = detectar(f, ods, dictamenes, diputados, temarios)
+    lista = detectar(f, ods, dictamenes, diputados, temarios, mensaje)
     completar(cliente, lista, hoy, avisar)
     return lista
 
