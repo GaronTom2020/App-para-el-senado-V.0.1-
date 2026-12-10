@@ -159,7 +159,40 @@ Con eso se mide qué tan unido votó un grupo. La **cohesión** responde a esta 
 <figcaption><b>Figura 4.</b> Un bloque de 10 senadores.</figcaption>
 </figure>
 
-El resultado se lee así: 100 % quiere decir que todos los presentes votaron lo mismo, y cuanto más bajo, más dividido estuvo el grupo. La cuenta paso a paso está en la sección «Ecuaciones y cálculos». Quién es oficialismo y quién oposición lo define el usuario, por bloque o por senador.
+El resultado se lee así: 100 % quiere decir que todos los presentes votaron lo mismo, y cuanto más bajo, más dividido estuvo el grupo. La cuenta paso a paso está en la sección «Ecuaciones y cálculos». Quién es oficialismo y quién oposición lo define el usuario, como se explica a continuación.
+
+### Oficialismo y oposición
+
+El Senado no publica quién es oficialismo u oposición, y el programa tampoco lo decide. Cada usuario asigna una categoría a cada **bloque** y, si hace falta, a **senadores sueltos**: Oficialismo, Simpatizante (dialoguista que acompaña al gobierno), Oposición dialoguista (negocia, pero se inclina hacia la oposición), Oposición, o Sin clasificar. La categoría de un senador es la suya, si tiene un ajuste propio, y si no la de su bloque: el ajuste de un senador manda sobre el de su bloque.
+
+El punto de partida es mínimo: solo el bloque La Libertad Avanza figura como oficialismo y todo lo demás queda «Sin clasificar» hasta que el usuario lo defina. La elección se guarda en la carpeta de configuración del programa (`alineamientos.json`) y se usa en el informe de votaciones, que agrupa los votos de cada categoría y calcula su cohesión con la misma ecuación (1). Si se cambia una categoría, la hoja «Oficialismo y oposición» del Excel se recalcula sola, con fórmulas.
+
+Como la clasificación es un criterio y no un dato, dos informes con clasificaciones distintas no son comparables entre sí. Cada informe indica la categoría con que contó a cada senador.
+
+## Contraste con Diputados
+
+### Para qué sirve
+
+La ficha del Senado a veces registra tarde lo que pasó con un proyecto: la media sanción, el pase a la otra Cámara, el veto. La Cámara de Diputados suele registrarlo antes. Por eso, **en los proyectos de ley** (y solo en ellos), el programa consulta además el buscador de proyectos de Diputados (`hcdn.gob.ar/proyectos/buscador`, que lee la API que la propia Cámara publica) y compara. Con los demás tipos de proyecto no se hace contraste.
+
+### Cómo ubica el proyecto
+
+- **Un proyecto que vino de Diputados** (por ejemplo CD-14/24): se busca con el número de Diputados que da la ficha del Senado (0422-D-2024). Si la ficha no lo trae, no hay contraste.
+- **Un proyecto del Senado o del Poder Ejecutivo**: Diputados le pone su propio número al recibirlo (el mensaje PE-159/25 figura allí como 0065-S-2025) y ninguna de las dos páginas publica la equivalencia. El programa busca entonces por el número del Senado escrito al modo de Diputados (S-1234/24 se escribe 1234-S-2024), por cada orden del día del Senado y por el número de ley, y **solo acepta un resultado que coincida con la ficha en un dato oficial**: alguna orden del día del Senado en común o el mismo número de ley.
+
+Si Diputados tiene un proyecto con ese número pero nada oficial confirma que sea el mismo, el programa no lo usa y lo avisa: «no se encontró un proyecto que coincida con la ficha del Senado en un dato oficial». No afirma ni que figure ni que no figure.
+
+### Qué compara
+
+Los giros a comisiones, los dictámenes (con el número de orden del día y lo que aconseja el de mayoría), el recorrido del trámite (media sanción, pase, sanción definitiva, rechazo, veto, insistencia) y el número de ley. Cuando el movimiento del trámite nombra los artículos votados en particular, también se informan los **artículos aprobados con modificaciones o rechazados**.
+
+Desde noviembre de 2026 el buscador de Diputados publica cada movimiento sin la cámara ni el resultado («media sanción», «sancionado»). El programa no lo deduce: lo que depende de la cámara se toma de lo que Diputados sí publica por cámara (giros, dictámenes, número de ley), y lo que no se puede confirmar no se afirma.
+
+### Qué pasa si las dos fuentes difieren
+
+La ficha del Senado manda en lo que registra. Diputados solo completa lo que la ficha todavía no tiene, y cada diferencia queda escrita en la situación del informe como una nota de contraste, por ejemplo: «El sitio de Diputados registra la media sanción del Senado del 29/10/2026; la ficha del Senado todavía no». Cuando el dato sale de Diputados, la situación lo dice («según Diputados»). Si las dos fuentes traen **números de ley distintos**, el programa no corrige ninguno: avisa con «Atención: Diputados registra la Ley X y la ficha del Senado, la Ley Y» y conviene mirar las dos páginas.
+
+Si el sitio de Diputados no responde o su buscador está fuera de servicio, el informe sale igual, sin contraste, y lo declara en un aviso. Eso no significa que el proyecto no figure allí, sino que no se pudo consultar. El resultado de una consulta se guarda seis horas.
 
 # Cómo se cuentan las reuniones de comisión
 
