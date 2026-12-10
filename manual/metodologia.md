@@ -150,11 +150,11 @@ En los **proyectos de ley**, el programa consulta además el buscador de Diputad
 
 ## Informe de sesión
 
-El informe ordena los asuntos del **plan de labor** (el PDF del Plenario de Labor Parlamentaria, en `senado.gob.ar`, o un archivo cargado), resuelve cada orden del día a sus expedientes con la página de la orden del día y lee la ficha de cada uno. Si la sesión ya se hizo, suma la **versión taquigráfica** (VT) que publica la Dirección General de Taquígrafos en la página «busquedaTac»: se busca el enlace de la fecha de la sesión, se baja el PDF y se lo pasa a texto.
+El informe ordena los asuntos del **plan de labor** (el PDF del Plenario de Labor Parlamentaria, en `senado.gob.ar`, o un archivo cargado), resuelve cada orden del día a sus expedientes y lee la ficha de cada uno. Si la sesión ya se hizo, suma la **versión taquigráfica** (VT) que publica la Dirección General de Taquígrafos en la página «busquedaTac»: se busca el enlace de la fecha de la sesión y se pasa el PDF a texto.
 
 ### Cómo se ubica cada asunto
 
-El PDF trae un índice numerado y el cuerpo repite los títulos. El programa lo parte en puntos y asigna a cada asunto el que trata alguna de sus órdenes del día; si ninguna coincide, usa el título (al menos dos palabras de cuatro letras o más en común, que sean el 60 % o más de las del título más corto). Si no hay punto, no se inventa ningún dato.
+El PDF trae un índice numerado. El programa lo parte en puntos y asigna a cada asunto el que trata alguna de sus órdenes del día; si ninguna coincide, usa el título (al menos dos palabras de cuatro letras o más en común, el 60 % o más de las del título más corto). Si no hay punto, no se inventa ningún dato.
 
 ### Cómo se detectan las modificaciones aprobadas en el recinto
 
@@ -184,7 +184,7 @@ Las modificaciones se leen del texto con esta regla:
 
 Cada votación sale de las actas que cita el texto («Acta N° 2»): el resultado que lee el Secretario (afirmativos, negativos, abstenciones) y lo que se votaba. La **versión revisada** no repite el dictamen: muestra solo lo modificado, en negrita, con quién lo leyó o propuso, y enlaza el dictamen para el resto.
 
-Si la VT todavía no está publicada, el informe sale igual con el plan y las fichas y avisa que no trae votaciones ni modificaciones; al generarlo de nuevo se completa. Si no se detecta ninguna modificación, dice que la versión taquigráfica «no registra modificaciones»: es lo que el programa encontró, no una garantía, porque una modificación dicha sin texto entre comillas no se detecta. Antes de usar la versión revisada en un trámite, se verifica en la VT, cuyo enlace figura en el informe.
+Si la VT todavía no está publicada, el informe sale con el plan y las fichas y avisa que no trae votaciones ni modificaciones; al generarlo de nuevo se completa. «No registra modificaciones» significa que el programa no encontró ninguna, no que no las hubo: una modificación dicha sin texto entre comillas no se detecta. Antes de usar la versión revisada en un trámite, se verifica en la VT, cuyo enlace figura en el informe.
 
 **Ejemplo.** En el punto de la Orden del Día 413/26, el Secretario lee un artículo de 300 caracteres: entra, «leído por Secretaría». Otra propuesta recibe «no se acepta»: figura solo como no aceptada. «Resultado: afirmativos 60, negativos 2, abstenciones cero… Acta N° 2» da la fila «en general y en particular: 60, 2, 0, acta 2».
 
@@ -201,8 +201,8 @@ Se busca **solo en el extracto**, la frase con que el Senado describe cada exped
 
 ### Límites
 
-- «universidad» encuentra «universidades» pero no «universitaria», por eso cada eje lista las formas que interesan. La eñe se trata como n.
-- **Falsos positivos:** una palabra que sirve para otra cosa («penal» encuentra «penalización»). Para eso están las exclusiones.
+- «universidad» encuentra «universidades» pero no «universitaria»: cada eje lista las formas que interesan.
+- **Falsos positivos:** la palabra sirve para otra cosa («penal» encuentra «penalización»). Para eso están las exclusiones.
 - **Falsos negativos:** el extracto no usa ninguna palabra del eje, aunque el proyecto sea del tema.
 
 El resultado es una **lista de candidatos para revisar**, no una clasificación definitiva.
@@ -231,19 +231,19 @@ Con el modo «todas», el eje «Transferencia de inmuebles» exige «transfiere�
 
 La fuente es el **Diario de Asuntos Entrados (DAE) digital** del Senado, numerado por período parlamentario («84/2026»). Cada DAE trae, por asunto, la fecha de Mesa de Entradas, el expediente, los giros y el extracto.
 
-**Qué es una novedad.** Cada revisión trae solo los DAE **posteriores al último revisado**, que el programa recuerda. La primera vez se indica una fecha de partida y se leen los DAE hacia atrás hasta pasarla. Hay un tope de 60 DAE por revisión; si se alcanza, se avisa. Los filtros por tipo, origen y palabras se aplican después y no cambian qué DAE se leyó.
+**Qué es una novedad.** Cada revisión trae solo los DAE **posteriores al último revisado**, que el programa recuerda. La primera vez se indica una fecha de partida y se leen los DAE hacia atrás hasta pasarla (tope: 60 por revisión, con aviso). Los filtros por tipo, origen y palabras se aplican después.
 
-**Asuntos «sin DAE».** Algunos tardan en publicarse en un DAE o no se publican (por ejemplo, copias de cortesía de mensajes de la Jefatura de Gabinete). Por eso se consulta también la búsqueda avanzada del año: los expedientes de origen S, PE y CD con número **mayor al último publicado en un DAE** se completan con su ficha y entran con DAE «Sin asignar» (hasta 120 por revisión). Cuando luego aparecen en un DAE, se listan con él.
+**Asuntos «sin DAE».** Algunos tardan en publicarse en un DAE o no se publican nunca (por ejemplo, copias de cortesía de mensajes de la Jefatura de Gabinete). Por eso se consulta también la búsqueda avanzada del año: los expedientes de origen S, PE y CD con número **mayor al último publicado en un DAE** se completan con su ficha y entran como «Sin asignar» (hasta 120 por revisión).
 
 **Ejemplo.** Si la última revisión llegó al DAE 83/2026 y hoy el último es el 86/2026, se leen el 86, el 85 y el 84. Si el mayor PE publicado en un DAE es el PE-360/26 y la búsqueda avanzada devuelve el PE-361/26, se lee su ficha y entra como «Sin asignar».
 
 ### Resumen diario
 
-Es opcional y lo configura cada usuario. Una tarea programada de Windows corre todos los días a la hora elegida, arma el resumen y lo manda por correo, como aviso en pantalla, o ambas cosas. Tiene dos partes con la misma regla que sus informes: las **novedades de la lista de seguimiento** (solo las verdaderas; la «Primera revisión» no se informa) y los **asuntos entrados nuevos**, con los filtros del usuario. Lleva su propio registro de lo ya avisado, separado del de la ventana, así que revisar a mano no hace desaparecer novedades del correo. Los días sin novedades no se envía nada, salvo que el usuario lo pida.
+Es opcional y lo configura cada usuario: una tarea programada de Windows lo arma todos los días a la hora elegida y lo manda por correo, como aviso en pantalla, o ambas cosas. Reúne las **novedades de la lista de seguimiento** y los **asuntos entrados nuevos** (con los filtros del usuario), con la misma regla que sus informes. Lleva su propio registro de lo ya avisado, así que revisar a mano en la ventana no hace desaparecer novedades del correo. Los días sin novedades no se envía nada, salvo que el usuario lo pida.
 
 ## Lista de seguimiento y expedientes relacionados
 
-La lista guarda los expedientes que el usuario quiere revisar seguido. De cada uno conserva una **foto** de su último estado conocido: situación, giros, órdenes del día, sanción, votaciones, movimientos en Diputados, reuniones, caducidad y relacionados. Al revisar, el programa arma el informe de nuevo y **compara la foto nueva con la anterior**: hay una novedad cuando algo se agregó o cambió (otra situación, un giro o un dictamen nuevo, una votación, un movimiento en Diputados, una reunión). Si falta menos de 60 días para la caducidad, se avisa en cada revisión. La primera revisión no tiene con qué compararse y queda como «Primera revisión». Si un expediente no se puede leer, se dice y se siguen los demás.
+La lista guarda los expedientes que el usuario quiere revisar seguido. De cada uno conserva una **foto** de su último estado conocido: situación, giros, órdenes del día, sanción, votaciones, movimientos en Diputados, reuniones, caducidad y relacionados. Al revisar, el programa arma el informe de nuevo y **compara la foto nueva con la anterior**: hay una novedad cuando algo se agregó o cambió (otra situación, un giro o un dictamen nuevo, una votación, un movimiento en Diputados, una reunión). Si falta menos de 60 días para la caducidad, se avisa en cada revisión. La primera revisión no tiene con qué compararse y no cuenta como novedad.
 
 Los **expedientes relacionados** son los que se trataron junto con el que se mira. Se reconocen por siete pistas, de la más fuerte a la más débil: la misma orden del día; el dictamen que los «considera» en conjunto; la ficha o Diputados que los registran como tratados en conjunto; el dictamen, la ficha o Diputados que dicen que se los tuvo «a la vista»; la cita en las observaciones de la ficha; el temario de la misma reunión de comisión (si tiene entre dos y ocho expedientes); y la cita en el mensaje del Poder Ejecutivo. Cada relacionado se muestra con su relación más fuerte.
 
@@ -320,29 +320,9 @@ El conteo de reuniones es el cálculo más delicado y el que más se midió: sus
 
 El detalle de cómo se obtuvo cada una está en el documento «Cifras de referencia».
 
-## Qué se controla y qué hacer si un dato no cuadra
+Cuando el sitio falla, el informe lo dice («Resultado incompleto») y un error nunca se guarda como si fuera un dato. Cuando una fuente no alcanza (una versión taquigráfica todavía no publicada, un proyecto que Diputados no confirma, una reunión sin versión taquigráfica o con la hora ilegible), el programa avisa, la marca «sin confirmar» o no afirma nada, antes que inventar. Si el Senado cambia el formato de una página, las reglas de lectura lo detectan y también se avisa. Dos límites del conteo: la agenda oficial es un plan, así que detecta reuniones que faltan pero no duplicadas, y no existe una fuente pública de las reuniones realizadas, por lo que el conteo es una reconstrucción.
 
-<div class="junto" markdown="1">
-
-El programa lee páginas y PDF de otra institución, con un formato que puede cambiar y datos que a veces se cargan con demora. Por eso tiene controles, y cada uno deja una señal visible en el informe:
-
-| Situación | Cómo se controla | Qué se ve en el informe | Qué hacer |
-|---|---|---|---|
-| El sitio falla o responde lento | Reintentos con esperas crecientes; los errores nunca se guardan en la caché | «Resultado incompleto» | Volver a generar el informe más tarde |
-| La ficha del Senado se actualiza con demora | Se contrasta con Diputados en los proyectos de ley | Nota de contraste en la situación | Mirar las dos páginas si hay una diferencia |
-| El número de ley difiere entre las dos fuentes | No se corrige ninguno | «Atención: Diputados registra la Ley X y la ficha del Senado, la Ley Y» | Verificar en las dos fuentes |
-| El buscador de Diputados no responde | El informe sale sin contraste | Aviso de que no se pudo consultar | Reintentar; no implica que el proyecto no figure |
-| La versión taquigráfica no está publicada | No se inventan votaciones ni modificaciones | Aviso, y la columna «Situación» | Generar de nuevo cuando se publique |
-| El tema de un eje no coincide con el extracto | La lista es de candidatos; las palabras encontradas se marcan | Extractos con las palabras resaltadas | Ajustar palabras y exclusiones y revisar la lista |
-| Una reunión de comisión no tiene versión taquigráfica | Se cuenta por la nota de la comisión | Columna «Criterio»; las dudosas, «sin confirmar» | Tomar «sin confirmar» como dato por confirmar |
-| Una versión taquigráfica no tiene hora legible | Una plenaria podría figurar repetida | El programa avisa cuántas son | Revisar esas filas |
-| El Senado cambia el formato de una página o un PDF | Las reglas de lectura validan lo que esperan encontrar | Aviso o «Resultado incompleto» en lugar de un dato dudoso | Avisar a quien mantiene el programa |
-
-</div>
-
-La agenda oficial es un plan: su cotejo detecta reuniones que faltan en el conteo, no duplicadas, y la muestra es chica. Tampoco existe una fuente pública de las reuniones efectivamente realizadas: el conteo es una reconstrucción con información pública, y por eso se informa con su criterio y su intervalo.
-
-La regla general es sencilla: **ante un dato que importa, abrir el enlace de la fila y mirar la fuente**. Cada informe lo permite, y el programa prefiere decir «sin confirmar» o no afirmar antes que mostrar un dato que no puede respaldar.
+Ante un dato que importa, conviene abrir el enlace de la fila y verificarlo en la fuente.
 
 ## Ecuaciones y cálculos
 

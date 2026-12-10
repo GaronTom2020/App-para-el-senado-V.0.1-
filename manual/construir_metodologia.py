@@ -63,6 +63,7 @@ figure.ancha img { max-height: 90mm; }
 p, li { hyphens: manual; }
 .junto { break-inside: avoid; }
 figure { break-inside: avoid; break-before: avoid; }
+.indice .cap { margin-bottom: 6.5mm; }
 .ejecutivo table { font-size: 8.8pt; margin: 2mm 0 4mm; } .ejecutivo th, .ejecutivo td { padding: 1.6mm 2.4mm; }
 .ejecutivo tr { break-inside: avoid; }
 .capitulo > p:first-of-type { margin-top: 0; }
