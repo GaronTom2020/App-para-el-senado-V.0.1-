@@ -20,6 +20,7 @@ from pathlib import Path
 from . import __version__, alineamientos as alin_mod
 from .informe_html import ESTILO_MEMBRETE, membrete_html
 from .numeros import cantidad
+from .nota_metodo import nota
 from .util import nombre_archivo_seguro
 from .votos_sesion import (
     DIMENSIONES, SIN_IDENTIFICAR, FilaGrupo, ResultadoVotos, VotacionNominal, mas_ajustadas, por_grupo,
@@ -224,7 +225,7 @@ def generar_html(res: ResultadoVotos) -> str:
              "del grupo en esa votación (el número de acta está arriba, con el resultado total). Verde: el grupo votó "
              "a favor; rojo: en contra; gris: dividido. «Ausencias» suma las del grupo en todas las votaciones. Los demás "
              "agrupamientos (partido o alianza, fin de mandato) están en el Excel.</p>"
-             f"<p>{_e(METODO)} Programa Informe de Expedientes, versión {_e(__version__)}.</p>"
+             f"<p>{_e(METODO)} Programa Informe de Expedientes, versión {_e(__version__)}.</p><p>{_e(nota('votos'))}</p>"
              + ("<p>Avisos: " + " ".join(_e(x) for x in res.advertencias) + "</p>" if res.advertencias else "")
              + "</footer>")
     return ('<!DOCTYPE html>\n<html lang="es"><head><meta charset="utf-8">'

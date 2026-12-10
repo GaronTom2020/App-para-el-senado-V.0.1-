@@ -8,6 +8,7 @@ from pathlib import Path
 from . import __version__
 from .asuntos_entrados import TIPOS, Asunto, ResultadoAsuntos, resumen
 from .informe_html import membrete_html, pagina
+from .nota_metodo import nota
 from .util import fmt_fecha, nombre_archivo_seguro
 
 NOMBRE_TIPO = {"PL": "Proyectos de ley", "PR": "Proyectos de resolución", "PC": "Proyectos de comunicación",
@@ -50,7 +51,7 @@ def generar_html(res: ResultadoAsuntos, asuntos: list[Asunto], filtros: str = ""
         partes.append('<p class="vacio">No hay asuntos para mostrar.</p>')
     partes.append("<footer><p>Informe generado con el Diario de Asuntos Entrados (DAE) del sitio del H. Senado de la "
                   f"Nación (DAE leídos: {_e(', '.join(res.daes))}). Sistema de Información Parlamentaria, versión "
-                  f"{_e(__version__)}.</p></footer>")
+                  f"{_e(__version__)}.</p><p class='secundario'>{_e(nota('asuntos'))}</p></footer>")
     return pagina(f"{_titulo(res)} — H. Senado de la Nación", "".join(partes))
 
 
@@ -80,6 +81,7 @@ def escribir_docx(res: ResultadoAsuntos, asuntos: list[Asunto], destino: Path, f
     w.parrafo("Informe generado con el Diario de Asuntos Entrados (DAE) del sitio del H. Senado de la Nación "
               f"(DAE leídos: {', '.join(res.daes)}). Sistema de Información Parlamentaria, versión {__version__}.",
               8.5, "suave", antes=18)
+    w.parrafo(nota("asuntos"), 8, "suave", antes=2)
     w.doc.core_properties.title = _titulo(res)
     w.doc.save(str(destino))
     return Path(destino)

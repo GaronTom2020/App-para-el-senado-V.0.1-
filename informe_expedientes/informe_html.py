@@ -15,6 +15,7 @@ from .contenido import (
 )
 from .modelos import Resultado
 from .sumario import AVISO
+from .nota_metodo import nota
 from .util import fmt_fecha, nombre_comision
 
 ESTILOS = """
@@ -391,6 +392,7 @@ def contenido_html(resultado: Resultado, ejemplo: bool = False, incrustado: bool
             f"({_enlace('ficha del expediente', f.url)}). Antes de usarlo en un trámite oficial, "
             "verificá los datos en la fuente. Programa Informe de Expedientes, versión "
             f"{_e(__version__)}.</p>")
+    agregar(f"<p class='secundario'>{_e(nota('expediente'))}</p>")
     if resultado.advertencias:
         agregar("<p>Durante la consulta hubo avisos:</p><ul>"
                 + "".join(f"<li>{_e(a)}</li>" for a in resultado.advertencias) + "</ul>")

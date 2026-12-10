@@ -26,6 +26,7 @@ from .cliente import Cancelado, Cliente, ErrorRed
 from .comisiones import (
     SECCIONES_REUNION, actualizar_mapa_comisiones, listar_reuniones, nombres_de_comisiones, _tipo_reunion,
 )
+from .nota_metodo import nota
 from .util import fmt_fecha, nombre_archivo_seguro, nombre_comision, normalizar
 
 TIPOS = ("Comisión", "Plenario", "Asesores")
@@ -290,7 +291,7 @@ def generar_html(res: ResultadoReuniones) -> str:
         partes.append('<p class="vacio">No hay reuniones para mostrar.</p>')
     partes.append("<footer><p>Informe armado con el listado de reuniones de cada comisión del sitio del H. Senado de "
                   "la Nación. Una reunión es «Plenario» si participa más de una comisión o su título lo dice. "
-                  f"Sistema de Información Parlamentaria, versión {e(__version__)}.</p></footer>")
+                  f"Sistema de Información Parlamentaria, versión {e(__version__)}.</p><p>{e(nota('reuniones'))}</p></footer>")
     return pagina(f"{res.titulo} — H. Senado de la Nación", "".join(partes))
 
 

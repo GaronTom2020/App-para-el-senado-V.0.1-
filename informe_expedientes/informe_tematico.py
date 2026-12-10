@@ -12,6 +12,7 @@ from .autoria import AVISO as AVISO_AUTORIA
 from .contenido import Fragmento
 from .informe_docx import SERIF, _bordes_tabla, _borde_celda, _Escritor, _hipervinculo, _margenes_celdas, _sombrear
 from .informe_html import ESTILOS, celda_autoria, membrete_html, sumario_corto
+from .nota_metodo import nota
 from .tematico import ETAPA, Item, ResultadoTematico, resumen, resumen_tipos
 from .util import fmt_fecha, limpiar, sin_acentos
 
@@ -91,7 +92,8 @@ def _metodo(res: ResultadoTematico) -> str:
         texto += " La etapa de cada expediente se deduce de su ficha pública."
     if res.busco_reuniones:
         texto += " Las reuniones son las publicadas por las comisiones del giro."
-    return texto + " Verificá los datos en la fuente antes de usarlos en un trámite oficial."
+    return (texto + " Verificá los datos en la fuente antes de usarlos en un trámite oficial. "
+            + nota("tema"))
 
 
 # ===================================================================== HTML
