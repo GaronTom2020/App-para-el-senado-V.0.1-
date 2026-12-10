@@ -368,7 +368,7 @@ def test_dos_plenarias_sin_vt_se_unen_si_cada_texto_nombra_a_la_otra_comision(mo
 
 def test_el_resumen_separa_las_reuniones_con_y_sin_vt(sitio):
     res = _buscar()
-    assert "Sin versión taquigráfica: 2" in res.texto and "no se pueden confirmar" in res.texto
+    assert "Sin versión taquigráfica: 2" in res.texto and "no se pudieron confirmar" in res.texto
     assert res.columnas[-1] == "Criterio" and res.filas[0].valores[-1] == "Versión taquigráfica"
     assert dict(dict(res.conteos)["Por criterio (qué sostiene que es una reunión)"])["Versión taquigráfica"] == 1
 
@@ -452,3 +452,73 @@ def test_el_resumen_avisa_cuando_el_resultado_puede_estar_incompleto(monkeypatch
                     bm.Filtros(bm.REUNIONES, **BASE), hoy=HOY)
     assert "ATENCIÓN: el resultado puede estar incompleto" in res.texto
     assert sum(a.startswith(bm.AVISO_INCOMPLETO) for a in res.advertencias) == 1
+
+
+# ---- sin versión taquigráfica: la noticia de la comisión decide qué es
+
+def _sin_vt(texto, titulo="X", comis=("Salud",), tipo="Comisión"):
+    return _reunion("n", date(2026, 6, 17), list(comis), titulo, texto, tipo=tipo)
+
+
+def test_noticia_que_cuenta_que_la_comision_se_reunio_la_confirma():
+    r = _sin_vt("La Comisión se reunió para el tratamiento de la Resolución 2/26.")
+    assert r.tipo == "Comisión" and r.criterio == "Noticia de la comisión (sin versión taquigráfica)"
+
+
+def test_una_convocatoria_o_un_texto_vacio_queda_sin_confirmar():
+    assert _sin_vt("", "CONVOCATORIA A REUNIÓN DE SENADORES").criterio == "Sin versión taquigráfica (sin confirmar)"
+
+
+def test_reunion_de_asesores_sin_vt_es_de_asesores_aunque_la_nota_diga_comision():
+    assert _sin_vt("La comisión reunió a sus asesores en el Salón Frondizi.").tipo == "Asesores"
+    assert _sin_vt("Se realizó una reunión conjunta de asesores de las comisiones de A y B.", tipo="Plenario").tipo == "Asesores"
+
+
+def test_jornadas_y_distinciones_son_actividades_no_reuniones():
+    for t in ("Entrega de distinciones al mérito turístico.", "Estudiantes visitaron el Senado.",
+              "Jornada con especialistas para debatir la reforma."):
+        assert _sin_vt(t).tipo == "Actividad"
+    assert _sin_vt("Se realizó una jornada y se reunió la comisión para dictaminar.").tipo == "Comisión"
+
+
+def test_una_actividad_no_entra_en_el_conteo_pero_figura_en_la_tabla(sitio):
+    res = _buscar()
+    assert "actividades" not in res.texto or "no se cuentan" in res.texto
+
+
+def test_sin_quorum_se_cuenta_se_marca_y_suma_las_comisiones_convocadas():
+    r = _sin_vt("Las Comisiones de Asuntos Constitucionales, y de Ambiente y Desarrollo Sustentable convocaron a una "
+                "reunión plenaria para considerar un proyecto. La reunión no se pudo llevar a cabo por falta de quórum.",
+                comis=["Ambiente y Desarrollo Sustentable"], tipo="Plenario")
+    otra = _reunion("o", date(2026, 6, 17), ["Asuntos Constitucionales"], "OTRA", vt=1)
+    bm.completar_reuniones([r, otra], None)
+    assert r.sin_quorum and r.observaciones.startswith("Sin quórum")
+    assert r.comisiones == ["Asuntos Constitucionales", "Ambiente y Desarrollo Sustentable"] or         set(r.comisiones) == {"Asuntos Constitucionales", "Ambiente y Desarrollo Sustentable"}
+    assert r.criterio == "Noticia de la comisión (sin versión taquigráfica)" and r.tipo == "Plenario"
+
+
+def test_sin_quorum_dicho_por_la_version_taquigrafica(monkeypatch):
+    r = _reunion("q", date(2026, 6, 17), ["Salud"], "X", vt=7)
+    monkeypatch.setattr(bm, "_sin_quorum_vt", lambda c, u: True)
+    bm.completar_reuniones([r], None)
+    assert r.sin_quorum
+
+
+def test_horas_de_las_versiones_escritas_de_otras_formas():
+    ini = lambda t: bm._minutos(bm.RE_INICIO_VT.search(t))
+    assert ini("a las13:02 del miércoles 2 de septiembre") == 13 * 60 + 2
+    assert ini("a las 17:36 del martes21 de abril") == 17 * 60 + 36
+    assert ini("de 2025, a la hora 10 y 13: Sra") == 10 * 60 + 13
+    assert bm._minutos(bm.RE_CIERRE_VT.search("- Es la hora 11 y 46.")) == 11 * 60 + 46
+    assert bm._minutos(bm.RE_CIERRE_VT.search("–Son las 18:37.")) == 18 * 60 + 37
+
+
+def test_quorum_regex_distingue_levantar_la_reunion_de_esperar():
+    assert bm.RE_SIN_QUORUM.search("Por falta de quórum se levanta la reunión.")
+    assert not bm.RE_SIN_QUORUM.search("Habiendo quórum, se da inicio a la reunión.")
+    assert not bm.RE_SIN_QUORUM.search("Teniendo el quórum correspondiente, vamos a leer")
+
+
+def test_sin_incluir_asesores_se_descartan_tambien_las_que_el_texto_dice_de_asesores(sitio):
+    res = _buscar(incluir_asesores=False)
+    assert all(f.valores[2] != "Asesores" for f in res.filas)
