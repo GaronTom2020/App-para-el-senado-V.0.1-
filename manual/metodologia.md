@@ -7,26 +7,18 @@ No lleva cifras de un período: esas van en «Cifras de referencia» (manual/cif
 
 # Resumen ejecutivo
 
-El programa lee información pública de `senado.gob.ar` y `hcdn.gob.ar`. Cada dato es **oficial** (se copia tal cual), **derivado** (resulta de aplicar una regla) o **contabilizado** (un total). La regla de cada uno está en los capítulos siguientes.
+El programa lee información pública de `senado.gob.ar` y `hcdn.gob.ar`, aplica reglas fijas y entrega informes cuyas filas enlazan a la página de origen. Lo más relevante de cómo calcula:
 
-<div class="ejecutivo" markdown="1">
+- **Situación:** se deduce de la ficha probando reglas en un orden fijo (sancionado, aprobado o rechazado, votación no registrada, caducado, en comisión, con dictamen); gana la primera que se cumple.
+- **Caducidad:** según la Ley 13.640 y la resolución DR-418/91, un proyecto sin sanción caduca al terminar el año siguiente al de su ingreso, y con media sanción tiene un año más. Si la ficha trae la fecha, se usa esa.
+- **Cohesión:** de los senadores presentes de un grupo, el porcentaje que votó como la mayoría del grupo. Quién es oficialismo u oposición lo define el usuario.
+- **Contraste con Diputados:** en proyectos de ley, solo se usa el proyecto de Diputados que coincide con la ficha en una orden del día o en el número de ley; si las fuentes difieren, manda la ficha y la diferencia se anota.
+- **Modificaciones del recinto:** lectura automática de la versión taquigráfica; cuentan los textos entre comillas de 80 caracteres o más que lee el Secretario o que se aceptan. Se verifica en la fuente.
+- **Temas:** se buscan las palabras de un eje en el extracto de cada expediente, como comienzo de palabra y sin tildes. El resultado es una lista de candidatos.
+- **Asuntos entrados y novedades:** los Diarios de Asuntos Entrados posteriores al último revisado, más los que todavía no figuran en uno; y la comparación de cada expediente con su «foto» anterior.
+- **Reuniones de comisión:** se cuentan versiones taquigráficas distintas, no notas; una plenaria cuenta una vez en el total y una vez en cada comisión.
 
-| Dato | Clase | Fuente oficial | Confiabilidad |
-|---|---|---|---|
-| Ficha del expediente | Oficial | Ficha del Senado | Alta |
-| Situación y caducidad | Derivada | Ficha; Ley 13.640; DR-418/91 | Media a alta |
-| Votos y cohesión | Oficial y derivada | Actas de votación y padrón de senadores | Alta |
-| Oficialismo y oposición | Criterio del usuario | — | No comparable entre usuarios |
-| Contraste con Diputados | Oficial | Buscador de proyectos de Diputados | Media a alta |
-| Votaciones y modificaciones del recinto | Derivada | Versión taquigráfica | Media: se verifica en la fuente |
-| Expedientes de un tema | Derivada | Buscador avanzado del Senado | Media |
-| Asuntos entrados | Oficial | Diario de Asuntos Entrados | Alta |
-| Novedades y relacionados | Derivada | Ficha, dictamen y Diputados | Media a alta |
-| Reuniones de comisión | Contabilizada | Notas y versiones taquigráficas | Media a alta, con intervalo |
-
-</div>
-
-Los informes no son un registro oficial: cada fila lleva el enlace a la página de donde sale, y ante un trámite oficial el dato se verifica allí. Las cifras de un período se publican aparte, en «Cifras de referencia».
+Cada dato es **oficial** (se copia), **derivado** (resulta de una regla) o **contabilizado** (un total), y los dos últimos valen lo que su regla. Los informes no son un registro oficial: ante un trámite, el dato se verifica en la fuente. Las cifras de un período se publican en «Cifras de referencia».
 
 
 # Cómo funciona el programa
@@ -81,6 +73,23 @@ Todo pedido pasa por un único módulo, `cliente.py`. Deja 0,3 segundos entre pe
 
 La situación es información derivada: se deduce de la ficha del expediente probando las reglas en orden y quedándose con la primera que se cumple. El orden es: sancionado como ley, aprobado o rechazado por el Senado, votación todavía no registrada, caducado o archivado, en comisión, con dictamen. Ese orden evita que un dato faltante aparente un estado más avanzado.
 
+<div class="junto" markdown="1">
+
+<figure>
+<svg viewBox="0 0 640 96" width="100%" role="img" aria-label="Orden de las reglas de situación" font-family="Calibri, Arial, sans-serif" font-size="11">
+<defs><marker id="q" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1A64AB"/></marker></defs>
+<g stroke="#1A64AB" stroke-width="1.2" fill="#E6EEF9"><rect x="4" y="8" width="98" height="50" rx="3"/><rect x="111" y="8" width="98" height="50" rx="3"/><rect x="218" y="8" width="98" height="50" rx="3"/><rect x="325" y="8" width="98" height="50" rx="3"/><rect x="432" y="8" width="98" height="50" rx="3"/><rect x="539" y="8" width="97" height="50" rx="3"/></g>
+<g fill="none" stroke="#1A64AB" stroke-width="1.4" marker-end="url(#q)"><path d="M102,33 H109"/><path d="M209,33 H216"/><path d="M316,33 H323"/><path d="M423,33 H430"/><path d="M530,33 H537"/></g>
+<g fill="#5A6478" text-anchor="middle"><text x="53" y="21">1.º</text><text x="160" y="21">2.º</text><text x="267" y="21">3.º</text><text x="374" y="21">4.º</text><text x="481" y="21">5.º</text><text x="587" y="21">6.º</text></g>
+<g fill="#0B3D7C" text-anchor="middle" font-weight="700"><text x="53" y="36">Sancionado</text><text x="160" y="36">Aprobado o</text><text x="267" y="36">Votación aún</text><text x="374" y="36">Caducado o</text><text x="481" y="36">En comisión</text><text x="587" y="36">Con dictamen</text></g>
+<g fill="#292F3D" text-anchor="middle"><text x="53" y="50">como ley</text><text x="160" y="50">rechazado</text><text x="267" y="50">no registrada</text><text x="374" y="50">archivado</text></g>
+<text x="4" y="84" fill="#292F3D">Se prueban en este orden y <tspan font-weight="700">gana la primera que se cumple</tspan>: un dato faltante nunca aparenta un estado más avanzado.</text>
+</svg>
+<figcaption><b>Figura 3.</b> Orden en que se prueban las reglas de situación.</figcaption>
+</figure>
+
+</div>
+
 ### Caducidad
 
 Para los proyectos de ley rige la Ley 13.640 y sus modificatorias:
@@ -109,7 +118,7 @@ La lista de vencimientos ordena los expedientes por los días que faltan para su
 <g stroke="#0B3D7C" stroke-width="1.4"><path d="M64 18V30"/><path d="M233 18V30"/><path d="M523 18V30"/></g>
 <g fill="#0B3D7C" text-anchor="middle" font-weight="700"><text x="64" y="14">10 días</text><text x="233" y="14">40 días</text><text x="523" y="14">90 días</text></g>
 </svg>
-<figcaption><b>Figura 3.</b> Un proyecto que caduca en 10 días sale en rojo y negrita; en 40, en rojo; en 90, sin marca.</figcaption>
+<figcaption><b>Figura 4.</b> Un proyecto que caduca en 10 días sale en rojo y negrita; en 40, en rojo; en 90, sin marca.</figcaption>
 </figure>
 
 </div>
@@ -131,7 +140,7 @@ Con eso se mide qué tan unido votó un grupo. La **cohesión** responde a esta 
 <g fill="#0B3D7C" text-anchor="middle"><text x="160" y="72">6 a favor (azul oscuro)</text><text x="364" y="72">2 en contra (celeste)</text><text x="448" y="72">1 abstención</text><text x="508" y="86" fill="#5A6478">1 ausente (no cuenta)</text></g>
 <text x="20" y="108" fill="#292F3D">Cohesión = opción más votada ÷ presentes = 6 ÷ 9 = <tspan font-weight="700">66,7 %</tspan>. Los otros 3 presentes votaron distinto y se listan aparte.</text>
 </svg>
-<figcaption><b>Figura 4.</b> Un bloque de 10 senadores.</figcaption>
+<figcaption><b>Figura 5.</b> Un bloque de 10 senadores.</figcaption>
 </figure>
 
 El resultado se lee así: 100 % quiere decir que todos los presentes votaron lo mismo, y cuanto más bajo, más dividido estuvo el grupo. La cuenta paso a paso está en la sección «Ecuaciones y cálculos». Quién es oficialismo y quién oposición lo define el usuario, como se explica a continuación.
@@ -144,6 +153,22 @@ El Senado no publica quién es oficialismo u oposición y el programa tampoco lo
 En los **proyectos de ley**, el programa consulta además el buscador de Diputados (`hcdn.gob.ar`), porque la ficha del Senado a veces registra tarde la media sanción, el pase o el veto.
 
 **Cómo ubica el proyecto.** Si vino de Diputados, usa el número que da la ficha. Si es del Senado o del Poder Ejecutivo, Diputados le pone su propio número (PE-159/25 figura allí como 0065-S-2025) y nadie publica la equivalencia; entonces busca por el número del Senado escrito al modo de Diputados (S-1234/24 es 1234-S-2024), por orden del día y por número de ley, y **solo acepta un proyecto que coincida con la ficha en una orden del día o en el número de ley**. Si ninguno coincide, no afirma nada.
+
+<div class="junto" markdown="1">
+
+<figure>
+<svg viewBox="0 0 640 150" width="100%" role="img" aria-label="Cómo se acepta un proyecto de Diputados" font-family="Calibri, Arial, sans-serif" font-size="11">
+<defs><marker id="d" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1A64AB"/></marker></defs>
+<g stroke="#1A64AB" stroke-width="1.2"><rect x="4" y="8" width="180" height="46" rx="3" fill="#E6EEF9"/><rect x="230" y="8" width="180" height="46" rx="3" fill="#E6EEF9"/><rect x="456" y="8" width="180" height="46" rx="3" fill="#E6EEF9"/>
+<rect x="230" y="96" width="180" height="46" rx="3" fill="#DFF3E6" stroke="#2F8F57"/><rect x="456" y="96" width="180" height="46" rx="3" fill="#FBE9E7" stroke="#B3261E"/></g>
+<g fill="none" stroke="#1A64AB" stroke-width="1.4" marker-end="url(#d)"><path d="M184,31 H228"/><path d="M410,31 H454"/><path d="M546,54 V94"/><path d="M546,74 H320 V94"/></g>
+<g fill="#0B3D7C" text-anchor="middle" font-weight="700"><text x="94" y="27">Ficha del Senado</text><text x="320" y="27">Buscador de Diputados</text><text x="546" y="27">¿Coincide con la ficha?</text><text x="320" y="115">Sí: se usa</text><text x="546" y="115">No: no se usa</text></g>
+<g fill="#292F3D" text-anchor="middle"><text x="94" y="42">órdenes del día y ley</text><text x="320" y="42">por número, OD y ley</text><text x="546" y="42">una OD o el número de ley</text><text x="320" y="129">la ficha manda; la diferencia se anota</text><text x="546" y="129">no se afirma nada</text></g>
+</svg>
+<figcaption><b>Figura 6.</b> Un proyecto de Diputados se acepta solo si coincide con la ficha en un dato oficial.</figcaption>
+</figure>
+
+</div>
 
 **Qué compara.** Giros, dictámenes, trámite y número de ley, y los artículos modificados o rechazados cuando el movimiento los nombra. Desde noviembre de 2026 el buscador no informa la cámara de cada movimiento y el programa no la adivina. **Si difieren**, manda la ficha: Diputados solo completa lo que falta, la diferencia se anota en la situación y, si los números de ley no coinciden, no se corrige ninguno y se avisa.
 # Cómo se arman los informes
@@ -172,7 +197,7 @@ Las modificaciones se leen del texto con esta regla:
 <g fill="#292F3D" text-anchor="middle"><text x="71" y="44">(PDF de la sesión)</text><text x="238" y="44">numerados</text><text x="405" y="44">(por orden del día)</text><text x="570" y="44">de 80 caracteres o más</text>
 <text x="350" y="119" font-weight="700">En negrita</text><text x="350" y="133">lo lee el Secretario o se acepta</text><text x="546" y="119" font-weight="700">No aceptadas</text><text x="546" y="133">se listan sin su texto</text></g>
 </svg>
-<figcaption><b>Figura 5.</b> De la versión taquigráfica a las modificaciones que figuran en negrita.</figcaption>
+<figcaption><b>Figura 7.</b> De la versión taquigráfica a las modificaciones que figuran en negrita.</figcaption>
 </figure>
 
 1. Se buscan los textos entre comillas de **80 caracteres o más**, salvo los que siguen a «dice:» (el texto que se reemplaza).
@@ -199,14 +224,6 @@ Se busca **solo en el extracto**, la frase con que el Senado describe cada exped
 1. **Se le pide al Senado** el buscador avanzado, una vez por año y por palabra (con y sin tildes), y se descarga la planilla completa. Con el modo «todas» se pide solo la palabra más larga.
 2. **Se filtra en el programa.** Sin distinguir tildes ni mayúsculas, cada palabra se busca como **comienzo de palabra**. Se aplican años, origen y tipo; se descarta todo extracto con una palabra excluida; y entra el que tenga alguna palabra («alguna») o todas («todas»). Las palabras encontradas quedan marcadas en el informe.
 
-### Límites
-
-- «universidad» encuentra «universidades» pero no «universitaria»: cada eje lista las formas que interesan.
-- **Falsos positivos:** la palabra sirve para otra cosa («penal» encuentra «penalización»). Para eso están las exclusiones.
-- **Falsos negativos:** el extracto no usa ninguna palabra del eje, aunque el proyecto sea del tema.
-
-El resultado es una **lista de candidatos para revisar**, no una clasificación definitiva.
-
 <div class="junto" markdown="1">
 
 **Ejemplo.** Eje «Consumo» (palabras «consumidor», «consumidores», «consumo»; se excluyen «consumo problemático», «consumo de sustancias» y «consumo de alcohol»), con cuatro extractos ilustrativos:
@@ -218,12 +235,21 @@ El resultado es una **lista de candidatos para revisar**, no una clasificación 
 <g fill="#292F3D"><text x="6" y="42">A. «Modifica la ley de defensa del consumidor»</text><text x="6" y="68">B. «Prevención del consumo problemático de sustancias»</text><text x="6" y="94">C. «Declara de interés el consumo de yerba mate»</text><text x="6" y="120">D. «Protege a usuarios de servicios financieros»</text></g>
 <g font-weight="700"><text x="372" y="42" fill="#2F8F57">Entra: «consumidor»</text><text x="372" y="68" fill="#B3261E">Afuera: excluido «consumo problemático»</text><text x="372" y="94" fill="#2F8F57">Entra: «consumo» (falso positivo)</text><text x="372" y="120" fill="#B3261E">Afuera: ninguna palabra del eje</text></g>
 </svg>
-<figcaption><b>Figura 6.</b> Entran 2 de 4: C no es del tema y D, que sí lo es, queda afuera.</figcaption>
+<figcaption><b>Figura 8.</b> Entran 2 de 4: C no es del tema y D, que sí lo es, queda afuera.</figcaption>
 </figure>
 
 Con el modo «todas», el eje «Transferencia de inmuebles» exige «transfiere» e «inmueble»: «Transfiérese a título gratuito un inmueble…» entra; «Autoriza la venta de un inmueble» no.
 
 </div>
+
+### Límites
+
+- «universidad» encuentra «universidades» pero no «universitaria»: cada eje lista las formas que interesan.
+- **Falsos positivos:** la palabra sirve para otra cosa («penal» encuentra «penalización»). Para eso están las exclusiones.
+- **Falsos negativos:** el extracto no usa ninguna palabra del eje, aunque el proyecto sea del tema.
+
+El resultado es una **lista de candidatos para revisar**, no una clasificación definitiva.
+
 
 ## Asuntos entrados y Resumen diario
 
@@ -235,7 +261,23 @@ La fuente es el **Diario de Asuntos Entrados (DAE) digital** del Senado, numerad
 
 **Asuntos «sin DAE».** Algunos tardan en publicarse en un DAE o no se publican nunca (por ejemplo, copias de cortesía de mensajes de la Jefatura de Gabinete). Por eso se consulta también la búsqueda avanzada del año: los expedientes de origen S, PE y CD con número **mayor al último publicado en un DAE** se completan con su ficha y entran como «Sin asignar» (hasta 120 por revisión).
 
-**Ejemplo.** Si la última revisión llegó al DAE 83/2026 y hoy el último es el 86/2026, se leen el 86, el 85 y el 84. Si el mayor PE publicado en un DAE es el PE-360/26 y la búsqueda avanzada devuelve el PE-361/26, se lee su ficha y entra como «Sin asignar».
+<div class="junto" markdown="1">
+
+**Ejemplo.** La última revisión llegó al DAE 83/2026 y hoy el último publicado es el 86/2026:
+
+<figure>
+<svg viewBox="0 0 640 124" width="100%" role="img" aria-label="Ejemplo de asuntos entrados" font-family="Calibri, Arial, sans-serif" font-size="11">
+<g stroke-width="1.2"><rect x="4" y="8" width="146" height="42" rx="3" fill="#EEF1F6" stroke="#9AA6B8"/><rect x="166" y="8" width="146" height="42" rx="3" fill="#E6EEF9" stroke="#1A64AB"/><rect x="328" y="8" width="146" height="42" rx="3" fill="#E6EEF9" stroke="#1A64AB"/><rect x="490" y="8" width="146" height="42" rx="3" fill="#E6EEF9" stroke="#1A64AB"/>
+<rect x="4" y="78" width="632" height="38" rx="3" fill="#FFF6E0" stroke="#E0A030"/></g>
+<g fill="#0B3D7C" text-anchor="middle" font-weight="700"><text x="77" y="27">DAE 83/2026</text><text x="239" y="27">DAE 84/2026</text><text x="401" y="27">DAE 85/2026</text><text x="563" y="27">DAE 86/2026</text></g>
+<g fill="#292F3D" text-anchor="middle"><text x="77" y="41">ya revisado</text><text x="239" y="41">se lee</text><text x="401" y="41">se lee</text><text x="563" y="41">se lee</text></g>
+<text x="12" y="94" fill="#292F3D"><tspan font-weight="700">Sin DAE:</tspan> el PE-361/26 supera al último PE publicado en un DAE (el PE-360/26).</text>
+<text x="12" y="108" fill="#292F3D">Se lee su ficha y entra como «Sin asignar».</text>
+</svg>
+<figcaption><b>Figura 9.</b> Qué se lee en una revisión de asuntos entrados (números de ejemplo).</figcaption>
+</figure>
+
+</div>
 
 ### Resumen diario
 
@@ -244,6 +286,24 @@ Es opcional y lo configura cada usuario: una tarea programada de Windows lo arma
 ## Lista de seguimiento y expedientes relacionados
 
 La lista guarda los expedientes que el usuario quiere revisar seguido. De cada uno conserva una **foto** de su último estado conocido: situación, giros, órdenes del día, sanción, votaciones, movimientos en Diputados, reuniones, caducidad y relacionados. Al revisar, el programa arma el informe de nuevo y **compara la foto nueva con la anterior**: hay una novedad cuando algo se agregó o cambió (otra situación, un giro o un dictamen nuevo, una votación, un movimiento en Diputados, una reunión). Si falta menos de 60 días para la caducidad, se avisa en cada revisión. La primera revisión no tiene con qué compararse y no cuenta como novedad.
+
+<div class="junto" markdown="1">
+
+<figure>
+<svg viewBox="0 0 640 112" width="100%" role="img" aria-label="Comparación de fotos" font-family="Calibri, Arial, sans-serif" font-size="11">
+<defs><marker id="g" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1A64AB"/></marker></defs>
+<g stroke-width="1.2"><rect x="4" y="8" width="190" height="92" rx="3" fill="#EEF1F6" stroke="#9AA6B8"/><rect x="214" y="8" width="190" height="92" rx="3" fill="#E6EEF9" stroke="#1A64AB"/><rect x="446" y="8" width="190" height="92" rx="3" fill="#DFF3E6" stroke="#2F8F57"/></g>
+<path d="M404,54 H444" stroke="#1A64AB" stroke-width="1.4" fill="none" marker-end="url(#g)"/>
+<g fill="#0B3D7C" font-weight="700"><text x="14" y="26">Foto anterior</text><text x="224" y="26">Foto nueva</text><text x="456" y="26">Novedades</text></g>
+<g fill="#292F3D"><text x="14" y="46">Situación: En comisión</text><text x="14" y="62">Giros: 2</text><text x="14" y="78">Órdenes del día: ninguna</text>
+<text x="224" y="46">Situación: Con dictamen</text><text x="224" y="62">Giros: 2</text><text x="224" y="78">Órdenes del día: 413/26</text>
+<text x="456" y="46">Cambió la situación</text><text x="456" y="62">Dictamen nuevo: OD 413/26</text><text x="456" y="78" fill="#5A6478">Giros: sin cambios (no se informa)</text></g>
+<text x="404" y="46" fill="#5A6478" text-anchor="end">se compara</text>
+</svg>
+<figcaption><b>Figura 10.</b> Cada revisión se compara con la foto anterior: solo lo que cambió es novedad (valores de ejemplo).</figcaption>
+</figure>
+
+</div>
 
 Los **expedientes relacionados** son los que se trataron junto con el que se mira. Se reconocen por siete pistas, de la más fuerte a la más débil: la misma orden del día; el dictamen que los «considera» en conjunto; la ficha o Diputados que los registran como tratados en conjunto; el dictamen, la ficha o Diputados que dicen que se los tuvo «a la vista»; la cita en las observaciones de la ficha; el temario de la misma reunión de comisión (si tiene entre dos y ocho expedientes); y la cita en el mensaje del Poder Ejecutivo. Cada relacionado se muestra con su relación más fuerte.
 
@@ -278,7 +338,7 @@ Las comisiones X, Y y Z publican cada una una nota el mismo día. X e Y hicieron
 <text x="4" y="172" fill="#292F3D">A y B abren y cierran en el mismo minuto: son copias de <tspan font-weight="700">una sola plenaria</tspan>. C es otra reunión, aunque se superponga con A y B.</text>
 <text x="4" y="192" fill="#0B3D7C" font-weight="700">Total: 2 reuniones. &#160;Por comisión: X 1, Y 1, Z 1 (suman 3, porque la plenaria cuenta en X y en Y).</text>
 </svg>
-<figcaption><b>Figura 7.</b> Tres notas, tres archivos, dos reuniones.</figcaption>
+<figcaption><b>Figura 11.</b> Tres notas, tres archivos, dos reuniones.</figcaption>
 </figure>
 
 ## Cómo se reconocen las copias
@@ -310,7 +370,7 @@ El conteo de reuniones es el cálculo más delicado y el que más se midió: sus
 <g fill="#1A64AB"><circle cx="249" cy="56" r="5"/><circle cx="531" cy="104" r="5"/></g>
 <g fill="#0B3D7C"><text x="340" y="60">1,9 a 14,9 %</text><text x="360" y="108">75,9 a 97,9 %</text></g>
 </svg>
-<figcaption><b>Figura 9.</b> Valor medido (punto) e intervalo de Wilson al 95 % (línea).</figcaption>
+<figcaption><b>Figura 13.</b> Valor medido (punto) e intervalo de Wilson al 95 % (línea).</figcaption>
 </figure>
 
 - **Copias con contenido distinto:** de 55 VT, 3 eran copias de otra reunión (5,5 %). Las 3 se detectaron por la hora y no hubo uniones falsas.
@@ -334,13 +394,12 @@ Las cuentas que sostienen los resultados se presentan como siete ecuaciones nume
 
 Mide qué tan unido votó un grupo de senadores. Si todos votaron lo mismo, la cohesión es 100 %.
 
-<div class="ecuacion"><div class="f"><math display="block"><mi>C</mi><mo>=</mo><mfrac><mrow><mrow><mi>máx</mi><mo>(</mo><mi>A</mi><mo>,</mo><mi>E</mi><mo>,</mo><mi>F</mi><mo>)</mo></mrow></mrow><mrow><mi>P</mi></mrow></mfrac><mo>×</mo><mn>100</mn></math></div><div class="n">(1)</div></div>
-
-<p class="donde">donde <b>C</b> es la cohesión (en %); <b>A</b>, <b>E</b> y <b>F</b> son las abstenciones, los votos en contra y los votos a favor del grupo (el signo «máx» toma el mayor de los tres); y <b>P</b> son los presentes (los ausentes no cuentan).</p>
+<div class="ecuacion"><div class="f">{{tex: C = \dfrac{\mathrm{m\acute{a}x}(A,\,E,\,F)}{P} \times 100 }}</div><div class="n">(1)</div></div>
+<div class="donde"><span class="w">donde</span><dl><dt>C</dt><dd>cohesión, en %</dd><dt>A, E, F</dt><dd>abstenciones, votos en contra y votos a favor del grupo</dd><dt>máx</dt><dd>toma el mayor de los tres</dd><dt>P</dt><dd>presentes; los ausentes no cuentan</dd></dl></div>
 
 </div>
 
-**Paso a paso.** (1) Restá los ausentes para tener los presentes. (2) Contá los votos a favor, en contra y las abstenciones. (3) Quedate con el número mayor. (4) Dividilo por los presentes y pasalo a porcentaje.
+**Paso a paso.** a) Restá los ausentes para tener los presentes. b) Contá los votos a favor, en contra y las abstenciones. c) Quedate con el número mayor. d) Dividilo por los presentes y pasalo a porcentaje.
 
 **Ejemplo.** Bloque de 10 senadores, 1 ausente, 6 a favor, 2 en contra, 1 abstención: *P* = 10 − 1 = 9; *A* = 1, *E* = 2 y *F* = 6, así que máx(1, 2, 6) = 6; *C* = 6 ÷ 9 × 100 = **66,7 %**. Los otros 3 presentes votaron distinto y se listan aparte.
 
@@ -350,15 +409,14 @@ Mide qué tan unido votó un grupo de senadores. Si todos votaron lo mismo, la c
 
 Una plenaria es una sola reunión, pero cada comisión participante la cuenta como suya; por eso la suma de todas las comisiones supera al total.
 
-<div class="ecuacion"><div class="f"><math display="block"><mi>S</mi><mo>=</mo><mi>T</mi><mo>+</mo><munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mi>m</mi></munderover><mo>(</mo><msub><mi>k</mi><mi>j</mi></msub><mo>−</mo><mn>1</mn><mo>)</mo></math></div><div class="n">(2)</div></div>
-
-<p class="donde">donde <b>S</b> es la suma por comisión; <b>T</b>, el total de reuniones distintas; <b>m</b>, la cantidad de plenarias; <b>k<sub>j</sub></b>, la cantidad de comisiones de la plenaria <i>j</i>; y <b>Σ</b> indica «sumá lo que sigue para todas las plenarias, de la 1 a la <i>m</i>».</p>
+<div class="ecuacion"><div class="f">{{tex: S = T + \sum_{j=1}^{m}\left(k_j - 1\right) }}</div><div class="n">(2)</div></div>
+<div class="donde"><span class="w">donde</span><dl><dt>S</dt><dd>suma por comisión</dd><dt>T</dt><dd>total de reuniones distintas</dd><dt>m</dt><dd>cantidad de plenarias</dd><dt>k<sub>j</sub></dt><dd>cantidad de comisiones de la plenaria <i>j</i></dd><dt>Σ</dt><dd>«sumá lo que sigue para todas las plenarias, de la 1 a la <i>m</i>»</dd></dl></div>
 
 </div>
 
-**Paso a paso.** (1) Contá las reuniones distintas: es *T*. (2) A cada plenaria restale 1 a su cantidad de comisiones. (3) Sumá esos resultados a *T*.
+**Paso a paso.** a) Contá las reuniones distintas: es *T*. b) A cada plenaria restale 1 a su cantidad de comisiones. c) Sumá esos resultados a *T*.
 
-**Ejemplo.** En la figura 7 hay *T* = 2 reuniones y una plenaria con *k* = 2: *S* = 2 + (2 − 1) = **3**, igual que X 1 + Y 1 + Z 1. Que *S* supere a *T* es lo esperado.
+**Ejemplo.** En la figura 11 hay *T* = 2 reuniones y una plenaria con *k* = 2: *S* = 2 + (2 − 1) = **3**, igual que X 1 + Y 1 + Z 1. Que *S* supere a *T* es lo esperado.
 
 <div class="junto" markdown="1">
 
@@ -367,20 +425,16 @@ Una plenaria es una sola reunión, pero cada comisión participante la cuenta co
 Cuando se revisan pocos casos, el porcentaje obtenido no es el valor exacto del total. El intervalo da dos números entre los cuales, con un 95 % de seguridad, está el valor verdadero: más ancho con pocos casos, más angosto con muchos.
 
 <div class="grupo">
-<div class="ecuacion"><div class="f"><math display="block"><mi>p</mi><mo>=</mo><mfrac><mrow><mi>x</mi></mrow><mrow><mi>n</mi></mrow></mfrac></math></div><div class="n">(3)</div></div>
-
-<div class="ecuacion"><div class="f"><math display="block"><mi>c</mi><mo>=</mo><mfrac><mrow><mi>p</mi><mo>+</mo><mfrac><mrow><msup><mi>z</mi><mn>2</mn></msup></mrow><mrow><mn>2</mn><mi>n</mi></mrow></mfrac></mrow><mrow><mn>1</mn><mo>+</mo><mfrac><mrow><msup><mi>z</mi><mn>2</mn></msup></mrow><mrow><mi>n</mi></mrow></mfrac></mrow></mfrac></math></div><div class="n">(4)</div></div>
-
-<div class="ecuacion"><div class="f"><math display="block"><mi>h</mi><mo>=</mo><mfrac><mrow><mi>z</mi><mo>·</mo><msqrt><mfrac><mrow><mi>p</mi><mo>(</mo><mn>1</mn><mo>−</mo><mi>p</mi><mo>)</mo></mrow><mrow><mi>n</mi></mrow></mfrac><mo>+</mo><mfrac><mrow><msup><mi>z</mi><mn>2</mn></msup></mrow><mrow><mn>4</mn><msup><mi>n</mi><mn>2</mn></msup></mrow></mfrac></msqrt></mrow><mrow><mn>1</mn><mo>+</mo><mfrac><mrow><msup><mi>z</mi><mn>2</mn></msup></mrow><mrow><mi>n</mi></mrow></mfrac></mrow></mfrac></math></div><div class="n">(5)</div></div>
-
-<div class="ecuacion"><div class="f"><math display="block"><mi>IC</mi><mo>=</mo><mo>[</mo><mi>c</mi><mo>−</mo><mi>h</mi><mo>;</mo><mi>c</mi><mo>+</mo><mi>h</mi><mo>]</mo></math></div><div class="n">(6)</div></div>
+<div class="ecuacion"><div class="f">{{tex: p = \dfrac{x}{n} }}</div><div class="n">(3)</div></div>
+<div class="ecuacion"><div class="f">{{tex: c = \dfrac{p + \dfrac{z^2}{2n}}{1 + \dfrac{z^2}{n}} }}</div><div class="n">(4)</div></div>
+<div class="ecuacion"><div class="f">{{tex: h = \dfrac{z\,\sqrt{\dfrac{p\,(1-p)}{n} + \dfrac{z^2}{4n^2}}}{1 + \dfrac{z^2}{n}} }}</div><div class="n">(5)</div></div>
+<div class="ecuacion"><div class="f">{{tex: \mathrm{IC} = \left[\,c - h\,;\ c + h\,\right] }}</div><div class="n">(6)</div></div>
 </div>
-
-<p class="donde">donde <b>n</b> son los casos revisados; <b>x</b>, los casos que cumplen lo que se mide; <b>p</b>, la proporción (0,055 equivale a 5,5 %); <b>z</b> = 1,96, un número fijo para el 95 %; <b>c</b> es el centro, <b>h</b> el semiancho e <b>IC</b> el intervalo de confianza. Las ecuaciones (3) a (6) son una sola cuenta en cuatro pasos.</p>
+<div class="donde"><span class="w">donde</span><dl><dt>n</dt><dd>casos revisados</dd><dt>x</dt><dd>casos que cumplen lo que se mide</dd><dt>p</dt><dd>proporción (0,055 equivale a 5,5 %)</dd><dt>z</dt><dd>1,96, número fijo para el 95 %</dd><dt>c</dt><dd>centro del intervalo</dd><dt>h</dt><dd>semiancho del intervalo</dd><dt>IC</dt><dd>intervalo de confianza; las ecuaciones (3) a (6) son una sola cuenta en cuatro pasos</dd></dl></div>
 
 </div>
 
-**Paso a paso.** (1) Calculá *p* con la ecuación (3). (2) Calculá *z*² ÷ *n* y sumale 1: es el divisor. (3) Calculá *c* con la (4) y *h* con la (5). (4) El intervalo es *c* − *h* hasta *c* + *h*, ecuación (6).
+**Paso a paso.** a) Calculá *p* con la ecuación (3). b) Calculá *z*² ÷ *n* y sumale 1: es el divisor. c) Calculá *c* con la ecuación (4) y *h* con la (5). d) El intervalo va de *c* − *h* a *c* + *h*, como indica la (6).
 
 **Ejemplo.** De 55 VT, 3 eran copias: *n* = 55, *x* = 3. *p* = 0,0545; *z*² = 3,8416, *z*² ÷ *n* = 0,0698, divisor = 1,0698. *c* = (0,0545 + 0,0349) ÷ 1,0698 = 0,0836. *h* = 1,96 × √(0,000938 + 0,000317) ÷ 1,0698 = 0,0649. Intervalo: 0,0836 − 0,0649 = 0,0187 y 0,0836 + 0,0649 = 0,1485, es decir **entre 1,9 % y 14,9 %**. No se afirma que sean 5,5 %: la repetición real podría ser desde casi nada hasta una de cada siete VT, y por eso el programa compara también el horario.
 
@@ -390,9 +444,8 @@ Cuando se revisan pocos casos, el porcentaje obtenido no es el valor exacto del 
 
 Para saber si dos reuniones abren y cierran a la vez, el programa pasa cada hora a minutos desde la medianoche.
 
-<div class="ecuacion"><div class="f"><math display="block"><mi>m</mi><mo>=</mo><mn>60</mn><mo>×</mo><mi>H</mi><mo>+</mo><mi>M</mi></math></div><div class="n">(7)</div></div>
-
-<p class="donde">donde <b>H</b> son las horas, <b>M</b> los minutos y <b>m</b> el resultado.</p>
+<div class="ecuacion"><div class="f">{{tex: m = 60 \times H + M }}</div><div class="n">(7)</div></div>
+<div class="donde"><span class="w">donde</span><dl><dt>H</dt><dd>horas</dd><dt>M</dt><dd>minutos</dd><dt>m</dt><dd>resultado, en minutos desde la medianoche</dd></dl></div>
 
 </div>
 

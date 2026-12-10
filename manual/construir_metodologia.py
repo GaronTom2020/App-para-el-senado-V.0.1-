@@ -30,7 +30,7 @@ EDICION = 2
 ROTULO = f"{EDICION}.ª edición"                  # el número es cardinal y se lee en ordinal: 1.ª, 2.ª, 3.ª… (nunca 1.1)
 m.SUBSECCIONES = False                          # el índice general cabe en una página: capítulos y secciones, sin subsecciones
 m.APARTADOS = ("Referencias",)
-m.FIGURA_INICIAL = 7                            # figuras dibujadas a mano que preceden a la primera captura (la 8)
+m.FIGURA_INICIAL = 11                          # figuras dibujadas a mano que preceden a la primera captura (la 8)
 DOCUMENTO = "Metodología de cálculo"
 
 # (término, textos que se buscan en el PDF para ubicar sus páginas)
@@ -73,7 +73,7 @@ table { break-inside: auto; } thead { display: table-header-group; }
 p:has(+ figure), p:has(+ .ecuacion), p:has(+ .grupo), p:has(+ table), p:has(+ pre), li:has(+ figure) { break-after: avoid; }
 h2 + p, h3 + p { break-after: avoid; }
 .ecuacion { break-after: avoid; } .grupo { break-inside: avoid; } .grupo + p { break-before: avoid; }
-.ecuacion + p.donde, .grupo + p.donde { break-before: avoid; }
+.ecuacion + .donde, .grupo + .donde { break-before: avoid; }
 h3.pagina-nueva { margin-top: 8mm; }
 ul.refs { list-style: none; padding-left: 0; font-size: 10pt; } ul.refs li { padding-left: 10mm; text-indent: -10mm; margin-bottom: 2mm; }
 ul.refs a { word-break: break-all; }
@@ -88,7 +88,7 @@ pre { font-size: 8.6pt; }
 .terminos .t i { flex: 1; border-bottom: .3mm dotted #9AA6B8; transform: translateY(-1mm); }
 .terminos .t b { font-weight: 400; color: var(--cupula); }
 /* Ecuaciones numeradas */
-.ecuacion { margin: 3mm 0 2mm; break-inside: avoid; }
+.ecuacion { margin: 1.5mm 0 1mm; break-inside: avoid; }
 .ecuacion .fila, .ecuacion { display: flex; align-items: center; }
 .ecuacion .f { flex: 1; text-align: center; }
 .ecuacion math { font-size: 17pt; font-family: "Cambria Math", "Latin Modern Math", "STIX Two Math", serif; }
@@ -97,8 +97,12 @@ pre { font-size: 8.6pt; }
 .fr > span:first-child { border-bottom: .35mm solid var(--tinta); padding: 0 1.4mm 0.6mm; }
 .fr > span:last-child { padding: 0.6mm 1.4mm 0; }
 .raiz { border-top: .35mm solid var(--tinta); padding: 0 1mm; }
-.donde { font-family: var(--sans); font-size: 9.6pt; line-height: 1.5; margin: 0 0 2mm; }
-.donde b { font-family: var(--serif); font-style: italic; font-weight: 400; font-size: 11pt; }
+.donde { display: flex; gap: 4mm; font-family: var(--sans); font-size: 9.6pt; line-height: 1.45; margin: 0 0 3mm 8mm; break-inside: avoid; }
+.donde .w { flex: none; font-family: var(--serif); font-style: italic; }
+.donde dl { display: grid; grid-template-columns: max-content 1fr max-content 1fr; gap: .8mm 4mm; margin: 0; align-items: baseline; }
+.donde dt { font-family: var(--serif); font-style: italic; font-size: 11pt; }
+.donde dd { margin: 0; }
+.ecuacion svg { height: auto; max-width: 140mm; }
 .terminos .eq { display: flex; gap: 2mm; font-family: var(--sans); font-size: 10pt; line-height: 1.9; }
 .terminos .eq span { flex: 0 0 auto; } .terminos .eq i { flex: 1; border-bottom: .3mm dotted #9AA6B8; transform: translateY(-1mm); } .terminos .eq b { font-weight: 400; color: var(--cupula); }
 .terminos .banda.sep { margin-top: 8mm; } .terminos .ecs { margin: 3mm 0; }
@@ -246,8 +250,28 @@ def _enlazar_terminos(pdf: Path) -> None:
     pdf.with_suffix(".tmp").replace(pdf)
 
 
+def tex_a_svg(tex: str) -> str:
+    """Una ecuación en TeX (el subconjunto de matplotlib) como SVG con la tipografía Computer Modern, la de LaTeX."""
+    import io
+    import re
+    import matplotlib
+    matplotlib.use("Agg")
+    from matplotlib import pyplot as plt
+    plt.rcParams.update({"mathtext.fontset": "cm", "svg.fonttype": "path", "svg.hashsalt": tex})
+    fig = plt.figure(figsize=(0.1, 0.1))
+    fig.text(0, 0, f"${tex}$", fontsize=14, color="#292F3D")
+    buf = io.BytesIO()
+    fig.savefig(buf, format="svg", bbox_inches="tight", pad_inches=0.03, transparent=True)
+    plt.close(fig)
+    svg = buf.getvalue().decode("utf-8")
+    svg = re.sub(r"<!--.*?-->", "", svg[svg.index("<svg"):], flags=re.S)
+    return " ".join(svg.split())
+
+
 def construir(navegador, md: Path, salida: Path, nombre: str, doc: str, ver: str, readme: str, cubierta: str, con_terminos: bool) -> Path:
-    caps = m.capitulos(m.preparar(md.read_text(encoding="utf-8"), readme, ver))
+    import re
+    fuente = re.sub(r"\{\{tex:(.+?)\s\}\}", lambda g: tex_a_svg(g.group(1).strip()), md.read_text(encoding="utf-8"))
+    caps = m.capitulos(m.preparar(fuente, readme, ver))
     pdf = salida / f"{nombre}.pdf"
 
     def armar(paginas=None, terminos=None) -> str:

@@ -34,7 +34,7 @@ jobs:
 
       - name: Instalar dependencias
         run: |
-          python -m pip install -r requirements.txt pytest markdown pymupdf playwright pillow
+          python -m pip install -r requirements.txt pytest markdown pymupdf playwright pillow matplotlib
           python -m playwright install chromium
 
       # La pantalla del runner es chica para la ventana de 1280 × 800: sin esto, las capturas salen cortadas.
