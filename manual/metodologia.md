@@ -247,6 +247,8 @@ Con el modo «todas», el eje «Transferencia de inmuebles» exige «transfiere�
 
 </div>
 
+<div class="junto" markdown="1">
+
 ### Límites
 
 - «universidad» encuentra «universidades» pero no «universitaria»: cada eje lista las formas que interesan.
@@ -254,6 +256,8 @@ Con el modo «todas», el eje «Transferencia de inmuebles» exige «transfiere�
 - **Falsos negativos:** el extracto no usa ninguna palabra del eje, aunque el proyecto sea del tema.
 
 El resultado es una **lista de candidatos para revisar**, no una clasificación definitiva.
+
+</div>
 
 
 ## Asuntos entrados y Resumen diario
@@ -284,15 +288,19 @@ La fuente es el **Diario de Asuntos Entrados (DAE) digital** del Senado, numerad
 
 </div>
 
+<div class="junto" markdown="1">
+
 ### Resumen diario
 
 Es opcional y lo configura cada usuario: una tarea programada de Windows lo arma todos los días a la hora elegida y lo manda por correo, como aviso en pantalla, o ambas cosas. Reúne las **novedades de la lista de seguimiento** y los **asuntos entrados nuevos** (con los filtros del usuario), con la misma regla que sus informes. Lleva su propio registro de lo ya avisado, así que revisar a mano en la ventana no hace desaparecer novedades del correo. Los días sin novedades no se envía nada, salvo que el usuario lo pida.
 
+</div>
+
+<div class="junto" markdown="1">
+
 ## Lista de seguimiento y expedientes relacionados
 
 La lista guarda los expedientes que el usuario quiere revisar seguido. De cada uno conserva una **foto** de su último estado conocido: situación, giros, órdenes del día, sanción, votaciones, movimientos en Diputados, reuniones, caducidad y relacionados. Al revisar, el programa arma el informe de nuevo y **compara la foto nueva con la anterior**: hay una novedad cuando algo se agregó o cambió (otra situación, un giro o un dictamen nuevo, una votación, un movimiento en Diputados, una reunión). Si falta menos de 60 días para la caducidad, se avisa en cada revisión. La primera revisión no tiene con qué compararse y no cuenta como novedad.
-
-<div class="junto" markdown="1">
 
 <figure>
 <svg viewBox="0 0 640 112" width="100%" role="img" aria-label="Comparación de fotos" font-family="Calibri, Arial, sans-serif" font-size="11">
