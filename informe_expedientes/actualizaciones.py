@@ -124,7 +124,7 @@ def instalar(version: Version, avisar=lambda *_: None) -> Path:
         raise OSError("El archivo descargado no coincide con el publicado en GitHub. No se instaló; "
                       "avisá a quien mantiene el programa.")
     probar_arranque(nuevo, huella.hexdigest())
-    # El .exe actual queda como «.anterior.exe», por si la versión nueva anda mal (Ayuda → Volver a la versión
+    # El .exe actual queda como «.anterior.exe», por si la versión nueva anda mal (Actualizaciones → Volver a la versión
     # anterior).
     return _bat_reemplazo(nuevo, actual, f"copy /y \"{actual}\" \"{archivo_anterior()}\" >nul\r\n")
 

@@ -387,16 +387,14 @@ def capturar_registro_y_lista(app) -> None:
 
 
 def capturar_avisos_de_windows(app) -> None:
-    """Los cuadros de mensaje que usa el programa: Acerca del programa y Versión nueva."""
+    """Los cuadros de mensaje que usa el programa: el aviso de Versión nueva."""
     from informe_expedientes import actualizaciones
     anulados = {n: getattr(gui.messagebox, n) for n in ORIGINALES}
     for n, f in ORIGINALES.items():                       # los cuadros reales, que capturar.py había anulado
         setattr(gui.messagebox, n, f)
     try:
-        _ventana_nativa(app, "_acerca", app._acerca)
-        _ventana_nativa(app, "_version", lambda: app._ofrecer_version(actualizaciones.Version(
+        _ventana_nativa(app, "20_avisos", lambda: app._ofrecer_version(actualizaciones.Version(
             "1.8.0", "https://github.com/", None, "* Informe de votaciones más claro\n* Arreglo en el aviso diario"), True))
-        _unir(["_acerca", "_version"], "20_avisos", vertical=False)
     finally:
         for n, f in anulados.items():
             setattr(gui.messagebox, n, f)

@@ -66,7 +66,7 @@ Usa solamente información pública de www.senado.gob.ar y www.hcdn.gob.ar.
 
 Primera versión estable, con actualizaciones más seguras y controles para que el programa siga funcionando cuando cambian los sitios:
 
-- **Actualizaciones verificadas**: el programa comprueba que la versión nueva descargada esté completa y sea idéntica a la publicada antes de instalarla, muestra qué cambia y, si anda mal, permite volver a la anterior (*Ayuda → Volver a la versión anterior*).
+- **Actualizaciones verificadas**: el programa comprueba que la versión nueva descargada esté completa y sea idéntica a la publicada antes de instalarla, muestra qué cambia y, si anda mal, permite volver a la anterior (*Actualizaciones → Volver a la versión anterior*).
 - **Cuenta de envío fuera del .exe**: la contraseña del correo de la oficina se lee de `cuenta_envio.txt`, junto al `.exe`.
 - **Control diario de los sitios**: los días hábiles, GitHub consulta el Senado y Diputados con casos conocidos y avisa con un issue si alguno dejó de leerse.
 
@@ -352,7 +352,7 @@ Puede tardar entre medio minuto y un par de minutos según cuántas reuniones ha
 - **"No se encontró el expediente"**: revisá número, año y origen, o elegí el tipo a mano.
 - **Una sección del informe aparece vacía o rara**: el sitio pudo haber cambiado. Activá *Herramientas → Guardar las páginas descargadas*, repetí la consulta y enviá la carpeta que se abre con *Herramientas → Abrir carpeta de diagnóstico* a quien mantiene el programa.
 - **Datos viejos**: *Herramientas → Vaciar caché*. La ficha se vuelve a consultar siempre que pasan más de 10 minutos; las listas de reuniones, cada 6 horas.
-- **La versión nueva anda mal**: *Ayuda → Volver a la versión anterior* (aparece después de una actualización desde el programa). Esa versión no se vuelve a ofrecer; la próxima que se publique, sí.
+- **La versión nueva anda mal**: *Actualizaciones → Volver a la versión anterior* (aparece después de una actualización desde el programa). Esa versión no se vuelve a ofrecer; la próxima que se publique, sí.
 
 Quien mantiene el programa no depende de que le avisen: el workflow *Control de sitios* consulta en vivo, los días hábiles a las 7:00, unos expedientes conocidos en los sitios del Senado y de Diputados (`controles/sitios.py`). Si alguno deja de leerse, abre un issue «Control de sitios: falla», y lo cierra solo cuando vuelve a andar.
 
@@ -393,7 +393,7 @@ python app.py --help
 2. **Primera vez en cada PC.** Descargá el `.exe` de Releases (o copialo de una carpeta compartida, por ejemplo `\\servidor\Prosecretaria\InformeExpedientes\`) y creá un acceso directo en el escritorio. No hace falta instalar nada.
 3. **Aviso de Windows.** Como el programa no tiene firma digital, Windows puede mostrar «Windows protegió su PC»: *Más información → Ejecutar de todas formas*. Para evitar el aviso, pedí a Sistemas que lo habilite o lo firme con el certificado institucional.
 4. **Red.** El programa necesita salir por HTTPS a `www.senado.gob.ar`, `www.hcdn.gob.ar`, `api.github.com` y `github.com` (para las actualizaciones) y, si se usa el resumen por correo, a `smtp.gmail.com` (puerto 587). Usa la configuración de proxy de Windows; si el proxy pide usuario y contraseña, definí la variable de entorno `HTTPS_PROXY` (por ejemplo `http://usuario:clave@proxy:8080`). Si la red usa un proxy con autenticación integrada de Windows, pedí a Sistemas que habilite esos sitios.
-5. **Actualizar.** No hace falta repartir el `.exe` de nuevo: al abrir (una vez por día) o desde *Ayuda → Buscar actualizaciones*, cada PC ofrece instalar la versión nueva. Si se usa desde una carpeta compartida, alcanza con reemplazar ese `.exe`. La configuración, los ejes y la caché de cada usuario quedan en `%APPDATA%\InformeExpedientes` y no se pierden.
+5. **Actualizar.** No hace falta repartir el `.exe` de nuevo: al abrir (una vez por día) o desde *Actualizaciones → Buscar actualizaciones*, cada PC ofrece instalar la versión nueva. Si se usa desde una carpeta compartida, alcanza con reemplazar ese `.exe`. La configuración, los ejes y la caché de cada usuario quedan en `%APPDATA%\InformeExpedientes` y no se pierden.
 
 ### Flujos opcionales (no activos)
 

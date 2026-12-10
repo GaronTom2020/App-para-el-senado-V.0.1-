@@ -452,7 +452,7 @@ class DialogoAlineamientos(tk.Toplevel):
 class Aplicacion(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title(TITULO)                 # es lo que muestra la barra de tareas al pasar el mouse
+        self.title(f"{TITULO} ({__version__})")     # barra de título y de tareas: cada copia dice qué versión es
         self._icono()
         self.configure(bg=P["piedra"])
         self.minsize(940, 600)
@@ -766,14 +766,15 @@ class Aplicacion(tk.Tk):
             else:
                 enlaces.add_command(label=enlace[0], command=lambda u=enlace[1]: webbrowser.open(u))
         cascada("Enlaces útiles", enlaces)
-        ayuda = tk.Menu(barra, tearoff=False)
-        ayuda.add_command(label="Manual de usuario", command=self._manual)
-        ayuda.add_command(label="Metodología de cálculo", command=self._metodologia)
-        ayuda.add_command(label="Buscar actualizaciones", command=lambda: self._buscar_version(manual=True))
+        documentacion = tk.Menu(barra, tearoff=False)
+        documentacion.add_command(label="Manual de usuario", command=self._manual)
+        documentacion.add_command(label="Metodología de cálculo", command=self._metodologia)
+        cascada("Documentación", documentacion)
+        novedades = tk.Menu(barra, tearoff=False)
+        novedades.add_command(label="Buscar actualizaciones", command=lambda: self._buscar_version(manual=True))
         if actualizaciones.hay_anterior():
-            ayuda.add_command(label="Volver a la versión anterior", command=self._volver_a_anterior)
-        ayuda.add_command(label="Acerca del programa", command=self._acerca)
-        cascada("Ayuda", ayuda)
+            novedades.add_command(label="Volver a la versión anterior", command=self._volver_a_anterior)
+        cascada("Actualizaciones", novedades)
         self._luces_en_menu(barra)
 
     # ------------------------------------------------------------- armado
@@ -3847,13 +3848,6 @@ class Aplicacion(tk.Tk):
         self.cfg["version_omitida"] = __version__
         actualizaciones.lanzar_reemplazo(bat)
         self._cerrar()
-
-    def _acerca(self) -> None:
-        messagebox.showinfo("Acerca del programa", (
-            f"{TITULO} (SIP – HSN), versión {__version__}\n\n"
-            "Usa solamente información pública del sitio del H. Senado de la Nación "
-            "(www.senado.gob.ar) y de la H. Cámara de Diputados.\n\n"
-            f"Configuración y caché: {config.carpeta_app()}"))
 
     def _guardar_preferencias(self) -> None:
         self.cfg.update({
