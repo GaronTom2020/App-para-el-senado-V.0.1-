@@ -87,7 +87,7 @@ def leer_pdf(cliente: Cliente, url: str, avisar=lambda *a, **k: None) -> Mensaje
     try:
         contenido = cliente.get(url, binario=True, ttl=config.TTL_NOTA_ANTIGUA).contenido or b""
     except ErrorRed as e:
-        avisar("log", f"No se pudo bajar el PDF del mensaje: {e}")
+        avisar("advertencia", f"No se pudo bajar el PDF del mensaje del Poder Ejecutivo: {e}")
         return None
     try:
         from pypdf import PdfReader
@@ -98,10 +98,12 @@ def leer_pdf(cliente: Cliente, url: str, avisar=lambda *a, **k: None) -> Mensaje
             avisar("etapa", "Leyendo el mensaje escaneado (OCR); puede tardar un minuto…")
         texto = ocr.texto_de_pdf(contenido)
     except Exception as e:  # noqa: BLE001 - PDF ilegible: el informe sigue sin el mensaje
-        avisar("log", f"No se pudo leer el PDF del mensaje ({type(e).__name__}).")
+        avisar("advertencia", f"No se pudo leer el PDF del mensaje del Poder Ejecutivo: {type(e).__name__}: "
+               f"{str(e)[:200]}")
         return None
     if not texto.strip():
-        avisar("log", "El PDF del mensaje no tiene texto y no se pudo reconocer (¿falta el OCR?).")
+        avisar("advertencia", "El PDF del mensaje del Poder Ejecutivo es un escaneo y no se pudo reconocer su texto: "
+               "esta versión del programa no tiene el reconocimiento de texto (OCR) o no pudo usarlo.")
         return None
     mensaje = analizar(texto)
     mensaje.leido_con_ocr = not hay_texto

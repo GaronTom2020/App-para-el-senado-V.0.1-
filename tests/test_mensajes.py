@@ -87,3 +87,22 @@ def test_renglones_del_ocr_se_ordenan_de_arriba_abajo_y_de_izquierda_a_derecha()
 def test_leer_mensajes_es_opcional_y_viene_apagado():
     from informe_expedientes.servicio import Opciones
     assert Opciones().leer_mensaje is False                  # el OCR es lento: solo si se pide
+
+
+def test_si_no_se_puede_leer_el_pdf_el_informe_lo_avisa(monkeypatch):
+    class Respuesta:
+        contenido = b"%PDF"
+
+    class Cliente:
+        def get(self, *a, **k):
+            return Respuesta()
+
+    avisos = []
+    monkeypatch.setattr(ocr, "texto_de_pdf", lambda contenido: (_ for _ in ()).throw(RuntimeError("sin modelo")))
+    import pypdf
+    monkeypatch.setattr(pypdf, "PdfReader", lambda *_: type("L", (), {"pages": []})())
+    assert mensajes.leer_pdf(Cliente(), "https://x", lambda ev, msg="", **d: avisos.append((ev, msg))) is None
+    assert avisos[-1][0] == "advertencia" and "RuntimeError: sin modelo" in avisos[-1][1]
+    monkeypatch.setattr(ocr, "texto_de_pdf", lambda contenido: "")
+    mensajes.leer_pdf(Cliente(), "https://x", lambda ev, msg="", **d: avisos.append((ev, msg)))
+    assert avisos[-1][0] == "advertencia" and "reconocimiento de texto" in avisos[-1][1]

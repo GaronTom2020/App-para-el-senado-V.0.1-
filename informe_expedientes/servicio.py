@@ -144,9 +144,11 @@ def generar(texto: str, opciones: Opciones, cliente: Cliente, avisar=_nada, hoy:
     mensaje = None
     if opciones.leer_mensaje and mensajes.es_mensaje_del_pe(ficha):
         avisar("etapa", "Leyendo el mensaje del Poder Ejecutivo…")
-        mensaje = mensajes.leer_pdf(cliente, ficha.texto_original.url, avisar)
+        mensaje = mensajes.leer_pdf(cliente, ficha.texto_original.url, avisar_y_guardar)
         for aviso in (mensaje.avisos if mensaje else []):
             avisar_y_guardar("advertencia", aviso)
+    elif mensajes.es_mensaje_del_pe(ficha):
+        avisar("log", "Esta nota del Poder Ejecutivo tiene PDF: marcá «Mensajes del Poder Ejecutivo» para leerlo.")
     relacionados = []
     if opciones.buscar_relacionados:
         avisar("etapa", "Buscando expedientes relacionados…")

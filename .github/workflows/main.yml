@@ -68,6 +68,7 @@ jobs:
           done
           python -m PyInstaller --noconfirm --clean --onefile --windowed \
             --name InformeExpediente --collect-submodules informe_expedientes --collect-data docx \
+            --collect-all rapidocr_onnxruntime \
             --hidden-import lxml.etree --hidden-import lxml._elementpath \
             --icon informe_expedientes/recursos/icono.ico \
             --add-data "informe_expedientes/recursos/icono.ico;informe_expedientes/recursos" \
