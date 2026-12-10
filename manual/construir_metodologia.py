@@ -26,11 +26,11 @@ import construir_manual as m
 
 # Edición del documento: un número entero que sube solo cuando cambia la metodología (un cálculo, una regla o una
 # validación), no con cada versión del programa.
-EDICION = 1
-ROTULO = f"Edición {EDICION}"
+EDICION = 2
+ROTULO = f"{EDICION}.ª edición"                  # el número es cardinal y se lee en ordinal: 1.ª, 2.ª, 3.ª… (nunca 1.1)
 m.SUBSECCIONES = True
 m.APARTADOS = ("Referencias",)
-m.FIGURA_INICIAL = 5
+m.FIGURA_INICIAL = 7                            # figuras dibujadas a mano que preceden a la primera captura (la 8)
 DOCUMENTO = "Metodología de cálculo"
 
 # (término, textos que se buscan en el PDF para ubicar sus páginas)
@@ -47,6 +47,10 @@ TERMINOS = [
     ("Seguimiento", ["seguimiento"]), ("Situación", ["situación"]), ("Suma por comisión", ["suma por comisión"]),
     ("Vencimientos", ["vencimiento"]), ("Versión taquigráfica (VT)", ["versión taquigráfica", " vt "]),
     ("Votaciones", ["votaci"]), ("Wayback Machine", ["wayback"]),
+    ("Contraste con Diputados", ["contraste"]), ("Diario de Asuntos Entrados (DAE)", ["asuntos entrados", " dae "]),
+    ("Eje temático", [" eje ", " ejes "]), ("Expedientes relacionados", ["relacionado"]),
+    ("Foto (seguimiento)", [" foto "]), ("Oficialismo y oposición", ["oficialismo"]),
+    ("Resumen diario", ["resumen diario"]), ("Versión revisada", ["versión revisada"]),
 ]
 
 CSS = """

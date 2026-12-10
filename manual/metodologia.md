@@ -355,7 +355,7 @@ Las comisiones X, Y y Z publican cada una una nota el mismo día. X e Y hicieron
 <text x="4" y="172" fill="#292F3D">A y B abren y cierran en el mismo minuto: son copias de <tspan font-weight="700">una sola plenaria</tspan>. C es otra reunión, aunque se superponga con A y B.</text>
 <text x="4" y="192" fill="#0B3D7C" font-weight="700">Total: 2 reuniones. &#160;Por comisión: X 1, Y 1, Z 1 (suman 3, porque la plenaria cuenta en X y en Y).</text>
 </svg>
-<figcaption><b>Figura 5.</b> Tres notas, tres archivos, dos reuniones.</figcaption>
+<figcaption><b>Figura 7.</b> Tres notas, tres archivos, dos reuniones.</figcaption>
 </figure>
 
 ## Cómo se reconocen las copias
@@ -372,11 +372,11 @@ El total cuenta cada reunión una vez, y cada comisión cuenta las suyas; por es
 
 ![La búsqueda en masa de reuniones de comisión: filtros a la izquierda y resumen con sus conteos a la derecha (datos de ejemplo)](capturas/23_busqueda_en_masa_resultado.png)
 
-# Validación y confiabilidad del conteo
+# Validación y confiabilidad
 
 ## Validación
 
-Las reglas se contrastaron con el sitio real. Estas son las cifras, con su intervalo de confianza del 95 %, es decir, el rango en el que, con ese nivel de seguridad, está el valor verdadero:
+El conteo de reuniones es el cálculo más delicado y el que más se midió: sus reglas se contrastaron con el sitio real. Estas son las cifras, con su intervalo de confianza del 95 %, es decir, el rango en el que, con ese nivel de seguridad, está el valor verdadero:
 
 <figure>
 <svg viewBox="0 0 640 142" width="100%" role="img" aria-label="Intervalos de confianza" font-family="Calibri, Arial, sans-serif" font-size="11">
@@ -387,7 +387,7 @@ Las reglas se contrastaron con el sitio real. Estas son las cifras, con su inter
 <g fill="#1A64AB"><circle cx="249" cy="56" r="5"/><circle cx="531" cy="104" r="5"/></g>
 <g fill="#0B3D7C"><text x="340" y="60">1,9 a 14,9 %</text><text x="360" y="108">75,9 a 97,9 %</text></g>
 </svg>
-<figcaption><b>Figura 7.</b> Valor medido (punto) e intervalo de Wilson al 95 % (línea).</figcaption>
+<figcaption><b>Figura 9.</b> Valor medido (punto) e intervalo de Wilson al 95 % (línea).</figcaption>
 </figure>
 
 - **Copias con contenido distinto:** de 55 VT, 3 eran copias de otra reunión (5,5 %). Las 3 se detectaron por la hora y no hubo uniones falsas.
@@ -397,13 +397,25 @@ Las reglas se contrastaron con el sitio real. Estas son las cifras, con su inter
 
 El detalle de cómo se obtuvo cada una está en el documento «Cifras de referencia».
 
-## Limitaciones
+## Qué se controla y qué hacer si un dato no cuadra
 
-1. **Sin VT no hay horario.** Se cuentan por la noticia de la comisión; las dudosas se informan aparte como «sin confirmar».
-2. **Algunas VT no tienen hora legible** (por ejemplo, con la fecha en letras): una plenaria podría figurar repetida; el programa avisa cuántas son.
-3. **La agenda es un plan.** El cotejo detecta faltantes, no duplicados, y la muestra es chica.
-4. **Depende del formato del sitio.** Si el Senado cambia sus notas o PDF, las reglas de lectura pueden fallar; el aviso «Resultado incompleto» ayuda a notarlo.
-5. **No es un registro oficial.** No existe una fuente pública de las reuniones realizadas; es una reconstrucción con información pública.
+El programa lee páginas y PDF que hace otra institución, con un formato que puede cambiar y con datos que a veces se cargan con demora. Por eso tiene controles incorporados, y cada uno deja una señal visible en el informe. Esto es lo que conviene saber, qué se ve y qué hacer.
+
+| Situación | Cómo se controla | Qué se ve en el informe | Qué hacer |
+|---|---|---|---|
+| El sitio falla o responde lento | Reintentos con esperas crecientes; los errores nunca se guardan en la caché | «Resultado incompleto» | Volver a generar el informe más tarde |
+| La ficha del Senado se actualiza con demora | Se contrasta con Diputados en los proyectos de ley | Nota de contraste en la situación | Mirar las dos páginas si hay una diferencia |
+| El número de ley difiere entre las dos fuentes | No se corrige ninguno | «Atención: Diputados registra la Ley X y la ficha del Senado, la Ley Y» | Verificar en las dos fuentes |
+| El buscador de Diputados no responde | El informe sale sin contraste | Aviso de que no se pudo consultar | Reintentar; no implica que el proyecto no figure |
+| La versión taquigráfica no está publicada | No se inventan votaciones ni modificaciones | Aviso, y la columna «Situación» | Generar de nuevo cuando se publique |
+| El tema de un eje no coincide con el extracto | La lista es de candidatos; las palabras encontradas se marcan | Extractos con las palabras resaltadas | Ajustar palabras y exclusiones y revisar la lista |
+| Una reunión de comisión no tiene versión taquigráfica | Se cuenta por la nota de la comisión | Columna «Criterio»; las dudosas, «sin confirmar» | Tomar «sin confirmar» como dato por confirmar |
+| Una versión taquigráfica no tiene hora legible | Una plenaria podría figurar repetida | El programa avisa cuántas son | Revisar esas filas |
+| El Senado cambia el formato de una página o un PDF | Las reglas de lectura validan lo que esperan encontrar | Aviso o «Resultado incompleto» en lugar de un dato dudoso | Avisar a quien mantiene el programa |
+
+Dos aclaraciones sobre el alcance. La agenda oficial es un plan, así que su cotejo detecta reuniones que faltan en el conteo pero no duplicadas, y la muestra es chica. Y no existe una fuente pública de las reuniones efectivamente realizadas: el conteo es una reconstrucción hecha con información pública, por eso se informa con su criterio y su intervalo.
+
+La regla general es sencilla: **ante un dato que importa, abrir el enlace de la fila y mirar la fuente**. Cada informe lo permite, y el programa prefiere decir «sin confirmar» o no afirmar antes que mostrar un dato que no puede respaldar.
 
 ## Ecuaciones y cálculos
 
@@ -439,7 +451,7 @@ Una plenaria es una sola reunión, pero cada comisión participante la cuenta co
 
 **Paso a paso.** (1) Contá las reuniones distintas: es *T*. (2) A cada plenaria restale 1 a su cantidad de comisiones. (3) Sumá esos resultados a *T*.
 
-**Ejemplo.** En la figura 5 hay *T* = 2 reuniones y una plenaria con *k* = 2: *S* = 2 + (2 − 1) = **3**, igual que X 1 + Y 1 + Z 1. Que *S* supere a *T* es lo esperado.
+**Ejemplo.** En la figura 7 hay *T* = 2 reuniones y una plenaria con *k* = 2: *S* = 2 + (2 − 1) = **3**, igual que X 1 + Y 1 + Z 1. Que *S* supere a *T* es lo esperado.
 
 <div class="junto" markdown="1">
 
