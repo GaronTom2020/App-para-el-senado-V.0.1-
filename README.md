@@ -131,7 +131,7 @@ Cada cambio entra al programa por un *pull request* (PR) en GitHub: un pedido de
 | 1.9.1 | Parche | #47 | Historial de versiones al día: la 1.8.1 no se compiló (el build es manual y la 1.9.0 la incluye) | |
 | 1.10.0 | Función | #49 | Mensajes del Poder Ejecutivo (convocatoria a sesiones extraordinarias, envío y retiro de proyectos): se lee el PDF, con OCR si es un escaneo, y los expedientes que nombra se suman como relacionados; opción «Mensajes del Poder Ejecutivo» (apagada por defecto, el OCR es lento) | 1.10.0 |
 | 1.11.0 | Función | #51 | Reuniones de comisión: una reunión es una versión taquigráfica distinta (se detectan las copias que publica cada comisión de una plenaria por su hora de inicio y cierre), columnas «Criterio» y «Observaciones» (sin quórum), las reuniones sin versión taquigráfica se corroboran con la noticia de la comisión, las actividades (jornadas, ciclos, distinciones) no se cuentan y las de asesores se reconocen por su texto, reintentos y aviso de resultado incompleto | |
-| 1.11.1 | Parche | #53 | El .exe de la 1.10.0 y la 1.11.0 no incluía los modelos del OCR y no leía los mensajes: se agregan al armado del .exe, y si el mensaje no se puede leer el informe lo avisa con el motivo | |
+| 1.11.1 | Parche | #53 | El .exe de la 1.10.0 y la 1.11.0 no incluía los modelos del OCR y no leía los mensajes: se agregan al armado del .exe, y si el mensaje no se puede leer el informe lo avisa con el motivo | 1.11.1 |
 
 Desde la 1.1.3, la versión publicada es exactamente la de la tabla.
 
