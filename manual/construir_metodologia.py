@@ -62,7 +62,7 @@ figure img { max-height: 50mm; }
 figure.ancha img { max-height: 90mm; }
 p, li { hyphens: manual; }
 .junto { break-inside: avoid; }
-table { break-inside: avoid; }
+table { break-inside: auto; } thead { display: table-header-group; }
 .apertura .banda:empty, .indice .num:empty { display: none; } tr { break-inside: avoid; }
 /* Cada figura, ecuación o tabla va con el texto que la presenta */
 p:has(+ figure), p:has(+ .ecuacion), p:has(+ .grupo), p:has(+ table), p:has(+ pre), li:has(+ figure) { break-after: avoid; }

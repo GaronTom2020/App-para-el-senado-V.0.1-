@@ -24,7 +24,7 @@ A quien usa los informes en su trabajo: equipos de comisión, asesores y áreas 
 
 ## Cómo está organizado
 
-El capítulo «Cómo funciona el programa» explica de dónde saca los datos y cómo los pide. «Los datos de un vistazo» resume en una tabla cada dato, su clase, su fuente y su confiabilidad. Los capítulos siguientes describen las reglas, una por una: primero las que se aplican a un expediente, después las de cada informe y, por último, el conteo de reuniones de comisión. Cierra el documento el capítulo de validación, con lo que se controla y qué hacer ante un dato dudoso, las ecuaciones y las referencias.
+El capítulo «Cómo funciona el programa» explica de dónde saca los datos y cómo los pide. El «Resumen ejecutivo» reúne en una tabla cada dato, su clase, su fuente y su confiabilidad. Los capítulos siguientes describen las reglas, una por una: primero las que se aplican a un expediente, después las de cada informe y, por último, el conteo de reuniones de comisión. Cierra el documento el capítulo de validación, con lo que se controla y qué hacer ante un dato dudoso, las ecuaciones y las referencias.
 
 El número de edición figura en la portada y en el pie de cada página. Sube cuando cambia una regla, un cálculo o una validación, y no con cada versión del programa.
 
@@ -72,9 +72,7 @@ Todo pedido pasa por un único módulo, `cliente.py`. Deja 0,3 segundos entre pe
 </figure>
 
 
-# Los datos de un vistazo
-
-## Cada dato, su fuente y su confiabilidad
+# Resumen ejecutivo
 
 La tabla lista lo que muestra el programa. «Clase» es la de la Figura 1; «Fuente» es la página o el PDF oficial de donde sale; «Regla» remite a la sección que la explica. La confiabilidad dice qué tan firme es el dato y cuándo conviene verificarlo.
 

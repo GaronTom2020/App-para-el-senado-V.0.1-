@@ -754,6 +754,7 @@ class Aplicacion(tk.Tk):
         herramientas.add_checkbutton(label="Guardar las páginas descargadas (diagnóstico)",
                                      variable=self.var_diagnostico)
         herramientas.add_command(label="Abrir carpeta de diagnóstico", command=self._abrir_diagnostico)
+        herramientas.add_command(label="Abrir carpeta de configuración", command=self._abrir_configuracion)
         herramientas.add_separator()
         herramientas.add_command(label="Resumen diario (correo y aviso)…", command=self._config_correo)
         herramientas.add_separator()
@@ -3598,6 +3599,11 @@ class Aplicacion(tk.Tk):
 
     def _abrir_diagnostico(self) -> None:
         carpeta = config.carpeta_app() / "diagnostico"
+        carpeta.mkdir(parents=True, exist_ok=True)
+        abrir_en_sistema(carpeta)
+
+    def _abrir_configuracion(self) -> None:
+        carpeta = config.carpeta_app()
         carpeta.mkdir(parents=True, exist_ok=True)
         abrir_en_sistema(carpeta)
 

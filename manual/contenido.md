@@ -613,6 +613,7 @@ Para dejar de recibirlo, vuelva a abrir la ventana, desmarque la primera casilla
 - **Resumen diario (correo y aviso)…**: ver el capítulo anterior.
 - **Usar caché**: recuerda las páginas ya leídas para que las consultas repetidas sean más rápidas. Conviene dejarla marcada.
 - **Guardar las páginas descargadas (diagnóstico)** y **Abrir carpeta de diagnóstico**: sirven para enviar a quien mantiene el programa lo que el programa vio, cuando un informe sale raro.
+- **Abrir carpeta de configuración**: abre la carpeta donde el programa guarda sus ajustes, la lista de seguimiento y la caché.
 - **Vaciar caché**: borra lo guardado y obliga a leer todo de nuevo. Úsela si ve datos viejos.
 
 ## Enlaces útiles, Documentación y Actualizaciones
@@ -631,8 +632,7 @@ Para dejar de recibirlo, vuelva a abrir la ventana, desmarque la primera casilla
 - **Buscar actualizaciones**: consulta en el momento si hay una versión nueva, aunque ya haya avisado hoy.
 - **Volver a la versión anterior**: aparece solo después de haber actualizado desde el programa. Pregunta si quiere volver a la versión que tenía antes; el programa se cierra y se abre solo con la anterior, y no vuelve a ofrecerle la que dejó, pero sí la próxima que se publique.
 
-La **versión instalada** figura entre paréntesis en el título de la ventana, por ejemplo «Sistema de Información Parlamentaria (1.11.1)». La carpeta donde el programa guarda su configuración y la caché es `%APPDATA%\InformeExpedientes`.
-
+La **versión instalada** figura entre paréntesis en el título de la ventana, por ejemplo «Sistema de Información Parlamentaria (1.11.1)».
 ## Versiones nuevas
 
 >> El programa avisa solo.
