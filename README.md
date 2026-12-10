@@ -20,7 +20,7 @@
 
 # Sistema de Información Parlamentaria — H. Senado de la Nación
 
-Versión actual: **1.11.1**. Programa de escritorio con cinco modos:
+Versión actual: **1.11.2**. Programa de escritorio con cinco modos:
 
 | | Modo | Qué hace |
 |:-:|---|---|
@@ -132,6 +132,7 @@ Cada cambio entra al programa por un *pull request* (PR) en GitHub: un pedido de
 | 1.10.0 | Función | #49 | Mensajes del Poder Ejecutivo (convocatoria a sesiones extraordinarias, envío y retiro de proyectos): se lee el PDF, con OCR si es un escaneo, y los expedientes que nombra se suman como relacionados; opción «Mensajes del Poder Ejecutivo» (apagada por defecto, el OCR es lento) | 1.10.0 |
 | 1.11.0 | Función | #51 | Reuniones de comisión: una reunión es una versión taquigráfica distinta (se detectan las copias que publica cada comisión de una plenaria por su hora de inicio y cierre), columnas «Criterio» y «Observaciones» (sin quórum), las reuniones sin versión taquigráfica se corroboran con la noticia de la comisión, las actividades (jornadas, ciclos, distinciones) no se cuentan y las de asesores se reconocen por su texto, reintentos y aviso de resultado incompleto | |
 | 1.11.1 | Parche | #53 | El .exe de la 1.10.0 y la 1.11.0 no incluía los modelos del OCR y no leía los mensajes: se agregan al armado del .exe, y si el mensaje no se puede leer el informe lo avisa con el motivo | 1.11.1 |
+| 1.11.2 | Parche | #55 | Metodología de cálculo (2.ª edición): resumen ejecutivo, informes, ecuaciones y esquemas nuevos; nota al pie en los informes que explica cómo se llegó a lo que muestran; menú Ayuda con la versión en el título de la ventana, sin «Acerca del programa», y Herramientas → «Abrir carpeta de configuración» | |
 
 Desde la 1.1.3, la versión publicada es exactamente la de la tabla.
 
