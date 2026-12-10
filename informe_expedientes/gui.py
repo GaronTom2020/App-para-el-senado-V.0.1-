@@ -768,7 +768,7 @@ class Aplicacion(tk.Tk):
         cascada("Enlaces útiles", enlaces)
         ayuda = tk.Menu(barra, tearoff=False)
         ayuda.add_command(label="Manual de usuario", command=self._manual)
-        ayuda.add_command(label="Cómo funciona", command=self._ayuda)
+        ayuda.add_command(label="Metodología de cálculo", command=self._metodologia)
         ayuda.add_command(label="Buscar actualizaciones", command=lambda: self._buscar_version(manual=True))
         if actualizaciones.hay_anterior():
             ayuda.add_command(label="Volver a la versión anterior", command=self._volver_a_anterior)
@@ -3611,32 +3611,6 @@ class Aplicacion(tk.Tk):
         t.see("end")
         t.configure(state="disabled")
 
-    def _ayuda(self) -> None:
-        messagebox.showinfo("Cómo funciona", (
-            "1. Lee la ficha pública del expediente en senado.gob.ar: origen, autores, giros, órdenes del día, "
-            "sanción y textos.\n\n"
-            "2. Para las reuniones, recorre las reuniones publicadas por cada comisión del giro desde el ingreso "
-            "del expediente y abre cada nota para ver si figura en el temario. De cada una toma la versión "
-            "taquigráfica y el video.\n\n"
-            "3. Revisa la agenda de esas comisiones para avisar si ya hay una reunión convocada, y busca las "
-            "votaciones nominales del recinto sobre el expediente o su orden del día.\n\n"
-            "Orden del día: si escribís «OD 413/26», el informe es el del despacho completo; sus expedientes "
-            "dejan de tramitar por separado y la ficha que se muestra es la del expediente cabecera.\n\n"
-            "Seguimiento: guarda una lista de expedientes (u órdenes del día), con el nombre con que los conocen y "
-            "agrupados como quieras; al revisar un grupo, avisa qué cambió desde la revisión anterior (giros, "
-            "dictámenes, votaciones, sanción, convocatorias y caducidad cercana).\n\n"
-            "Asuntos entrados: lee el Diario de Asuntos Entrados (DAE) del Senado y muestra lo que ingresó desde la "
-            "última revisión (la primera vez, desde la fecha que indiques); podés filtrarlo y sumarlo al "
-            "seguimiento.\n\n"
-            "Sesión: si la sesión ya se hizo, lee la versión taquigráfica y suma a cada asunto las votaciones y la "
-            "versión revisada del proyecto, con las modificaciones aprobadas en el recinto en negrita.\n\n"
-            "Búsqueda en masa: busca en el Senado los expedientes cuyo extracto menciona las palabras del eje, filtra por "
-            "años, origen, tipo y comisión, y arma un informe con la etapa de cada uno, en Word, HTML y Excel.\n\n"
-            "4. Deduce la situación actual y estima la caducidad (Ley 13.640). Es orientativa: si importa, "
-            "verificala en la fuente.\n\n"
-            "Si algo no se lee bien, activá «Herramientas → Guardar las páginas descargadas» y enviá esa carpeta "
-            "a quien mantiene el programa."))
-
     def _config_correo(self) -> None:
         """Ventana para que cada usuario elija si recibe el resumen diario, a qué direcciones y qué incluye."""
         from . import correo
@@ -3798,6 +3772,13 @@ class Aplicacion(tk.Tk):
 
     def _manual(self) -> None:
         destino = actualizaciones.manual()
+        if destino.startswith("http"):
+            webbrowser.open(destino)
+        else:
+            abrir_en_sistema(destino)
+
+    def _metodologia(self) -> None:
+        destino = actualizaciones.metodologia()
         if destino.startswith("http"):
             webbrowser.open(destino)
         else:

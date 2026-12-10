@@ -122,8 +122,13 @@ def _imagen(ruta: str) -> str:
     return "data:image/png;base64," + base64.b64encode(archivo.read_bytes()).decode()
 
 
+APARTADOS = ()                # títulos de capítulo sin número (p. ej. «Referencias»)
+FIGURA_INICIAL = 0            # figuras que el documento ya numeró a mano antes de las capturas
+SUBSECCIONES = False          # True: el índice general incluye también los títulos de tercer nivel (###)
+
+
 def capitulos(cuerpo_md: str) -> list[dict]:
-    caps, n_cap, n_anexo, n_fig = [], 0, 0, 0
+    caps, n_cap, n_anexo, n_fig = [], 0, 0, FIGURA_INICIAL
     for bloque in re.split(r"^# (?=\S)", cuerpo_md, flags=re.M)[1:]:
         titulo, _, resto = bloque.partition("\n")
         titulo = titulo.strip()
@@ -131,6 +136,8 @@ def capitulos(cuerpo_md: str) -> list[dict]:
         if anexo:
             n_anexo += 1
             etiqueta, titulo = f"Anexo {anexo.group(1)}", anexo.group(2)
+        elif titulo in APARTADOS:                                # «Referencias»: sin número, con la jerarquía de un capítulo
+            etiqueta = ""
         else:
             etiqueta = f"Capítulo {ROMANOS[n_cap]}"
             n_cap += 1
@@ -139,11 +146,12 @@ def capitulos(cuerpo_md: str) -> list[dict]:
                                                        "sane_lists", "fenced_code"])
         secciones = []
 
-        def h2(m):
-            sid = f"{cid}-s{len(secciones) + 1}"
-            secciones.append((sid, re.sub(r"<[^>]+>", "", m.group(1))))
-            return f'<h2 id="{sid}">{m.group(1)}</h2>'
-        cuerpo = re.sub(r"<h2>(.*?)</h2>", h2, cuerpo)
+        def encabezado(m):                                       # «-s» = sección (##); «-t» = subsección (###, opcional)
+            nivel = m.group(1)
+            sid = f"{cid}-{'s' if nivel == '2' else 't'}{len(secciones) + 1}"
+            secciones.append((sid, re.sub(r"<[^>]+>", "", m.group(2))))
+            return f'<h{nivel} id="{sid}">{m.group(2)}</h{nivel}>'
+        cuerpo = re.sub(r"<h([2-3])>(.*?)</h\1>" if SUBSECCIONES else r"<h(2)>(.*?)</h2>", encabezado, cuerpo)
 
         def figura(m):
             nonlocal n_fig
@@ -157,7 +165,9 @@ def capitulos(cuerpo_md: str) -> list[dict]:
     return caps
 
 
-def armar_html(caps: list[dict], ver: str, paginas: dict[str, int] | None = None) -> str:
+def armar_html(caps: list[dict], ver: str, paginas: dict[str, int] | None = None, portada: str | None = None,
+               documento: str = "Manual de usuario", css_extra: str = "", despues_indice: str = "") -> str:
+    """`portada`, `documento` y `css_extra` permiten reusar el armado en otros documentos (el parte técnico)."""
     paginas = paginas or {}
     hoy = date.today()
     fecha = f"{MESES[hoy.month - 1]} de {hoy.year}"
@@ -166,7 +176,7 @@ def armar_html(caps: list[dict], ver: str, paginas: dict[str, int] | None = None
         return f'<a class="pag" href="#{i}">{paginas.get(i, "00")}</a>'
     indice = []
     for c in caps:
-        subs = "".join(f'<li><a class="tit" href="#{sid}">{html.escape(t)}</a>{pag(sid)}</li>'
+        subs = "".join(f'<li{" class=sub" if "-t" in sid else ""}><a class="tit" href="#{sid}">{html.escape(t)}</a>{pag(sid)}</li>'
                        for sid, t in c["secciones"])
         indice.append(f'<div class="cap"><div class="num">{c["etiqueta"]}</div><div class="linea">'
                       f'<a class="tit" href="#{c["id"]}">{html.escape(c["titulo"])}</a>{pag(c["id"])}</div>'
@@ -176,9 +186,8 @@ def armar_html(caps: list[dict], ver: str, paginas: dict[str, int] | None = None
         f'<h1>{html.escape(c["titulo"])}</h1></div>{c["html"]}</section>' for c in caps)
     foto = _imagen("capturas/02_resultado.png") or _imagen("capturas/01_inicio.png")
     logo = "data:image/png;base64," + base64.b64encode(LOGO.read_bytes()).decode()
-    return f"""<!doctype html><html lang="es"><head><meta charset="utf-8">
-<title>Manual de usuario — {TITULO}</title><style>{(AQUI / "estilo.css").read_text(encoding="utf-8")}</style></head><body>
-<div class="portada">
+    if portada is None:
+        portada = f"""<div class="portada">
   {'<img class="foto" src="' + foto + '" alt="">' if foto else ''}
   <div class="hemiciclo">Honorable Senado de la Nación<br><b>Prosecretaría Parlamentaria</b></div>
   <div class="columna">
@@ -189,8 +198,12 @@ def armar_html(caps: list[dict], ver: str, paginas: dict[str, int] | None = None
   </div>
   <div class="titulo-reg"><div>Guía paso a paso para el uso<br>del programa y sus funciones</div>
     <span>Expedientes · Búsqueda en masa · Seguimiento · Sesión · Asuntos entrados</span></div>
-</div>
+</div>"""
+    return f"""<!doctype html><html lang="es"><head><meta charset="utf-8">
+<title>{documento} — {TITULO}</title><style>{(AQUI / "estilo.css").read_text(encoding="utf-8")}{css_extra}</style></head><body>
+{portada}
 <section class="indice" id="indice"><div class="banda">Índice general</div>{"".join(indice)}</section>
+{despues_indice}
 {cuerpo}
 </body></html>"""
 
@@ -234,21 +247,31 @@ def _centrado(pagina, caja: pymupdf.Rect, texto: str, fuente: str, tam: float, c
                        fontname=fuente, fontsize=tam, color=color)
 
 
-def decorar(pdf: Path, caps: list[dict], paginas: dict[str, int], ver: str) -> None:
+def decorar(pdf: Path, caps: list[dict], paginas: dict[str, int], ver: str, documento: str = "Manual de usuario",
+            rotulo: str | None = None) -> None:
+    rotulo = rotulo or f"Versión {ver}"                          # lo que lleva el pie y los metadatos
     doc = pymupdf.open(pdf)
-    inicio = sorted((paginas.get(c["id"], 0), c) for c in caps if c["id"] in paginas)
+    inicio = sorted(((paginas.get(c["id"], 0), c) for c in caps if c["id"] in paginas), key=lambda t: t[0])
     indice = 1                                                   # la página que sigue a la portada
     for n in range(1, doc.page_count):
         p = doc[n]
         ancho, alto = p.rect.width, p.rect.height
         sans, italica = _fuente(p, "sans"), _fuente(p, "italica")
         cap = next((c for pg, c in reversed(inicio) if pg <= n + 1), None)
+        arranca_arriba = False                                   # ¿empieza un capítulo en la parte alta de esta página?
+        for c in caps:
+            if paginas.get(c["id"]) == n + 1:
+                hallazgos = p.search_for(c["etiqueta"])
+                if not hallazgos or hallazgos[0].y0 < 72:
+                    arranca_arriba = True
+                elif cap is c:                                   # empieza a mitad de página: el encabezado es del capítulo anterior
+                    cap = next((x for pg, x in reversed(inicio) if x is not c and pg <= n + 1), cap)
         # Encabezado: etiqueta celeste con el capítulo y el título del manual en cursiva (como el Reglamento).
-        if cap and n + 1 != paginas.get(cap["id"]):
+        if cap and not arranca_arriba:
             p.draw_rect(pymupdf.Rect(51, 30, 180, 46), color=None, fill=CELESTE)
             p.insert_textbox(pymupdf.Rect(51, 33, 174, 46), cap["etiqueta"].upper(), fontname=sans, fontsize=8.5,
                              color=(1, 1, 1), align=pymupdf.TEXT_ALIGN_RIGHT)
-            p.insert_textbox(pymupdf.Rect(188, 33, ancho - 51, 46), f"Manual de usuario · {TITULO}",
+            p.insert_textbox(pymupdf.Rect(188, 33, ancho - 51, 46), f"{documento} · {TITULO}",
                              fontname=italica, fontsize=9, color=CUPULA, align=pymupdf.TEXT_ALIGN_RIGHT)
         # Pie: barra gris con el número en un recuadro y el enlace al índice.
         y = alto - 50
@@ -264,15 +287,15 @@ def decorar(pdf: Path, caps: list[dict], paginas: dict[str, int], ver: str) -> N
             p.insert_link({"kind": pymupdf.LINK_GOTO, "from": zona, "page": indice, "to": pymupdf.Point(0, 0)})
         margen = pymupdf.Rect(80, y + 3.5, ancho / 2 - 64, y + 16) if par else pymupdf.Rect(
             ancho / 2 + 64, y + 3.5, ancho - 82, y + 16)
-        p.insert_textbox(margen, f"Versión {ver}", fontname=sans, fontsize=7.5, color=(0.4, 0.42, 0.47),
+        p.insert_textbox(margen, rotulo, fontname=sans, fontsize=7.5, color=(0.4, 0.42, 0.47),
                          align=pymupdf.TEXT_ALIGN_LEFT if par else pymupdf.TEXT_ALIGN_RIGHT)
     marcadores = [[1, "Portada", 1], [1, "Índice general", 2]]
     for c in caps:
         if c["id"] in paginas:
-            marcadores.append([1, f'{c["etiqueta"]}. {c["titulo"]}', paginas[c["id"]]])
-            marcadores += [[2, t, paginas[s]] for s, t in c["secciones"] if s in paginas]
+            marcadores.append([1, f'{c["etiqueta"]}. {c["titulo"]}' if c["etiqueta"] else c["titulo"], paginas[c["id"]]])
+            marcadores += [[3 if "-t" in s else 2, t, paginas[s]] for s, t in c["secciones"] if s in paginas]
     doc.set_toc(marcadores)
-    doc.set_metadata({"title": f"Manual de usuario — {TITULO}", "subject": f"Versión {ver}",
+    doc.set_metadata({"title": f"{documento} — {TITULO}", "subject": rotulo,
                       "author": "H. Senado de la Nación — Prosecretaría Parlamentaria", "creator": "construir_manual.py"})
     doc.save(pdf.with_suffix(".tmp.pdf"), garbage=3, deflate=True)
     doc.close()

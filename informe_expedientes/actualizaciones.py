@@ -26,6 +26,8 @@ URL_VERSIONES = f"https://api.github.com/repos/{REPOSITORIO}/releases?per_page=3
 URL_PAGINA = f"https://github.com/{REPOSITORIO}/releases"
 URL_MANUAL = f"{URL_PAGINA}/download/manual/Manual-de-usuario.pdf"
 MANUAL_LOCAL = Path(__file__).resolve().parent / "recursos" / "Manual-de-usuario.pdf"
+URL_METODOLOGIA = f"{URL_PAGINA}/download/manual/Metodologia-de-calculo.pdf"
+METODOLOGIA_LOCAL = Path(__file__).resolve().parent / "recursos" / "Metodologia-de-calculo.pdf"
 NOMBRE_EXE = "InformeExpediente.exe"
 ARG_PRUEBA = "--prueba-arranque"   # el .exe nuevo arranca y sale: sirve para ver si el antivirus lo deja correr
 
@@ -251,6 +253,11 @@ def manual() -> str:
     return str(MANUAL_LOCAL) if MANUAL_LOCAL.exists() else URL_MANUAL
 
 
-__all__ = ["Version", "Bloqueado", "probar_arranque", "ARG_PRUEBA", "ultima", "hay_nueva", "instalar", "lanzar_reemplazo", "manual", "es_ejecutable", "clave",
+def metodologia() -> str:
+    """La metodología de cálculo incluida en el .exe si está; si no, la dirección del PDF en Releases."""
+    return str(METODOLOGIA_LOCAL) if METODOLOGIA_LOCAL.exists() else URL_METODOLOGIA
+
+
+__all__ = ["Version", "Bloqueado", "probar_arranque", "ARG_PRUEBA", "ultima", "hay_nueva", "instalar", "lanzar_reemplazo", "manual", "metodologia", "es_ejecutable", "clave",
            "cambios", "hay_anterior", "volver_a_anterior", "archivo_anterior",
            "limpiar_restos"]

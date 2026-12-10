@@ -52,10 +52,18 @@ jobs:
       - name: Compilar el manual
         run: python manual/construir_manual.py --nombre Manual-de-usuario
 
+      - name: Compilar la metodología de cálculo
+        run: python manual/construir_metodologia.py --nombre Metodologia-de-calculo --nombre-cifras Cifras-de-referencia
+
       # Sin comprimir: se descarga el PDF suelto, no un .zip.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: manual/salida/Manual-de-usuario.pdf
+          archive: false
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: manual/salida/Metodologia-de-calculo.pdf
           archive: false
 
       - name: Publicar en Releases
@@ -66,4 +74,4 @@ jobs:
         run: |
           gh release view manual >/dev/null 2>&1 || gh release create manual --title "Manual de usuario" \
             --notes "Manual de usuario en PDF, compilado automáticamente con la última versión del README."
-          gh release upload manual manual/salida/Manual-de-usuario.pdf --clobber
+          gh release upload manual manual/salida/Manual-de-usuario.pdf manual/salida/Metodologia-de-calculo.pdf --clobber
