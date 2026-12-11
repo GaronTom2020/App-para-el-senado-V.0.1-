@@ -6,6 +6,7 @@ import json
 import math
 import os
 import queue
+import re
 import socket
 import subprocess
 import sys
@@ -33,6 +34,7 @@ from .identificador import ErrorIdentificador, parsear, separar_lote
 from .busqueda import OTROS, Consulta, separar_palabras
 from .ejes import Eje, buscar_eje, cargar_ejes, guardar_ejes
 from . import actualizaciones, alineamientos as alin_mod, asuntos_entrados, plan_labor, seguimiento, senadores, votos_sesion
+from . import calendario, estimacion
 from . import busqueda_masa
 from .seguimiento import (
     Lista, OpcionesSeguimiento, ResultadoSeguimiento, exportar_lista, markdown, revisar, situacion_breve, ultimo_movimiento,
@@ -477,6 +479,7 @@ class Aplicacion(tk.Tk):
         self._menu()
         self._construir()
         self._atajos()
+        self.after(800, self._refrescar_tiempos)
         self.protocol("WM_DELETE_WINDOW", self._cerrar)
         self.after(120, self._procesar_cola)
         self.after(3000, self._buscar_version)
@@ -666,6 +669,16 @@ class Aplicacion(tk.Tk):
                                                                               key=lambda kv: nombre_comision(kv[1]))}
         self.var_estado = tk.StringVar(value="Escribí uno o más expedientes y presioná «Generar informe».")
         self.var_resultado = tk.StringVar()
+        self.var_tiempo = tk.StringVar()                      # «Quedan ~1 min» mientras se busca
+        self.var_cabecera = tk.StringVar()                    # número y situación fijos sobre el resultado
+        self._tiempos: list = []                              # (botón principal, etiqueta, función que estima)
+        self._t0 = None
+        self._est_activo = 60.0
+        self._avance = (0, 0)
+        self._cal_ventana = None
+        self._cal_lunes = calendario.lunes_de(date.today())
+        self._cal_cache = None                                # (momento, reuniones, comisiones sin leer)
+        self._cal_cargando = False
         # Formatos de cada panel (Herramientas → Formatos de los informes); debajo del botón principal, un resumen.
         self.formatos_paneles = {
             "expedientes": [("Word", self.var_docx), ("HTML", self.var_html), ("PDF", self.var_pdf)],
@@ -730,7 +743,8 @@ class Aplicacion(tk.Tk):
                         ("Enter", "Abrir la fila elegida"))),
         ("Menús", (("Alt+A, Alt+H, Alt+E, Alt+Y", "Abrir Archivo, Herramientas, Enlaces útiles o Ayuda"),
                    ("F10", "Abrir el primer menú; con las flechas se recorren y Enter elige"),
-                   ("F1", "Abrir el manual"))),
+                   ("F1", "Abrir el manual"),
+                   ("F7", "Calendario de comisiones (Ctrl+←/→ cambia de semana, Inicio vuelve a hoy)"))),
     )
 
     def _atajos(self) -> None:
@@ -747,6 +761,7 @@ class Aplicacion(tk.Tk):
         self.bind_all("<Control-F>", lambda _e: self._filtrar_lista() or "break")
         self.bind_all("<Control-c>", self._copiar_filas)
         self.bind_all("<F1>", lambda _e: self._manual())
+        self.bind_all("<F7>", lambda _e: self._abrir_calendario())
         self.bind_all("<F10>", lambda _e: self._abrir_menu("Archivo") or "break")
         for titulo, letra in (("Archivo", "a"), ("Herramientas", "h"), ("Enlaces útiles", "e"), ("Ayuda", "y")):
             for forma in (letra, letra.upper()):
@@ -928,6 +943,7 @@ class Aplicacion(tk.Tk):
         herramientas.add_command(label="Abrir carpeta de diagnóstico", command=self._abrir_diagnostico)
         herramientas.add_command(label="Abrir carpeta de configuración", command=self._abrir_configuracion)
         herramientas.add_separator()
+        herramientas.add_command(label="Calendario de comisiones…", accelerator="F7", command=self._abrir_calendario)
         herramientas.add_command(label="Resumen diario (correo y aviso)…", command=self._config_correo)
         herramientas.add_separator()
         herramientas.add_command(label="Vaciar caché", command=self._vaciar_cache)
@@ -1178,7 +1194,7 @@ class Aplicacion(tk.Tk):
                 side="left", padx=(0, 12))
         return caja
 
-    def _botones_generar(self, marco, fila: int, texto: str, comando, formatos: str | None = None):
+    def _botones_generar(self, marco, fila: int, texto: str, comando, formatos: str | None = None, estimar=None):
         """El botón principal del panel: mientras se trabaja dice «Cancelar» y cancela.
 
         Con `formatos` («expedientes», «tema», «sesion»), debajo va un enlace con los formatos elegidos que abre
@@ -1186,6 +1202,10 @@ class Aplicacion(tk.Tk):
         boton = ttk.Button(marco, text=texto, style="Acento.TButton", command=comando)
         boton.grid(row=fila, column=0, columnspan=4, sticky="ew", pady=(14, 0))
         self._principales.append((boton, comando))
+        if estimar is not None:
+            etiqueta = ttk.Label(marco, text="", style="Ayuda.TLabel")
+            etiqueta.grid(row=fila + 1, column=0, columnspan=4, sticky="e", pady=(4, 0))
+            self._tiempos.append((boton, etiqueta, estimar))
         if formatos:
             enlace = ttk.Label(marco, textvariable=self.vars_resumen_formatos[formatos], style="Enlace.TLabel",
                                cursor="hand2")
@@ -1253,7 +1273,12 @@ class Aplicacion(tk.Tk):
         comentario.grid(row=1, column=1, columnspan=3, sticky="ew", pady=(PAD_FILA, 0))
         Ayuda(comentario, "Opcional: un texto tuyo que se agrega al final del informe, en la sección «Notas» "
                           "(por ejemplo, una aclaración para quien lo recibe).")
-        self.btn_generar = self._botones_generar(marco, 9, "Generar informe", self._generar, formatos="expedientes")
+        self.btn_generar = self._botones_generar(marco, 9, "Generar informe", self._generar, formatos="expedientes",
+                                              estimar=self._est_expedientes)
+        self._seccion(marco, "Recientes", 11, arriba=16)
+        self.caja_recientes = ttk.Frame(marco, style="Tarjeta.TFrame")
+        self.caja_recientes.grid(row=12, column=0, columnspan=4, sticky="ew")
+        self._llenar_recientes()
         self._sincronizar()
         return marco
 
@@ -1357,7 +1382,7 @@ class Aplicacion(tk.Tk):
                                    ("Informe completo", self.var_individuales),
                                    ("Sumario (lento)", self.var_sumario)])
         self.btn_generar_tema = self._botones_generar(marco, 14, "Generar informe temático", self._generar_tematico,
-                                                      formatos="tema")
+                                                      formatos="tema", estimar=self._est_tema)
 
     AYUDA_MASA = {
         busqueda_masa.REUNIONES: "Todas las reuniones de todas las comisiones (o de una) en el período, con las "
@@ -1446,7 +1471,8 @@ class Aplicacion(tk.Tk):
             c.grid(row=fila, column=1, columnspan=3, sticky="w", pady=(PAD_FILA, 0))
             if ayuda:
                 Ayuda(c, ayuda)
-        self.btn_masa = self._botones_generar(marco, 14, "Buscar", self._buscar_masa, formatos="masa")
+        self.btn_masa = self._botones_generar(marco, 14, "Buscar", self._buscar_masa, formatos="masa",
+                                         estimar=self._est_masa)
         self._explicacion(marco, "Guarda el resultado y sus conteos en los formatos de arriba. Clic derecho en una fila: "
                                  "abrir la nota, la versión taquigráfica o el video, o leer el texto.", 16)
         # grid_slaves no devuelve lo que ya se ocultó: se guardan los controles de cada fila para poder mostrarlos de nuevo.
@@ -1541,7 +1567,8 @@ class Aplicacion(tk.Tk):
         self._rotulo(marco, "Al revisar", 8)
         self._casillas(marco, 8, [("Reuniones (lento)", self.var_seg_reuniones),
                                   ("Relacionados (lento)", self.var_seg_relacionados)])
-        self.btn_revisar = self._botones_generar(marco, 10, "Revisar novedades", self._revisar_seguimiento)
+        self.btn_revisar = self._botones_generar(marco, 10, "Revisar novedades", self._revisar_seguimiento,
+                                          estimar=self._est_seguimiento)
         ttk.Label(marco, textvariable=self.var_seg_ultima, style="Revision.TLabel").grid(
             row=11, column=0, columnspan=4, sticky="w", pady=(6, 0))
         self.menu_seguido = tk.Menu(self, tearoff=False)
@@ -1587,7 +1614,8 @@ class Aplicacion(tk.Tk):
                    command=self._ver_ultimos_asuntos).pack(side="left", padx=(6, 0))
         self._casillas(marco, 10, [("Generar un informe de los asuntos (Word, HTML y PDF)", self.var_ae_informe)],
                        columna=0)
-        self.btn_asuntos = self._botones_generar(marco, 11, "Buscar asuntos nuevos", self._buscar_asuntos)
+        self.btn_asuntos = self._botones_generar(marco, 11, "Buscar asuntos nuevos", self._buscar_asuntos,
+                                         estimar=self._est_asuntos)
         ttk.Label(marco, textvariable=self.var_ae_info, style="Revision.TLabel").grid(
             row=12, column=0, columnspan=4, sticky="w", pady=(6, 0))
         for variable in [self.var_ae_origen, self.var_ae_texto, *self.vars_ae_tipos.values()]:
@@ -1619,7 +1647,7 @@ class Aplicacion(tk.Tk):
         self._casillas(marco, 7, [("Versión taquigráfica (si la sesión ya se hizo)", self.var_ses_taquigrafica),
                                   ("Sumario de cada proyecto (lento)", self.var_sumario)])
         self.btn_generar_ses = self._botones_generar(marco, 9, "Generar informe de sesión", self._generar_sesion,
-                                                     formatos="sesion")
+                                                     formatos="sesion", estimar=self._est_sesion)
         self._seccion(marco, "Votaciones de la sesión", 11, arriba=18)
         self._explicacion(marco, "Tablas con cómo votó cada grupo de senadores (oficialismo y oposición, bloque y "
                                  "provincia) en las votaciones nominales de la sesión. Usa la fecha del plan, y la "
@@ -1630,7 +1658,7 @@ class Aplicacion(tk.Tk):
         self._casillas(marco, 14, [("Incluir las votaciones artículo por artículo", self.var_votos_particulares)],
                        columna=0)
         self.btn_generar_votos = self._botones_generar(marco, 15, "Generar informe de votaciones",
-                                                       self._generar_votos)
+                                                       self._generar_votos, estimar=self._est_votos)
         return marco
 
     def _panel_resultados(self, padre) -> ttk.Frame:
@@ -1646,6 +1674,14 @@ class Aplicacion(tk.Tk):
         self.combo_resultado.grid(row=0, column=1, sticky="e")
         self.combo_resultado.bind("<<ComboboxSelected>>", self._elegir_resultado)
         Ayuda(self.combo_resultado, "Los informes de esta sesión: elegí uno para volver a verlo.")
+        ttk.Label(estado, textvariable=self.var_tiempo, style="Estado.TLabel").grid(row=0, column=2, sticky="e",
+                                                                                   padx=(10, 0))
+        # Número y situación del expediente, siempre a la vista aunque se baje en el resumen.
+        self.lbl_cabecera = tk.Label(estado, textvariable=self.var_cabecera, bg=P["piedra"], fg=P["cupula_oscura"],
+                                     font=self.f_situacion, anchor="w", justify="left")
+        self.lbl_cabecera.grid(row=1, column=0, columnspan=3, sticky="ew", pady=(4, 0))
+        self.lbl_cabecera.bind("<Configure>", lambda e: e.widget.configure(wraplength=max(200, e.width - 4)))
+        self.lbl_cabecera.grid_remove()
         self.barra = ttk.Progressbar(marco, mode="determinate", style="Horizontal.TProgressbar")
         self.barra.grid(row=1, column=0, sticky="ew", pady=(8, 2))
         self.barra.grid_remove()                     # solo se ve mientras se trabaja
@@ -1865,6 +1901,7 @@ class Aplicacion(tk.Tk):
             opciones.contrastar_diputados, opciones.diputados_no_disponible = False, True
         self._guardar_preferencias()
         self.cancelar.clear()
+        self._recordar_reciente(textos)
         self._registro(f"— Nueva consulta: {', '.join(textos)}")
         self._ocupado(True)
         self.hilo = threading.Thread(target=self._trabajo, args=(textos, opciones), daemon=True)
@@ -1876,6 +1913,283 @@ class Aplicacion(tk.Tk):
             diagnostico = config.carpeta_app() / "diagnostico" / datetime.now().strftime("%Y-%m-%d_%H%M%S")
         return Cliente(carpeta_cache=config.carpeta_app() / "cache", usar_cache=self.var_cache.get(),
                        cancelar=self.cancelar, carpeta_diagnostico=diagnostico)
+
+    # -------------------------------------------- tiempo estimado y cuenta regresiva
+    def _est_expedientes(self) -> float:
+        n = len(separar_lote(self.txt_expedientes.get("1.0", "end")))
+        return estimacion.expedientes(n, self.var_reuniones.get(), self.var_asesores.get(), self.var_agenda.get(),
+                                      self.var_sumario.get(), self.var_mensaje.get())
+
+    def _est_tema(self) -> float:
+        try:
+            anios = int(self.var_hasta.get()) - int(self.var_desde.get()) + 1
+        except ValueError:
+            anios = 1
+        return estimacion.tema(anios, len(separar_palabras(self.var_palabras.get())), self.var_reuniones_tema.get(),
+                               self.var_individuales.get(), self.var_sumario.get(), self.var_detallar.get())
+
+    def _est_masa(self) -> float:
+        que = {busqueda_masa.REUNIONES: "reuniones", busqueda_masa.VOTACIONES: "votaciones",
+               busqueda_masa.SESIONES: "sesiones"}.get(self.var_masa.get(), "ordenes")
+        desde, hasta = parsear_fecha(self.var_mb_desde.get()), parsear_fecha(self.var_mb_hasta.get())
+        meses = ((hasta.year - desde.year) * 12 + hasta.month - desde.month + 1) if desde and hasta else 12
+        return estimacion.masa(que, meses, self.var_mb_texto.get())
+
+    def _est_seguimiento(self) -> float:
+        n = len(self.lista_seguimiento.del_grupo(self._grupo_elegido()))
+        return estimacion.seguimiento(n, self.var_seg_reuniones.get(), self.var_seg_relacionados.get())
+
+    def _est_sesion(self) -> float:
+        texto = self.txt_plan.get("1.0", "end")
+        asuntos = min(60, len(re.findall(r"\b(?:OD|S|CD|PE)\s*-?\s*\d+", texto))) if texto.strip() else 10
+        return estimacion.sesion(asuntos, self.var_ses_reuniones.get(), self.var_ses_relacionados.get(),
+                                 self.var_ses_taquigrafica.get(), self.var_sumario.get())
+
+    def _est_asuntos(self) -> float:
+        return estimacion.asuntos(self.var_ae_sin_dae.get(), self.var_ae_ov_p.get())
+
+    def _est_votos(self) -> float:
+        return 45.0 + (60.0 if self.var_votos_particulares.get() else 0.0)
+
+    def _refrescar_tiempos(self) -> None:
+        """«Tiempo estimado: ~2 min» bajo el botón principal del modo que se ve; cambia al tildar o destildar."""
+        ocupado = bool(self.hilo and self.hilo.is_alive())
+        for boton, etiqueta, estimar in self._tiempos:
+            texto = ""
+            if not ocupado and boton.winfo_viewable():
+                try:
+                    texto = "Tiempo estimado: " + estimacion.texto(estimar())
+                except Exception:  # noqa: BLE001 - un campo a medio escribir no debe romper la ventana
+                    texto = ""
+            if str(etiqueta.cget("text")) != texto:
+                etiqueta.configure(text=texto)
+        self.after(1500, self._refrescar_tiempos)
+
+    def _arrancar_cuenta_regresiva(self) -> None:
+        arrancada = self._t0 is not None
+        self._est_activo = 60.0
+        for boton, _etiqueta, estimar in self._tiempos:
+            if boton.winfo_viewable():
+                try:
+                    self._est_activo = float(estimar())
+                except Exception:  # noqa: BLE001
+                    pass
+                break
+        self._t0 = time.monotonic()
+        self._avance = (0, 0)
+        if not arrancada:
+            self.after(0, self._tic_tiempo)
+
+    def _tic_tiempo(self) -> None:
+        if self._t0 is None:
+            return
+        pasado = time.monotonic() - self._t0
+        falta = estimacion.restante(self._est_activo, pasado, *self._avance)
+        if pasado >= self._est_activo and falta < 5:
+            self.var_tiempo.set("Terminando…")
+        else:
+            self.var_tiempo.set(f"Quedan {estimacion.texto(falta)}")
+        self.after(1000, self._tic_tiempo)
+
+    # ---------------------------------------------- cabecera fija del resultado
+    NIVELES_FINALES = ("sancionado", "caducado", "archivado", "rechazado", "vetado")
+
+    def _poner_cabecera(self, r) -> None:
+        """Sobre el resumen de un expediente: su número y su situación, que no se van al desplazar el texto."""
+        s, f = getattr(r, "situacion", None), getattr(r, "ficha", None)
+        if s is None or f is None or not hasattr(s, "titulo") or isinstance(r, ResultadoTematico):
+            self.lbl_cabecera.grid_remove()
+            return
+        color = COLOR_NIVEL.get(s.nivel)
+        texto = f"{f.id.corto}   {s.titulo}"
+        c = getattr(s, "caducidad", None)
+        if c and c.fecha and s.nivel not in self.NIVELES_FINALES and 0 <= (c.fecha - date.today()).days <= 60:
+            texto += f"   ·   caduca el {fmt_fecha(c.fecha)}"
+        self.lbl_cabecera.configure(fg=P[color] if color else P["cupula_oscura"])
+        self.var_cabecera.set(texto)
+        self.lbl_cabecera.grid()
+
+    # ------------------------------------------------------ búsquedas recientes
+    MAX_RECIENTES = 8
+
+    def _recordar_reciente(self, textos: list[str]) -> None:
+        nuevo = list(dict.fromkeys(textos))
+        lista = [x for x in self.cfg.get("recientes", []) if x != nuevo]
+        self.cfg["recientes"] = ([nuevo] + lista)[:self.MAX_RECIENTES]
+        self._llenar_recientes()
+
+    def _llenar_recientes(self) -> None:
+        caja = self.caja_recientes
+        for hijo in caja.winfo_children():
+            hijo.destroy()
+        recientes = [x for x in self.cfg.get("recientes", []) if isinstance(x, list) and x]
+        if not recientes:
+            ttk.Label(caja, text="Acá van a quedar los últimos expedientes que busques.",
+                      style="Ayuda.TLabel").pack(anchor="w")
+            return
+        for entrada in recientes:
+            texto = ", ".join(entrada)
+            if len(texto) > 58:
+                texto = texto[:57] + "…"
+            etiqueta = ttk.Label(caja, text=texto, style="Enlace.TLabel", cursor="hand2")
+            etiqueta.pack(anchor="w", pady=1)
+            etiqueta.bind("<Button-1>", lambda _e, x=entrada: self._usar_reciente(x))
+        borrar = ttk.Label(caja, text="Borrar el historial", style="Ayuda.TLabel", cursor="hand2")
+        borrar.pack(anchor="w", pady=(6, 0))
+        borrar.bind("<Button-1>", lambda _e: self._borrar_recientes())
+
+    def _usar_reciente(self, entrada: list[str]) -> None:
+        self.txt_expedientes.delete("1.0", "end")
+        self.txt_expedientes.insert("1.0", "\n".join(entrada))
+        self.txt_expedientes.focus_set()
+
+    def _borrar_recientes(self) -> None:
+        self.cfg["recientes"] = []
+        self._llenar_recientes()
+
+    # ---------------------------------------------------- calendario de comisiones
+    MINUTOS_CALENDARIO = 10
+
+    def _abrir_calendario(self) -> None:
+        """F7: reuniones de comisión ya convocadas, por semana. Una ventana aparte, que no se mete en los modos."""
+        if self._cal_ventana is not None and self._cal_ventana.winfo_exists():
+            self._cal_ventana.deiconify()
+            self._cal_ventana.lift()
+            self._cal_ventana.focus_force()
+            return
+        v = self._cal_ventana = tk.Toplevel(self)
+        v.title("Calendario de comisiones")
+        v.geometry("960x560")
+        v.minsize(720, 380)
+        v.configure(bg=P["papel"])
+        marco = ttk.Frame(v, style="Tarjeta.TFrame", padding=(14, 10, 14, 8))
+        marco.pack(fill="both", expand=True)
+        barra = ttk.Frame(marco, style="Tarjeta.TFrame")
+        barra.pack(fill="x")
+        ttk.Button(barra, text="◀", width=3, style="Chico.TButton", command=lambda: self._cal_mover(-7)).pack(side="left")
+        ttk.Button(barra, text="Hoy", style="Chico.TButton", command=self._cal_hoy).pack(side="left", padx=4)
+        ttk.Button(barra, text="▶", width=3, style="Chico.TButton", command=lambda: self._cal_mover(7)).pack(side="left")
+        self._cal_titulo = tk.StringVar()
+        ttk.Label(barra, textvariable=self._cal_titulo, style="Seccion.TLabel").pack(side="left", padx=14)
+        ttk.Button(barra, text="Actualizar", style="Chico.TButton",
+                   command=lambda: self._cargar_calendario(True)).pack(side="right")
+        filtros = ttk.Frame(marco, style="Tarjeta.TFrame")
+        filtros.pack(fill="x", pady=(8, 6))
+        ttk.Label(filtros, text="Comisión", style="Rotulo.TLabel").pack(side="left", padx=(0, 6))
+        self._cal_comision = tk.StringVar(value=CUALQUIER_COMISION)
+        combo = ttk.Combobox(filtros, textvariable=self._cal_comision, state="readonly", width=42,
+                             values=[CUALQUIER_COMISION] + list(self.comisiones_por_nombre))
+        combo.pack(side="left")
+        combo.bind("<<ComboboxSelected>>", lambda _e: self._pintar_calendario())
+        self._cal_solo = tk.BooleanVar(value=False)
+        ttk.Checkbutton(filtros, text="Solo las que tratan expedientes de mi seguimiento", variable=self._cal_solo,
+                        style="Tarjeta.TCheckbutton", command=self._pintar_calendario).pack(side="left", padx=14)
+        cuerpo = ttk.Frame(marco, style="Tarjeta.TFrame")
+        cuerpo.pack(fill="both", expand=True)
+        arbol = self._cal_arbol = ttk.Treeview(cuerpo, columns=("hora", "comision", "lugar", "exps"),
+                                               show="tree headings", selectmode="browse")
+        arbol.heading("#0", text="")
+        arbol.column("#0", width=30, stretch=False)
+        for clave, titulo, ancho, estira in (("hora", "Hora", 70, False), ("comision", "Comisión", 380, True),
+                                             ("lugar", "Lugar", 200, False), ("exps", "Expedientes", 190, False)):
+            arbol.heading(clave, text=titulo, anchor="w")
+            arbol.column(clave, width=ancho, minwidth=50, anchor="w", stretch=estira)
+        arbol.tag_configure("dia", font=self.f_negrita, background=P["cupula_tenue"])
+        arbol.tag_configure("seguido", foreground=P["cupula_oscura"], font=self.f_negrita)
+        arbol.tag_configure("asesores", foreground=P["suave"])
+        arbol.pack(side="left", fill="both", expand=True)
+        barra_automatica(cuerpo, arbol)
+        self._cal_info = tk.StringVar()
+        ttk.Label(marco, textvariable=self._cal_info, style="Ayuda.TLabel").pack(anchor="w", pady=(6, 0))
+        arbol.bind("<Double-1>", self._cal_abrir)
+        arbol.bind("<Return>", self._cal_abrir)
+        v.bind("<Escape>", lambda _e: v.destroy())
+        v.bind("<Control-Left>", lambda _e: self._cal_mover(-7))
+        v.bind("<Control-Right>", lambda _e: self._cal_mover(7))
+        v.bind("<Home>", lambda _e: self._cal_hoy())
+        v.bind("<F5>", lambda _e: self._cargar_calendario(True))
+        self._cal_filas: dict[str, calendario.ReunionAgenda] = {}
+        self._cal_lunes = calendario.lunes_de(date.today())
+        self._cargar_calendario(False)
+
+    def _cal_mover(self, dias: int) -> None:
+        self._cal_lunes += timedelta(days=dias)
+        self._pintar_calendario()
+
+    def _cal_hoy(self) -> None:
+        self._cal_lunes = calendario.lunes_de(date.today())
+        self._pintar_calendario()
+
+    def _cargar_calendario(self, forzar: bool) -> None:
+        if self._cal_cargando:
+            return
+        cache = self._cal_cache
+        if cache and not forzar and time.monotonic() - cache[0] < self.MINUTOS_CALENDARIO * 60:
+            self._pintar_calendario()
+            return
+        if self._permitir_busqueda(usa_diputados=False) is None:
+            self._cal_info.set("No se pudo leer: el sitio del Senado no responde.")
+            return
+        self._cal_cargando = True
+        self._cal_info.set("Leyendo las agendas de las comisiones…")
+
+        def trabajo():
+            try:
+                cliente = Cliente(carpeta_cache=config.carpeta_app() / "cache", usar_cache=self.var_cache.get(),
+                                  cancelar=threading.Event())
+
+                def avisar(evento, mensaje="", **datos):
+                    if evento == "progreso":
+                        self.cola.put(("cal_progreso", "", datos))
+                reuniones, fallidas = calendario.cargar(cliente, avisar=avisar)
+                self.cola.put(("calendario", "", {"reuniones": reuniones, "fallidas": fallidas}))
+            except Exception as e:  # noqa: BLE001 - se muestra en la ventana
+                self.cola.put(("calendario", "", {"error": f"No se pudo leer el calendario: {mensaje_de_error(e)}"}))
+        threading.Thread(target=trabajo, daemon=True).start()
+
+    def _pintar_calendario(self) -> None:
+        v = self._cal_ventana
+        if v is None or not v.winfo_exists() or not self._cal_cache:
+            return
+        _momento, reuniones, fallidas = self._cal_cache
+        self._cal_titulo.set(calendario.titulo_semana(self._cal_lunes))
+        comision = "" if self._cal_comision.get() == CUALQUIER_COMISION else self._cal_comision.get()
+        seguidos = {s.expediente for s in self.lista_seguimiento.seguidos}
+        semana = calendario.de_la_semana(reuniones, self._cal_lunes, comision, seguidos, self._cal_solo.get())
+        a = self._cal_arbol
+        a.delete(*a.get_children())
+        self._cal_filas = {}
+        dias = [self._cal_lunes + timedelta(days=k) for k in range(7)]
+        hoy = date.today()
+        for dia in dias:
+            del_dia = [r for r in semana if r.fecha == dia]
+            if not del_dia and dia.weekday() >= 5:
+                continue                                       # sábado y domingo vacíos no hacen falta
+            rotulo = calendario.titulo_dia(dia) + ("   (hoy)" if dia == hoy else "")
+            nodo = a.insert("", "end", text="", values=(rotulo, "", "", ""), tags=("dia",), open=True)
+            if not del_dia:
+                a.insert(nodo, "end", text="", values=("", "Sin reuniones convocadas", "", ""), tags=("asesores",))
+            for k, r in enumerate(del_dia):
+                coincide = sorted(set(r.expedientes) & seguidos)
+                exps = ", ".join(coincide[:3]) if coincide else (f"{len(r.expedientes)} en el temario" if r.expedientes else "")
+                nombre = r.comision + ("   (asesores)" if r.asesores else "")
+                iid = a.insert(nodo, "end", text="★" if coincide else "", values=(r.hora, nombre, r.lugar, exps),
+                               tags=("seguido",) if coincide else (("asesores",) if r.asesores else ()))
+                self._cal_filas[iid] = r
+        n = len(semana)
+        partes = [f"{n} reunion{'es' if n != 1 else ''} esta semana" if n else "Sin reuniones convocadas esta semana",
+                  "★ trata expedientes de tu seguimiento"]
+        if fallidas:
+            partes.append(f"No se pudo leer la agenda de {len(fallidas)} comisión(es): " + ", ".join(fallidas[:3])
+                          + ("…" if len(fallidas) > 3 else ""))
+        partes.append("Sin sesiones del recinto: el sitio no las publica como agenda")
+        self._cal_info.set(" · ".join(partes))
+
+    def _cal_abrir(self, _evento=None) -> None:
+        elegido = self._cal_arbol.selection()
+        r = self._cal_filas.get(elegido[0]) if elegido else None
+        if r and r.url:
+            webbrowser.open(r.url)
 
     def _ocupado(self, si: bool) -> None:
         """Mientras se trabaja, el botón principal de cada panel dice «Cancelar» y la barra de avance se ve."""
@@ -1889,8 +2203,11 @@ class Aplicacion(tk.Tk):
             boton.state(["!disabled"])
         if si:
             self.barra.grid()
+            self._arrancar_cuenta_regresiva()
         else:
             self.barra.grid_remove()
+            self._t0 = None
+            self.var_tiempo.set("")
 
     ESPERAS_REINTENTO = (3, 8, 15)        # segundos entre reintentos: un pico de lag no frena la búsqueda
 
@@ -2094,6 +2411,7 @@ class Aplicacion(tk.Tk):
                 self.barra.configure(mode="indeterminate")
                 self.barra.start(14)
         elif evento == "progreso":
+            self._avance = (datos.get("actual", 0), datos.get("total", 0))
             self._contando = True
             self.barra.stop()
             self.barra.configure(mode="determinate", maximum=max(1, datos.get("total", 1)),
@@ -2108,6 +2426,15 @@ class Aplicacion(tk.Tk):
             self._registro(("Aviso: " if evento == "advertencia" else "") + mensaje)
         elif evento == "version":
             self._ofrecer_version(datos["version"], datos["manual"])
+        elif evento == "cal_progreso":
+            self._cal_info.set(f"Leyendo las agendas de las comisiones… {datos['actual']} de {datos['total']}")
+        elif evento == "calendario":
+            self._cal_cargando = False
+            if datos.get("error"):
+                self._cal_info.set(datos["error"])
+            else:
+                self._cal_cache = (time.monotonic(), datos["reuniones"], datos["fallidas"])
+                self._pintar_calendario()
         elif evento == "traer":
             idents = datos["idents"]
             if idents:
@@ -2197,6 +2524,7 @@ class Aplicacion(tk.Tk):
 
     def _mostrar(self, r) -> None:
         self.actual = r
+        self._poner_cabecera(r)
         self.btn_pdf.state(["!disabled"] if "pdf" in getattr(r, "archivos", {}) else ["disabled"])
         if isinstance(r, ResultadoTematico):
             self._mostrar_tematico(r)
