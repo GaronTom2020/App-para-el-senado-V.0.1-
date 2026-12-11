@@ -6,6 +6,7 @@ import json
 import math
 import os
 import queue
+import re
 import socket
 import subprocess
 import sys
@@ -32,7 +33,8 @@ from .orden_dia import OrdenDelDiaVacia, parsear_od
 from .identificador import ErrorIdentificador, parsear, separar_lote
 from .busqueda import OTROS, Consulta, separar_palabras
 from .ejes import Eje, buscar_eje, cargar_ejes, guardar_ejes
-from . import actualizaciones, alineamientos as alin_mod, asuntos_entrados, plan_labor, seguimiento, senadores, votos_sesion
+from . import actualizaciones, alineamientos as alin_mod, asuntos_entrados, comunicaciones, plan_labor, seguimiento, senadores, votos_sesion
+from . import calendario, estimacion
 from . import busqueda_masa
 from .seguimiento import (
     Lista, OpcionesSeguimiento, ResultadoSeguimiento, exportar_lista, markdown, revisar, situacion_breve, ultimo_movimiento,
@@ -45,6 +47,7 @@ from .seguimiento import resumen as resumen_seguimiento
 from .servicio import Opciones, escribir_informes, generar
 from .tematico import ETAPA, OpcionesTematicas, ResultadoTematico, generar_tematico, resumen, resumen_tipos
 from .tematico import texto_resumen_tematico
+from .tabla import ArbolFiltrable
 from .util import fmt_fecha, nombre_comision, parsear_fecha
 
 P = {
@@ -475,7 +478,8 @@ class Aplicacion(tk.Tk):
         self._variables()
         self._menu()
         self._construir()
-        self.bind_all("<Control-Return>", lambda _e: self._generar())
+        self._atajos()
+        self.after(800, self._refrescar_tiempos)
         self.protocol("WM_DELETE_WINDOW", self._cerrar)
         self.after(120, self._procesar_cola)
         self.after(3000, self._buscar_version)
@@ -665,6 +669,16 @@ class Aplicacion(tk.Tk):
                                                                               key=lambda kv: nombre_comision(kv[1]))}
         self.var_estado = tk.StringVar(value="Escribí uno o más expedientes y presioná «Generar informe».")
         self.var_resultado = tk.StringVar()
+        self.var_tiempo = tk.StringVar()                      # «Quedan ~1 min» mientras se busca
+        self.var_cabecera = tk.StringVar()                    # número y situación fijos sobre el resultado
+        self._tiempos: list = []                              # (botón principal, etiqueta, función que estima)
+        self._t0 = None
+        self._est_activo = 60.0
+        self._avance = (0, 0)
+        self._cal_ventana = None
+        self._cal_lunes = calendario.lunes_de(date.today())
+        self._cal_cache = None                                # (momento, reuniones, comisiones sin leer)
+        self._cal_cargando = False
         # Formatos de cada panel (Herramientas → Formatos de los informes); debajo del botón principal, un resumen.
         self.formatos_paneles = {
             "expedientes": [("Word", self.var_docx), ("HTML", self.var_html), ("PDF", self.var_pdf)],
@@ -714,6 +728,178 @@ class Aplicacion(tk.Tk):
         ttk.Button(marco, text="Listo", command=v.destroy).grid(row=5, column=1, sticky="e", pady=(12, 0))
         v.grab_set()
 
+    # -------------------------------------------------------------- atajos
+    ATAJOS = (
+        ("Modos", (("Ctrl+1 … Ctrl+5", "Ir a Expedientes, Búsqueda en masa, Seguimiento, Sesión o Asuntos entrados"),
+                   ("Ctrl+L", "Ir al campo principal del modo (escribir ya)"),
+                   ("Ctrl+Enter", "Generar / buscar en el modo actual"),
+                   ("Esc", "Cancelar la consulta en curso (si no se está filtrando una lista)"))),
+        ("Resultados", (("Ctrl+R", "Pasar de los datos de entrada a los resultados, y volver"),
+                        ("Ctrl+Tab / Ctrl+Mayús+Tab", "Cambiar de pestaña de resultados"),
+                        ("Ctrl+F", "Filtrar la lista que se está viendo (Esc la cierra y quita el filtro)"),
+                        ("Clic en un encabezado", "Ordenar: ▲ verde de menor a mayor, ▼ roja al revés, un tercer clic lo quita"),
+                        ("Ctrl+A / Espacio", "Marcar todos / marcar o desmarcar la fila"),
+                        ("Ctrl+C", "Copiar las filas elegidas"),
+                        ("Enter", "Abrir la fila elegida"))),
+        ("Menús", (("Alt+A, Alt+H, Alt+E, Alt+Y", "Abrir Archivo, Herramientas, Enlaces útiles o Ayuda"),
+                   ("F10", "Abrir el primer menú; con las flechas se recorren y Enter elige"),
+                   ("F1", "Abrir el manual"),
+                   ("F7", "Calendario de comisiones (Ctrl+←/→ cambia de semana, Inicio vuelve a hoy)"))),
+    )
+
+    def _atajos(self) -> None:
+        self._foco_entrada = self._foco_resultados = None
+        self.bind_all("<Control-Return>", lambda _e: self._boton_principal() or "break")
+        self.bind_all("<Escape>", self._escape_global)
+        for n in range(1, 6):
+            self.bind_all(f"<Control-Key-{n}>", lambda _e, i=n - 1: self._ir_a_modo(i) or "break")
+        self.bind_all("<Control-l>", lambda _e: self._ir_a_campo() or "break")
+        self.bind_all("<Control-L>", lambda _e: self._ir_a_campo() or "break")
+        self.bind_all("<Control-r>", lambda _e: self._alternar_resultados() or "break")
+        self.bind_all("<Control-R>", lambda _e: self._alternar_resultados() or "break")
+        self.bind_all("<Control-f>", lambda _e: self._filtrar_lista() or "break")
+        self.bind_all("<Control-F>", lambda _e: self._filtrar_lista() or "break")
+        self.bind_all("<Control-c>", self._copiar_filas)
+        self.bind_all("<F1>", lambda _e: self._manual())
+        self.bind_all("<F7>", lambda _e: self._abrir_calendario())
+        self.bind_all("<F10>", lambda _e: self._abrir_menu("Archivo") or "break")
+        for titulo, letra in (("Archivo", "a"), ("Herramientas", "h"), ("Enlaces útiles", "e"), ("Ayuda", "y")):
+            for forma in (letra, letra.upper()):
+                self.bind_all(f"<Alt-{forma}>", lambda _e, t=titulo: self._abrir_menu(t) or "break")
+        self.bind_all("<FocusIn>", self._recordar_foco, add="+")
+
+    def _abrir_menu(self, titulo: str) -> None:
+        self.cascadas[titulo][1]()
+
+    def _dentro_de(self, widget, ancestro) -> bool:
+        while widget is not None:
+            if widget == ancestro:
+                return True
+            widget = getattr(widget, "master", None)
+        return False
+
+    def _recordar_foco(self, evento) -> None:
+        if self._dentro_de(evento.widget, self.modos):
+            self._foco_entrada = evento.widget
+        elif self._dentro_de(evento.widget, self.pestanias):
+            self._foco_resultados = evento.widget
+
+    def _modo_actual(self) -> int:
+        return self.modos.index(self.modos.select())
+
+    def _ir_a_modo(self, indice: int) -> None:
+        self.modos.select(indice)
+        self._ir_a_campo()
+
+    def _campo_principal(self):
+        modo = self._modo_actual()
+        if modo == 0:
+            return self.txt_expedientes
+        if modo == 1:
+            return self.campo_tema if self.var_masa.get() == self.TEMA else self.campo_masa
+        if modo == 2:
+            return self.txt_seg_nuevos
+        if modo == 3:
+            return self.txt_plan
+        return self.campo_asuntos
+
+    def _ir_a_campo(self) -> None:
+        campo = self._campo_principal()
+        campo.focus_set()
+        if isinstance(campo, ttk.Entry):
+            campo.selection_range(0, "end")
+
+    def _boton_principal(self) -> None:
+        """Ctrl+Enter: el botón principal del modo que se está viendo (si se está trabajando, no hace nada)."""
+        if self.hilo and self.hilo.is_alive():
+            return
+        for boton, _comando in self._principales:
+            if boton.winfo_viewable():
+                boton.invoke()
+                return
+
+    def _escape_global(self, _evento=None) -> None:
+        foco = self.focus_get()
+        if foco is not None and foco.winfo_toplevel() is not self:       # una ventana de pausa o de diálogo
+            return
+        if self.hilo and self.hilo.is_alive():
+            self._cancelar()
+
+    def _tabla_actual(self):
+        """La lista de resultados que se está viendo (o None si se ve un texto)."""
+        pestania = self.pestanias.nametowidget(self.pestanias.select())
+        for hijo in pestania.winfo_children():
+            if isinstance(hijo, ArbolFiltrable):
+                return hijo
+        return None
+
+    def _alternar_resultados(self) -> None:
+        """Ctrl+R: del panel de datos a los resultados y de vuelta (cada lado recuerda dónde estaba el foco)."""
+        foco = self.focus_get()
+        if foco is not None and self._dentro_de(foco, self.pestanias):
+            destino = self._foco_entrada if self._foco_entrada and self._foco_entrada.winfo_exists() else None
+            (destino or self._campo_principal()).focus_set()
+            return
+        tabla = self._tabla_actual()
+        if tabla is not None:
+            tabla.focus_set()
+            if not tabla.selection() and tabla.get_children():
+                primero = tabla.get_children()[0]
+                tabla.selection_set(primero)
+                tabla.focus(primero)
+        else:
+            self.pestanias.nametowidget(self.pestanias.select()).winfo_children()[0].focus_set()
+
+    def _filtrar_lista(self) -> None:
+        tabla = self._tabla_actual()
+        if tabla is None:                              # se ve un texto: se pasa a la lista, si la hay
+            for i in range(self.pestanias.index("end")):
+                if self.pestanias.tab(i, "state") != "hidden":
+                    pagina = self.pestanias.nametowidget(self.pestanias.tabs()[i])
+                    if any(isinstance(h, ArbolFiltrable) for h in pagina.winfo_children()):
+                        self.pestanias.select(i)
+                        tabla = self._tabla_actual()
+                        break
+        if tabla is not None:
+            tabla.abrir_barra()
+
+    def _copiar_filas(self, evento):
+        """Ctrl+C en una lista: copia las filas elegidas (separadas por tabulaciones), para pegar en Excel."""
+        arbol = evento.widget
+        if not isinstance(arbol, ArbolFiltrable):
+            return None
+        filas = arbol.selection()
+        if not filas:
+            return None
+        columnas = arbol.columnas_visibles()
+        texto = "\n".join("\t".join(str(arbol.set(i, c)) for c in columnas) for i in filas)
+        self.clipboard_clear()
+        self.clipboard_append(texto)
+        self.var_estado.set(f"{len(filas)} fila{'s' if len(filas) != 1 else ''} copiada{'s' if len(filas) != 1 else ''}.")
+        return "break"
+
+    def _ver_atajos(self) -> None:
+        v = tk.Toplevel(self)
+        v.title("Atajos de teclado")
+        v.transient(self)
+        v.resizable(False, False)
+        marco = ttk.Frame(v, style="Tarjeta.TFrame", padding=(18, 14, 18, 14))
+        marco.pack(fill="both", expand=True)
+        fila = 0
+        for titulo, atajos in self.ATAJOS:
+            ttk.Label(marco, text=titulo, style="Seccion.TLabel").grid(row=fila, column=0, columnspan=2, sticky="w",
+                                                                      pady=(0 if fila == 0 else 10, 3))
+            fila += 1
+            for tecla, que in atajos:
+                ttk.Label(marco, text=tecla, style="Tarjeta.TLabel", font=self.f_negrita).grid(
+                    row=fila, column=0, sticky="nw", padx=(0, 16), pady=1)
+                ttk.Label(marco, text=que, style="Tarjeta.TLabel", wraplength=420, justify="left").grid(
+                    row=fila, column=1, sticky="w", pady=1)
+                fila += 1
+        ttk.Button(marco, text="Cerrar", command=v.destroy).grid(row=fila, column=1, sticky="e", pady=(12, 0))
+        v.bind("<Escape>", lambda _e: v.destroy())
+        v.grab_set()
+
     # ---------------------------------------------------------------- menú
     def _menu(self) -> None:
         # Barra de menú propia (Tk no deja poner nada más en la nativa): cada título abre su menú de siempre
@@ -725,7 +911,8 @@ class Aplicacion(tk.Tk):
         f_menu = tkfont.Font(family=self.f_chica.actual("family"), size=10)
 
         def cascada(titulo: str, menu: tk.Menu) -> None:
-            etiqueta = tk.Label(barra, text=titulo, bg=P["papel"], fg=P["tinta"], font=f_menu, padx=11, pady=4)
+            etiqueta = tk.Label(barra, text=titulo, bg=P["papel"], fg=P["tinta"], font=f_menu, padx=11, pady=4,
+                                underline=1 if titulo == "Ayuda" else 0)      # la letra que abre el menú con Alt
             etiqueta.pack(side="left")
 
             def abrir(_e=None) -> None:
@@ -741,7 +928,7 @@ class Aplicacion(tk.Tk):
             self.cascadas[titulo] = (etiqueta, abrir)
         self.cascadas: dict = {}
         archivo = tk.Menu(barra, tearoff=False)
-        archivo.add_command(label="Generar informe", accelerator="Ctrl+Enter", command=self._generar)
+        archivo.add_command(label="Generar informe / buscar", accelerator="Ctrl+Enter", command=self._boton_principal)
         archivo.add_command(label="Abrir carpeta de informes", command=self._abrir_carpeta)
         archivo.add_command(label="Cambiar carpeta de informes…", command=self._elegir_carpeta)
         archivo.add_separator()
@@ -756,6 +943,7 @@ class Aplicacion(tk.Tk):
         herramientas.add_command(label="Abrir carpeta de diagnóstico", command=self._abrir_diagnostico)
         herramientas.add_command(label="Abrir carpeta de configuración", command=self._abrir_configuracion)
         herramientas.add_separator()
+        herramientas.add_command(label="Calendario de comisiones…", accelerator="F7", command=self._abrir_calendario)
         herramientas.add_command(label="Resumen diario (correo y aviso)…", command=self._config_correo)
         herramientas.add_separator()
         herramientas.add_command(label="Vaciar caché", command=self._vaciar_cache)
@@ -768,7 +956,8 @@ class Aplicacion(tk.Tk):
                 enlaces.add_command(label=enlace[0], command=lambda u=enlace[1]: webbrowser.open(u))
         cascada("Enlaces útiles", enlaces)
         ayuda = tk.Menu(barra, tearoff=False)
-        ayuda.add_command(label="Manual de usuario", command=self._manual)
+        ayuda.add_command(label="Manual de usuario", accelerator="F1", command=self._manual)
+        ayuda.add_command(label="Atajos de teclado", command=self._ver_atajos)
         ayuda.add_command(label="Metodología de cálculo", command=self._metodologia)
         ayuda.add_separator()
         ayuda.add_command(label="Buscar actualizaciones", command=lambda: self._buscar_version(manual=True))
@@ -854,12 +1043,48 @@ class Aplicacion(tk.Tk):
             return None
         if hcdn is False and usa_diputados:
             self._lanzar_comprobacion()
-            if not messagebox.askokcancel("Diputados no responde", "El sitio de la Cámara de Diputados no responde: "
-                                          "el contraste con Diputados no estará disponible. El informe se arma con "
-                                          "los datos del Senado y lo aclara en el resumen.\n\n¿Seguir igual?"):
+            if not self._aviso_diputados_ya_aceptado and not self._preguntar_sin_diputados():
                 return None
+            self.var_estado.set("Diputados no responde: el informe se arma sin el contraste con esa Cámara.")
             return "sin_diputados"
         return True
+
+    _aviso_diputados_ya_aceptado = False
+
+    def _preguntar_sin_diputados(self) -> bool:
+        """«Diputados no responde. ¿Seguir igual?», con una casilla para no volver a preguntar en esta sesión."""
+        v = tk.Toplevel(self)
+        v.title("Diputados no responde")
+        v.transient(self)
+        v.resizable(False, False)
+        marco = ttk.Frame(v, style="Tarjeta.TFrame", padding=(20, 16, 20, 14))
+        marco.pack(fill="both", expand=True)
+        ttk.Label(marco, text="El sitio de la Cámara de Diputados no responde: el contraste con Diputados no "
+                              "estará disponible. El informe se arma con los datos del Senado y lo aclara en el "
+                              "resumen.", style="Tarjeta.TLabel", wraplength=380, justify="left").pack(anchor="w")
+        no_volver = tk.BooleanVar(value=False)
+        ttk.Checkbutton(marco, text="No volver a preguntar durante esta sesión", variable=no_volver,
+                        style="Tarjeta.TCheckbutton").pack(anchor="w", pady=(12, 0))
+        respuesta = {"seguir": False}
+
+        def cerrar(seguir: bool) -> None:
+            respuesta["seguir"] = seguir
+            if seguir and no_volver.get():
+                self._aviso_diputados_ya_aceptado = True
+            v.destroy()
+
+        botones = ttk.Frame(marco, style="Tarjeta.TFrame")
+        botones.pack(anchor="e", pady=(14, 0))
+        seguir = ttk.Button(botones, text="Seguir igual", command=lambda: cerrar(True))
+        seguir.pack(side="left")
+        ttk.Button(botones, text="Cancelar", command=lambda: cerrar(False)).pack(side="left", padx=(8, 0))
+        v.bind("<Return>", lambda _e: cerrar(True))
+        v.bind("<Escape>", lambda _e: cerrar(False))
+        v.protocol("WM_DELETE_WINDOW", lambda: cerrar(False))
+        seguir.focus_set()
+        v.grab_set()
+        self.wait_window(v)
+        return respuesta["seguir"]
 
     def _ciclo_sitios(self) -> None:
         self._lanzar_comprobacion()
@@ -969,7 +1194,7 @@ class Aplicacion(tk.Tk):
                 side="left", padx=(0, 12))
         return caja
 
-    def _botones_generar(self, marco, fila: int, texto: str, comando, formatos: str | None = None):
+    def _botones_generar(self, marco, fila: int, texto: str, comando, formatos: str | None = None, estimar=None):
         """El botón principal del panel: mientras se trabaja dice «Cancelar» y cancela.
 
         Con `formatos` («expedientes», «tema», «sesion»), debajo va un enlace con los formatos elegidos que abre
@@ -977,6 +1202,10 @@ class Aplicacion(tk.Tk):
         boton = ttk.Button(marco, text=texto, style="Acento.TButton", command=comando)
         boton.grid(row=fila, column=0, columnspan=4, sticky="ew", pady=(14, 0))
         self._principales.append((boton, comando))
+        if estimar is not None:
+            etiqueta = ttk.Label(marco, text="", style="Ayuda.TLabel")
+            etiqueta.grid(row=fila + 1, column=0, columnspan=4, sticky="e", pady=(4, 0))
+            self._tiempos.append((boton, etiqueta, estimar))
         if formatos:
             enlace = ttk.Label(marco, textvariable=self.vars_resumen_formatos[formatos], style="Enlace.TLabel",
                                cursor="hand2")
@@ -1044,7 +1273,12 @@ class Aplicacion(tk.Tk):
         comentario.grid(row=1, column=1, columnspan=3, sticky="ew", pady=(PAD_FILA, 0))
         Ayuda(comentario, "Opcional: un texto tuyo que se agrega al final del informe, en la sección «Notas» "
                           "(por ejemplo, una aclaración para quien lo recibe).")
-        self.btn_generar = self._botones_generar(marco, 9, "Generar informe", self._generar, formatos="expedientes")
+        self.btn_generar = self._botones_generar(marco, 9, "Generar informe", self._generar, formatos="expedientes",
+                                              estimar=self._est_expedientes)
+        self._seccion(marco, "Recientes", 11, arriba=16)
+        self.caja_recientes = ttk.Frame(marco, style="Tarjeta.TFrame")
+        self.caja_recientes.grid(row=12, column=0, columnspan=4, sticky="ew")
+        self._llenar_recientes()
         self._sincronizar()
         return marco
 
@@ -1094,7 +1328,7 @@ class Aplicacion(tk.Tk):
             side="left", padx=(4, 0))
 
         self._rotulo(marco, "Palabras", 1)
-        palabras = ttk.Entry(marco, textvariable=self.var_palabras)
+        palabras = self.campo_tema = ttk.Entry(marco, textvariable=self.var_palabras)
         palabras.grid(row=1, column=1, columnspan=3, sticky="ew", pady=(PAD_FILA, 0))
         Ayuda(palabras, "Separadas por coma. Se busca en el extracto el comienzo de cada palabra, sin importar tildes.")
         modos = ttk.Frame(marco, style="Tarjeta.TFrame")
@@ -1148,7 +1382,7 @@ class Aplicacion(tk.Tk):
                                    ("Informe completo", self.var_individuales),
                                    ("Sumario (lento)", self.var_sumario)])
         self.btn_generar_tema = self._botones_generar(marco, 14, "Generar informe temático", self._generar_tematico,
-                                                      formatos="tema")
+                                                      formatos="tema", estimar=self._est_tema)
 
     AYUDA_MASA = {
         busqueda_masa.REUNIONES: "Todas las reuniones de todas las comisiones (o de una) en el período, con las "
@@ -1190,7 +1424,7 @@ class Aplicacion(tk.Tk):
         hasta.pack(side="left")
         Ayuda(hasta, "dd/mm/aaaa. Por defecto, desde el 1 de enero hasta hoy. En órdenes del día cuenta solo el año.")
         self._rotulo(marco, "Palabras", 2)
-        palabras = ttk.Entry(marco, textvariable=self.var_mb_palabras)
+        palabras = self.campo_masa = ttk.Entry(marco, textvariable=self.var_mb_palabras)
         palabras.grid(row=2, column=1, columnspan=3, sticky="ew", pady=(PAD_FILA, 0))
         Ayuda(palabras, "En reuniones se buscan en el título, las comisiones y el texto de la nota (si se lee), sin "
                         "importar tildes ni mayúsculas; deben estar todas. En votaciones, en el título.")
@@ -1237,7 +1471,8 @@ class Aplicacion(tk.Tk):
             c.grid(row=fila, column=1, columnspan=3, sticky="w", pady=(PAD_FILA, 0))
             if ayuda:
                 Ayuda(c, ayuda)
-        self.btn_masa = self._botones_generar(marco, 14, "Buscar", self._buscar_masa, formatos="masa")
+        self.btn_masa = self._botones_generar(marco, 14, "Buscar", self._buscar_masa, formatos="masa",
+                                         estimar=self._est_masa)
         self._explicacion(marco, "Guarda el resultado y sus conteos en los formatos de arriba. Clic derecho en una fila: "
                                  "abrir la nota, la versión taquigráfica o el video, o leer el texto.", 16)
         # grid_slaves no devuelve lo que ya se ocultó: se guardan los controles de cada fila para poder mostrarlos de nuevo.
@@ -1271,8 +1506,10 @@ class Aplicacion(tk.Tk):
 
         contenedor = ttk.Frame(marco, style="Tarjeta.TFrame")
         contenedor.grid(row=1, column=0, columnspan=4, sticky="nsew", pady=(8, 0))
-        a = self.arbol_seguimiento = ttk.Treeview(contenedor, columns=("marca", "exp", "situacion", "desde"),
-                                                  show="headings", selectmode="browse", height=5)
+        # Solo se ordena (clic en el encabezado): la lista es corta y ya tiene sus grupos para recortarla.
+        a = self.arbol_seguimiento = ArbolFiltrable(contenedor, filtro=False, conservar_orden=True,
+                                                    columns=("marca", "exp", "situacion", "desde"),
+                                                    show="headings", selectmode="browse", height=5)
         # Anchos mínimos: si el nombre o la situación no entran, aparece la barra horizontal.
         for clave, titulo, ancho in (("marca", MARCA_NO, 30), ("exp", "Expediente", 200),
                                      ("situacion", "Situación", 170), ("desde", "Desde", 92)):
@@ -1330,7 +1567,8 @@ class Aplicacion(tk.Tk):
         self._rotulo(marco, "Al revisar", 8)
         self._casillas(marco, 8, [("Reuniones (lento)", self.var_seg_reuniones),
                                   ("Relacionados (lento)", self.var_seg_relacionados)])
-        self.btn_revisar = self._botones_generar(marco, 10, "Revisar novedades", self._revisar_seguimiento)
+        self.btn_revisar = self._botones_generar(marco, 10, "Revisar novedades", self._revisar_seguimiento,
+                                          estimar=self._est_seguimiento)
         ttk.Label(marco, textvariable=self.var_seg_ultima, style="Revision.TLabel").grid(
             row=11, column=0, columnspan=4, sticky="w", pady=(6, 0))
         self.menu_seguido = tk.Menu(self, tearoff=False)
@@ -1363,7 +1601,7 @@ class Aplicacion(tk.Tk):
         ttk.Combobox(marco, textvariable=self.var_ae_origen, values=OPCIONES_ORIGEN, state="readonly").grid(
             row=6, column=1, columnspan=3, sticky="ew", pady=(PAD_FILA, 0))
         self._rotulo(marco, "Palabras", 7)
-        palabras = ttk.Entry(marco, textvariable=self.var_ae_texto)
+        palabras = self.campo_asuntos = ttk.Entry(marco, textvariable=self.var_ae_texto)
         palabras.grid(row=7, column=1, columnspan=3, sticky="ew", pady=(PAD_FILA, 0))
         Ayuda(palabras, "Busca en el extracto y en las comisiones del giro. Los filtros cambian la lista al "
                         "instante, sin volver a consultar el sitio.")
@@ -1376,7 +1614,8 @@ class Aplicacion(tk.Tk):
                    command=self._ver_ultimos_asuntos).pack(side="left", padx=(6, 0))
         self._casillas(marco, 10, [("Generar un informe de los asuntos (Word, HTML y PDF)", self.var_ae_informe)],
                        columna=0)
-        self.btn_asuntos = self._botones_generar(marco, 11, "Buscar asuntos nuevos", self._buscar_asuntos)
+        self.btn_asuntos = self._botones_generar(marco, 11, "Buscar asuntos nuevos", self._buscar_asuntos,
+                                         estimar=self._est_asuntos)
         ttk.Label(marco, textvariable=self.var_ae_info, style="Revision.TLabel").grid(
             row=12, column=0, columnspan=4, sticky="w", pady=(6, 0))
         for variable in [self.var_ae_origen, self.var_ae_texto, *self.vars_ae_tipos.values()]:
@@ -1408,7 +1647,7 @@ class Aplicacion(tk.Tk):
         self._casillas(marco, 7, [("Versión taquigráfica (si la sesión ya se hizo)", self.var_ses_taquigrafica),
                                   ("Sumario de cada proyecto (lento)", self.var_sumario)])
         self.btn_generar_ses = self._botones_generar(marco, 9, "Generar informe de sesión", self._generar_sesion,
-                                                     formatos="sesion")
+                                                     formatos="sesion", estimar=self._est_sesion)
         self._seccion(marco, "Votaciones de la sesión", 11, arriba=18)
         self._explicacion(marco, "Tablas con cómo votó cada grupo de senadores (oficialismo y oposición, bloque y "
                                  "provincia) en las votaciones nominales de la sesión. Usa la fecha del plan, y la "
@@ -1419,7 +1658,7 @@ class Aplicacion(tk.Tk):
         self._casillas(marco, 14, [("Incluir las votaciones artículo por artículo", self.var_votos_particulares)],
                        columna=0)
         self.btn_generar_votos = self._botones_generar(marco, 15, "Generar informe de votaciones",
-                                                       self._generar_votos)
+                                                       self._generar_votos, estimar=self._est_votos)
         return marco
 
     def _panel_resultados(self, padre) -> ttk.Frame:
@@ -1435,6 +1674,14 @@ class Aplicacion(tk.Tk):
         self.combo_resultado.grid(row=0, column=1, sticky="e")
         self.combo_resultado.bind("<<ComboboxSelected>>", self._elegir_resultado)
         Ayuda(self.combo_resultado, "Los informes de esta sesión: elegí uno para volver a verlo.")
+        ttk.Label(estado, textvariable=self.var_tiempo, style="Estado.TLabel").grid(row=0, column=2, sticky="e",
+                                                                                   padx=(10, 0))
+        # Número y situación del expediente, siempre a la vista aunque se baje en el resumen.
+        self.lbl_cabecera = tk.Label(estado, textvariable=self.var_cabecera, bg=P["piedra"], fg=P["cupula_oscura"],
+                                     font=self.f_situacion, anchor="w", justify="left")
+        self.lbl_cabecera.grid(row=1, column=0, columnspan=3, sticky="ew", pady=(4, 0))
+        self.lbl_cabecera.bind("<Configure>", lambda e: e.widget.configure(wraplength=max(200, e.width - 4)))
+        self.lbl_cabecera.grid_remove()
         self.barra = ttk.Progressbar(marco, mode="determinate", style="Horizontal.TProgressbar")
         self.barra.grid(row=1, column=0, sticky="ew", pady=(8, 2))
         self.barra.grid_remove()                     # solo se ve mientras se trabaja
@@ -1457,6 +1704,7 @@ class Aplicacion(tk.Tk):
             for c in self.COLUMNAS_LARGAS}
         self._ancla_exp = ""
         a = self.arbol_expedientes
+        a._al_cambiar = self._pintar_marcas_exp          # al filtrar, las filas que vuelven repintan su casilla
         a.column("marca", width=30, minwidth=30, stretch=False, anchor="center")
         a.heading("marca", anchor="center", command=self._marcar_todos_exp)
         a.bind("<Button-1>", self._clic_expedientes)
@@ -1493,8 +1741,10 @@ class Aplicacion(tk.Tk):
                                     style="Barra.TButton")
         self.btn_copiar = ttk.Button(acciones, text="Copiar resumen", command=self._copiar, state="disabled",
                                      style="Barra.TButton")
+        self.btn_seguir = ttk.Button(acciones, text="Sumar al seguimiento", command=self._sumar_comunicacion,
+                                     state="disabled", style="Barra.TButton")
         for i, b in enumerate((self.btn_word, self.btn_html, self.btn_excel, self.btn_pdf, self.btn_ficha,
-                               self.btn_copiar), 1):
+                               self.btn_copiar, self.btn_seguir), 1):
             b.grid(row=0, column=i, padx=(0, 6))
         ttk.Button(acciones, text="Carpeta", command=self._abrir_carpeta, style="Barra.TButton").grid(row=0, column=8, sticky="e")
         acciones.columnconfigure(7, weight=1)
@@ -1536,8 +1786,9 @@ class Aplicacion(tk.Tk):
         contenedor = ttk.Frame(padre, style="Tarjeta.TFrame")
         if ayuda:
             ttk.Label(contenedor, text=ayuda, style="Ayuda.TLabel", padding=(10, 6)).pack(side="bottom", anchor="w")
-        arbol = ttk.Treeview(contenedor, columns=[c[0] for c in columnas],
-                             show="tree headings" if con_arbol else "headings", selectmode=seleccion)
+        clase = ttk.Treeview if con_arbol else ArbolFiltrable       # las listas planas se ordenan y filtran
+        arbol = clase(contenedor, columns=[c[0] for c in columnas],
+                      show="tree headings" if con_arbol else "headings", selectmode=seleccion)
         if con_arbol:
             arbol.column("#0", width=24, stretch=False)
         for clave, titulo, ancho in columnas:
@@ -1652,6 +1903,7 @@ class Aplicacion(tk.Tk):
             opciones.contrastar_diputados, opciones.diputados_no_disponible = False, True
         self._guardar_preferencias()
         self.cancelar.clear()
+        self._recordar_reciente(textos)
         self._registro(f"— Nueva consulta: {', '.join(textos)}")
         self._ocupado(True)
         self.hilo = threading.Thread(target=self._trabajo, args=(textos, opciones), daemon=True)
@@ -1663,6 +1915,283 @@ class Aplicacion(tk.Tk):
             diagnostico = config.carpeta_app() / "diagnostico" / datetime.now().strftime("%Y-%m-%d_%H%M%S")
         return Cliente(carpeta_cache=config.carpeta_app() / "cache", usar_cache=self.var_cache.get(),
                        cancelar=self.cancelar, carpeta_diagnostico=diagnostico)
+
+    # -------------------------------------------- tiempo estimado y cuenta regresiva
+    def _est_expedientes(self) -> float:
+        n = len(separar_lote(self.txt_expedientes.get("1.0", "end")))
+        return estimacion.expedientes(n, self.var_reuniones.get(), self.var_asesores.get(), self.var_agenda.get(),
+                                      self.var_sumario.get(), self.var_mensaje.get())
+
+    def _est_tema(self) -> float:
+        try:
+            anios = int(self.var_hasta.get()) - int(self.var_desde.get()) + 1
+        except ValueError:
+            anios = 1
+        return estimacion.tema(anios, len(separar_palabras(self.var_palabras.get())), self.var_reuniones_tema.get(),
+                               self.var_individuales.get(), self.var_sumario.get(), self.var_detallar.get())
+
+    def _est_masa(self) -> float:
+        que = {busqueda_masa.REUNIONES: "reuniones", busqueda_masa.VOTACIONES: "votaciones",
+               busqueda_masa.SESIONES: "sesiones"}.get(self.var_masa.get(), "ordenes")
+        desde, hasta = parsear_fecha(self.var_mb_desde.get()), parsear_fecha(self.var_mb_hasta.get())
+        meses = ((hasta.year - desde.year) * 12 + hasta.month - desde.month + 1) if desde and hasta else 12
+        return estimacion.masa(que, meses, self.var_mb_texto.get())
+
+    def _est_seguimiento(self) -> float:
+        n = len(self.lista_seguimiento.del_grupo(self._grupo_elegido()))
+        return estimacion.seguimiento(n, self.var_seg_reuniones.get(), self.var_seg_relacionados.get())
+
+    def _est_sesion(self) -> float:
+        texto = self.txt_plan.get("1.0", "end")
+        asuntos = min(60, len(re.findall(r"\b(?:OD|S|CD|PE)\s*-?\s*\d+", texto))) if texto.strip() else 10
+        return estimacion.sesion(asuntos, self.var_ses_reuniones.get(), self.var_ses_relacionados.get(),
+                                 self.var_ses_taquigrafica.get(), self.var_sumario.get())
+
+    def _est_asuntos(self) -> float:
+        return estimacion.asuntos(self.var_ae_sin_dae.get(), self.var_ae_ov_p.get())
+
+    def _est_votos(self) -> float:
+        return 45.0 + (60.0 if self.var_votos_particulares.get() else 0.0)
+
+    def _refrescar_tiempos(self) -> None:
+        """«Tiempo estimado: ~2 min» bajo el botón principal del modo que se ve; cambia al tildar o destildar."""
+        ocupado = bool(self.hilo and self.hilo.is_alive())
+        for boton, etiqueta, estimar in self._tiempos:
+            texto = ""
+            if not ocupado and boton.winfo_viewable():
+                try:
+                    texto = "Tiempo estimado: " + estimacion.texto(estimar())
+                except Exception:  # noqa: BLE001 - un campo a medio escribir no debe romper la ventana
+                    texto = ""
+            if str(etiqueta.cget("text")) != texto:
+                etiqueta.configure(text=texto)
+        self.after(1500, self._refrescar_tiempos)
+
+    def _arrancar_cuenta_regresiva(self) -> None:
+        arrancada = self._t0 is not None
+        self._est_activo = 60.0
+        for boton, _etiqueta, estimar in self._tiempos:
+            if boton.winfo_viewable():
+                try:
+                    self._est_activo = float(estimar())
+                except Exception:  # noqa: BLE001
+                    pass
+                break
+        self._t0 = time.monotonic()
+        self._avance = (0, 0)
+        if not arrancada:
+            self.after(0, self._tic_tiempo)
+
+    def _tic_tiempo(self) -> None:
+        if self._t0 is None:
+            return
+        pasado = time.monotonic() - self._t0
+        falta = estimacion.restante(self._est_activo, pasado, *self._avance)
+        if pasado >= self._est_activo and falta < 5:
+            self.var_tiempo.set("Terminando…")
+        else:
+            self.var_tiempo.set(f"Quedan {estimacion.texto(falta)}")
+        self.after(1000, self._tic_tiempo)
+
+    # ---------------------------------------------- cabecera fija del resultado
+    NIVELES_FINALES = ("sancionado", "caducado", "archivado", "rechazado", "vetado")
+
+    def _poner_cabecera(self, r) -> None:
+        """Sobre el resumen de un expediente: su número y su situación, que no se van al desplazar el texto."""
+        s, f = getattr(r, "situacion", None), getattr(r, "ficha", None)
+        if s is None or f is None or not hasattr(s, "titulo") or isinstance(r, ResultadoTematico):
+            self.lbl_cabecera.grid_remove()
+            return
+        color = COLOR_NIVEL.get(s.nivel)
+        texto = f"{f.id.corto}   {s.titulo}"
+        c = getattr(s, "caducidad", None)
+        if c and c.fecha and s.nivel not in self.NIVELES_FINALES and 0 <= (c.fecha - date.today()).days <= 60:
+            texto += f"   ·   caduca el {fmt_fecha(c.fecha)}"
+        self.lbl_cabecera.configure(fg=P[color] if color else P["cupula_oscura"])
+        self.var_cabecera.set(texto)
+        self.lbl_cabecera.grid()
+
+    # ------------------------------------------------------ búsquedas recientes
+    MAX_RECIENTES = 8
+
+    def _recordar_reciente(self, textos: list[str]) -> None:
+        nuevo = list(dict.fromkeys(textos))
+        lista = [x for x in self.cfg.get("recientes", []) if x != nuevo]
+        self.cfg["recientes"] = ([nuevo] + lista)[:self.MAX_RECIENTES]
+        self._llenar_recientes()
+
+    def _llenar_recientes(self) -> None:
+        caja = self.caja_recientes
+        for hijo in caja.winfo_children():
+            hijo.destroy()
+        recientes = [x for x in self.cfg.get("recientes", []) if isinstance(x, list) and x]
+        if not recientes:
+            ttk.Label(caja, text="Acá van a quedar los últimos expedientes que busques.",
+                      style="Ayuda.TLabel").pack(anchor="w")
+            return
+        for entrada in recientes:
+            texto = ", ".join(entrada)
+            if len(texto) > 58:
+                texto = texto[:57] + "…"
+            etiqueta = ttk.Label(caja, text=texto, style="Enlace.TLabel", cursor="hand2")
+            etiqueta.pack(anchor="w", pady=1)
+            etiqueta.bind("<Button-1>", lambda _e, x=entrada: self._usar_reciente(x))
+        borrar = ttk.Label(caja, text="Borrar el historial", style="Ayuda.TLabel", cursor="hand2")
+        borrar.pack(anchor="w", pady=(6, 0))
+        borrar.bind("<Button-1>", lambda _e: self._borrar_recientes())
+
+    def _usar_reciente(self, entrada: list[str]) -> None:
+        self.txt_expedientes.delete("1.0", "end")
+        self.txt_expedientes.insert("1.0", "\n".join(entrada))
+        self.txt_expedientes.focus_set()
+
+    def _borrar_recientes(self) -> None:
+        self.cfg["recientes"] = []
+        self._llenar_recientes()
+
+    # ---------------------------------------------------- calendario de comisiones
+    MINUTOS_CALENDARIO = 10
+
+    def _abrir_calendario(self) -> None:
+        """F7: reuniones de comisión ya convocadas, por semana. Una ventana aparte, que no se mete en los modos."""
+        if self._cal_ventana is not None and self._cal_ventana.winfo_exists():
+            self._cal_ventana.deiconify()
+            self._cal_ventana.lift()
+            self._cal_ventana.focus_force()
+            return
+        v = self._cal_ventana = tk.Toplevel(self)
+        v.title("Calendario de comisiones")
+        v.geometry("960x560")
+        v.minsize(720, 380)
+        v.configure(bg=P["papel"])
+        marco = ttk.Frame(v, style="Tarjeta.TFrame", padding=(14, 10, 14, 8))
+        marco.pack(fill="both", expand=True)
+        barra = ttk.Frame(marco, style="Tarjeta.TFrame")
+        barra.pack(fill="x")
+        ttk.Button(barra, text="◀", width=3, style="Chico.TButton", command=lambda: self._cal_mover(-7)).pack(side="left")
+        ttk.Button(barra, text="Hoy", style="Chico.TButton", command=self._cal_hoy).pack(side="left", padx=4)
+        ttk.Button(barra, text="▶", width=3, style="Chico.TButton", command=lambda: self._cal_mover(7)).pack(side="left")
+        self._cal_titulo = tk.StringVar()
+        ttk.Label(barra, textvariable=self._cal_titulo, style="Seccion.TLabel").pack(side="left", padx=14)
+        ttk.Button(barra, text="Actualizar", style="Chico.TButton",
+                   command=lambda: self._cargar_calendario(True)).pack(side="right")
+        filtros = ttk.Frame(marco, style="Tarjeta.TFrame")
+        filtros.pack(fill="x", pady=(8, 6))
+        ttk.Label(filtros, text="Comisión", style="Rotulo.TLabel").pack(side="left", padx=(0, 6))
+        self._cal_comision = tk.StringVar(value=CUALQUIER_COMISION)
+        combo = ttk.Combobox(filtros, textvariable=self._cal_comision, state="readonly", width=42,
+                             values=[CUALQUIER_COMISION] + list(self.comisiones_por_nombre))
+        combo.pack(side="left")
+        combo.bind("<<ComboboxSelected>>", lambda _e: self._pintar_calendario())
+        self._cal_solo = tk.BooleanVar(value=False)
+        ttk.Checkbutton(filtros, text="Solo las que tratan expedientes de mi seguimiento", variable=self._cal_solo,
+                        style="Tarjeta.TCheckbutton", command=self._pintar_calendario).pack(side="left", padx=14)
+        cuerpo = ttk.Frame(marco, style="Tarjeta.TFrame")
+        cuerpo.pack(fill="both", expand=True)
+        arbol = self._cal_arbol = ttk.Treeview(cuerpo, columns=("hora", "comision", "lugar", "exps"),
+                                               show="tree headings", selectmode="browse")
+        arbol.heading("#0", text="")
+        arbol.column("#0", width=30, stretch=False)
+        for clave, titulo, ancho, estira in (("hora", "Hora", 70, False), ("comision", "Comisión", 380, True),
+                                             ("lugar", "Lugar", 200, False), ("exps", "Expedientes", 190, False)):
+            arbol.heading(clave, text=titulo, anchor="w")
+            arbol.column(clave, width=ancho, minwidth=50, anchor="w", stretch=estira)
+        arbol.tag_configure("dia", font=self.f_negrita, background=P["cupula_tenue"])
+        arbol.tag_configure("seguido", foreground=P["cupula_oscura"], font=self.f_negrita)
+        arbol.tag_configure("asesores", foreground=P["suave"])
+        arbol.pack(side="left", fill="both", expand=True)
+        barra_automatica(cuerpo, arbol)
+        self._cal_info = tk.StringVar()
+        ttk.Label(marco, textvariable=self._cal_info, style="Ayuda.TLabel").pack(anchor="w", pady=(6, 0))
+        arbol.bind("<Double-1>", self._cal_abrir)
+        arbol.bind("<Return>", self._cal_abrir)
+        v.bind("<Escape>", lambda _e: v.destroy())
+        v.bind("<Control-Left>", lambda _e: self._cal_mover(-7))
+        v.bind("<Control-Right>", lambda _e: self._cal_mover(7))
+        v.bind("<Home>", lambda _e: self._cal_hoy())
+        v.bind("<F5>", lambda _e: self._cargar_calendario(True))
+        self._cal_filas: dict[str, calendario.ReunionAgenda] = {}
+        self._cal_lunes = calendario.lunes_de(date.today())
+        self._cargar_calendario(False)
+
+    def _cal_mover(self, dias: int) -> None:
+        self._cal_lunes += timedelta(days=dias)
+        self._pintar_calendario()
+
+    def _cal_hoy(self) -> None:
+        self._cal_lunes = calendario.lunes_de(date.today())
+        self._pintar_calendario()
+
+    def _cargar_calendario(self, forzar: bool) -> None:
+        if self._cal_cargando:
+            return
+        cache = self._cal_cache
+        if cache and not forzar and time.monotonic() - cache[0] < self.MINUTOS_CALENDARIO * 60:
+            self._pintar_calendario()
+            return
+        if self._permitir_busqueda(usa_diputados=False) is None:
+            self._cal_info.set("No se pudo leer: el sitio del Senado no responde.")
+            return
+        self._cal_cargando = True
+        self._cal_info.set("Leyendo las agendas de las comisiones…")
+
+        def trabajo():
+            try:
+                cliente = Cliente(carpeta_cache=config.carpeta_app() / "cache", usar_cache=self.var_cache.get(),
+                                  cancelar=threading.Event())
+
+                def avisar(evento, mensaje="", **datos):
+                    if evento == "progreso":
+                        self.cola.put(("cal_progreso", "", datos))
+                reuniones, fallidas = calendario.cargar(cliente, avisar=avisar)
+                self.cola.put(("calendario", "", {"reuniones": reuniones, "fallidas": fallidas}))
+            except Exception as e:  # noqa: BLE001 - se muestra en la ventana
+                self.cola.put(("calendario", "", {"error": f"No se pudo leer el calendario: {mensaje_de_error(e)}"}))
+        threading.Thread(target=trabajo, daemon=True).start()
+
+    def _pintar_calendario(self) -> None:
+        v = self._cal_ventana
+        if v is None or not v.winfo_exists() or not self._cal_cache:
+            return
+        _momento, reuniones, fallidas = self._cal_cache
+        self._cal_titulo.set(calendario.titulo_semana(self._cal_lunes))
+        comision = "" if self._cal_comision.get() == CUALQUIER_COMISION else self._cal_comision.get()
+        seguidos = {s.expediente for s in self.lista_seguimiento.seguidos}
+        semana = calendario.de_la_semana(reuniones, self._cal_lunes, comision, seguidos, self._cal_solo.get())
+        a = self._cal_arbol
+        a.delete(*a.get_children())
+        self._cal_filas = {}
+        dias = [self._cal_lunes + timedelta(days=k) for k in range(7)]
+        hoy = date.today()
+        for dia in dias:
+            del_dia = [r for r in semana if r.fecha == dia]
+            if not del_dia and dia.weekday() >= 5:
+                continue                                       # sábado y domingo vacíos no hacen falta
+            rotulo = calendario.titulo_dia(dia) + ("   (hoy)" if dia == hoy else "")
+            nodo = a.insert("", "end", text="", values=(rotulo, "", "", ""), tags=("dia",), open=True)
+            if not del_dia:
+                a.insert(nodo, "end", text="", values=("", "Sin reuniones convocadas", "", ""), tags=("asesores",))
+            for k, r in enumerate(del_dia):
+                coincide = sorted(set(r.expedientes) & seguidos)
+                exps = ", ".join(coincide[:3]) if coincide else (f"{len(r.expedientes)} en el temario" if r.expedientes else "")
+                nombre = r.comision + ("   (asesores)" if r.asesores else "")
+                iid = a.insert(nodo, "end", text="★" if coincide else "", values=(r.hora, nombre, r.lugar, exps),
+                               tags=("seguido",) if coincide else (("asesores",) if r.asesores else ()))
+                self._cal_filas[iid] = r
+        n = len(semana)
+        partes = [f"{n} reunion{'es' if n != 1 else ''} esta semana" if n else "Sin reuniones convocadas esta semana",
+                  "★ trata expedientes de tu seguimiento"]
+        if fallidas:
+            partes.append(f"No se pudo leer la agenda de {len(fallidas)} comisión(es): " + ", ".join(fallidas[:3])
+                          + ("…" if len(fallidas) > 3 else ""))
+        partes.append("Sin sesiones del recinto: el sitio no las publica como agenda")
+        self._cal_info.set(" · ".join(partes))
+
+    def _cal_abrir(self, _evento=None) -> None:
+        elegido = self._cal_arbol.selection()
+        r = self._cal_filas.get(elegido[0]) if elegido else None
+        if r and r.url:
+            webbrowser.open(r.url)
 
     def _ocupado(self, si: bool) -> None:
         """Mientras se trabaja, el botón principal de cada panel dice «Cancelar» y la barra de avance se ve."""
@@ -1676,8 +2205,11 @@ class Aplicacion(tk.Tk):
             boton.state(["!disabled"])
         if si:
             self.barra.grid()
+            self._arrancar_cuenta_regresiva()
         else:
             self.barra.grid_remove()
+            self._t0 = None
+            self.var_tiempo.set("")
 
     ESPERAS_REINTENTO = (3, 8, 15)        # segundos entre reintentos: un pico de lag no frena la búsqueda
 
@@ -1860,7 +2392,9 @@ class Aplicacion(tk.Tk):
     def _ocultar_lo_que_no_aplica(self) -> None:
         """Debajo del informe solo se ven los botones que sirven para el que se está viendo (en vez de grises), y
         la lista de informes anteriores solo cuando hay más de uno."""
-        botones = (self.btn_word, self.btn_html, self.btn_excel, self.btn_pdf, self.btn_ficha, self.btn_copiar)
+        self.btn_seguir.state(["!disabled"] if comunicaciones.es_dispositiva(self.actual) else ["disabled"])
+        botones = (self.btn_word, self.btn_html, self.btn_excel, self.btn_pdf, self.btn_ficha, self.btn_copiar,
+                   self.btn_seguir)
         hay = False
         for boton in botones:
             activo = not boton.instate(["disabled"])
@@ -1881,6 +2415,7 @@ class Aplicacion(tk.Tk):
                 self.barra.configure(mode="indeterminate")
                 self.barra.start(14)
         elif evento == "progreso":
+            self._avance = (datos.get("actual", 0), datos.get("total", 0))
             self._contando = True
             self.barra.stop()
             self.barra.configure(mode="determinate", maximum=max(1, datos.get("total", 1)),
@@ -1895,6 +2430,15 @@ class Aplicacion(tk.Tk):
             self._registro(("Aviso: " if evento == "advertencia" else "") + mensaje)
         elif evento == "version":
             self._ofrecer_version(datos["version"], datos["manual"])
+        elif evento == "cal_progreso":
+            self._cal_info.set(f"Leyendo las agendas de las comisiones… {datos['actual']} de {datos['total']}")
+        elif evento == "calendario":
+            self._cal_cargando = False
+            if datos.get("error"):
+                self._cal_info.set(datos["error"])
+            else:
+                self._cal_cache = (time.monotonic(), datos["reuniones"], datos["fallidas"])
+                self._pintar_calendario()
         elif evento == "traer":
             idents = datos["idents"]
             if idents:
@@ -1984,6 +2528,7 @@ class Aplicacion(tk.Tk):
 
     def _mostrar(self, r) -> None:
         self.actual = r
+        self._poner_cabecera(r)
         self.btn_pdf.state(["!disabled"] if "pdf" in getattr(r, "archivos", {}) else ["disabled"])
         if isinstance(r, ResultadoTematico):
             self._mostrar_tematico(r)
@@ -2012,6 +2557,7 @@ class Aplicacion(tk.Tk):
         self.btn_html.state(["!disabled"] if "html" in r.archivos else ["disabled"])
         self.btn_ficha.state(["!disabled"])
         self.btn_copiar.state(["!disabled"])
+        self.btn_seguir.state(["!disabled"] if comunicaciones.es_dispositiva(r) else ["disabled"])
         self.pestanias.select(0)
 
     def _mostrar_tematico(self, r: ResultadoTematico) -> None:
@@ -2620,6 +3166,23 @@ class Aplicacion(tk.Tk):
         self.txt_seg_nuevos.delete("1.0", "end")
         self.var_seg_alias.set("")
 
+    def _sumar_comunicacion(self) -> None:
+        """Suma a la lista de seguimiento los expedientes de la comunicación del PE que se está viendo."""
+        r = self.actual
+        if not comunicaciones.es_dispositiva(r):
+            return
+        plan = comunicaciones.plan(r)
+        if not messagebox.askyesno("Sumar al seguimiento", plan.texto() + "\n\n¿Sumarlos?"):
+            return
+        nuevos, repetidos, errores = comunicaciones.aplicar(self.lista_seguimiento, plan)
+        if errores:
+            messagebox.showwarning("Revisá los números", "\n".join(errores))
+        if not self._guardar_seguimiento():
+            return
+        self.var_estado.set(f"Seguimiento, grupo «{plan.grupo}»: {nuevos} agregado(s)"
+                            + (f", {repetidos} ya estaba(n)" if repetidos else "")
+                            + (f"; {len(plan.sin_sumar) + len(plan.pendientes)} sin sumar." if plan.sin_sumar or plan.pendientes else "."))
+
     def _traer_de_tema(self) -> None:
         """Suma los expedientes elegidos (o todos) del último informe temático."""
         tematico = self.actual if isinstance(self.actual, ResultadoTematico) else next(
@@ -2824,14 +3387,15 @@ class Aplicacion(tk.Tk):
 
     def _filas_exp_elegidas(self) -> list[str]:
         """Las filas marcadas con la casilla o, si no hay ninguna, las elegidas con el mouse."""
-        return list(self._marcados_exp) or list(self.arbol_expedientes.selection())
+        visibles = set(self.arbol_expedientes.get_children())     # lo que el filtro esconde no cuenta
+        return [i for i in self._marcados_exp if i in visibles] or list(self.arbol_expedientes.selection())
 
     def _pintar_marcas_exp(self) -> None:
         a = self.arbol_expedientes
         filas = a.get_children()
         for iid in filas:
             a.set(iid, "marca", MARCA_SI if iid in self._marcados_exp else MARCA_NO)
-        a.heading("marca", text=MARCA_SI if filas and len(self._marcados_exp) == len(filas) else MARCA_NO)
+        a.heading("marca", text=MARCA_SI if filas and all(i in self._marcados_exp for i in filas) else MARCA_NO)
 
     def _alternar_marca_exp(self, fila: str) -> None:
         if fila:

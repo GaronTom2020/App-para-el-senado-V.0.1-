@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 from pathlib import Path
 
-from . import comisiones, config, ficha as ficha_mod, hcdn, mensajes, orden_dia, relacionados as relacionados_mod
+from . import comisiones, config, ficha as ficha_mod, hcdn, mensajes, orden_dia, relacionados as relacionados_mod, resolucion as resolucion_mod
 from . import situacion as situacion_mod, sumario as sumario_mod, votaciones as votaciones_mod
 from .cliente import Cancelado, Cliente, ErrorRed
 from .identificador import parsear
@@ -147,6 +147,13 @@ def generar(texto: str, opciones: Opciones, cliente: Cliente, avisar=_nada, hoy:
         mensaje = mensajes.leer_pdf(cliente, ficha.texto_original.url, avisar_y_guardar)
         for aviso in (mensaje.avisos if mensaje else []):
             avisar_y_guardar("advertencia", aviso)
+        if mensaje and (mensaje.convocatoria or mensaje.contextos):
+            avisar("etapa", "Identificando y verificando los expedientes de la comunicación…")
+            try:
+                for aviso in resolucion_mod.resolver(cliente, mensaje, ficha.id.anio, avisar_y_guardar):
+                    avisar_y_guardar("advertencia", aviso)
+            except ErrorRed as e:
+                falla_red(f"No se pudieron identificar los expedientes de la convocatoria: {e}")
     elif mensajes.es_mensaje_del_pe(ficha):
         avisar("log", "Esta nota del Poder Ejecutivo tiene PDF: marcá «Mensajes del Poder Ejecutivo» para leerlo.")
     relacionados = []

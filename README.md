@@ -20,7 +20,7 @@
 
 # Sistema de Información Parlamentaria — H. Senado de la Nación
 
-Versión actual: **1.11.2**. Programa de escritorio con cinco modos:
+Versión actual: **1.13.0**. Programa de escritorio con cinco modos:
 
 | | Modo | Qué hace |
 |:-:|---|---|
@@ -33,6 +33,17 @@ Versión actual: **1.11.2**. Programa de escritorio con cinco modos:
 Usa solamente información pública de www.senado.gob.ar y www.hcdn.gob.ar.
 
 **Contenido:** 📰 [Novedades](#novedades-de-la-versión-11) · 🗂️ [Historial de versiones](#historial-de-versiones) · 📋 [Qué incluye el informe](#qué-incluye-el-informe) · 💾 [Instalación](#instalación) · ▶️ [Uso](#uso) · 🔎 [Búsqueda en masa](#búsqueda-en-masa) · 🏛️ [Sesión](#informe-de-sesión-plan-de-labor) · 📥 [Asuntos entrados](#asuntos-entrados-dae) · ✉️ [Resumen diario](#resumen-diario-correo-y-aviso-en-pantalla) · 👁️ [Seguimiento](#lista-de-seguimiento) · 🛟 [Si algo no funciona](#si-algo-no-funciona) · ⌨️ [Línea de comandos](#línea-de-comandos) · 🚀 [Despliegue](#despliegue)
+
+### Novedades de la versión 1.13
+
+- **Listas que se ordenan y se filtran.** En *Expedientes*, *Reuniones* y en la lista de seguimiento, un clic en un encabezado ordena de menor a mayor (flecha verde ▲), otro de mayor a menor (flecha roja ▼) y un tercero vuelve al orden original; entiende fechas, números y texto sin tildes. **Ctrl+F** abre una barra de filtro bajo la lista («12 de 87»); *Filtro avanzado…* arma condiciones por columna (contiene, empieza con, es mayor que o posterior a, está vacío…), combinadas con «todas» o «alguna»; *✕ Quitar filtros* (o Esc) apaga todo de un clic.
+- **Atajos de teclado** (*Ayuda → Atajos de teclado*): Ctrl+1…5 cambian de modo, Ctrl+L va al campo principal, Ctrl+R pasa de los datos a los resultados y vuelve, Ctrl+Enter genera en el modo que se ve (antes siempre generaba el informe de *Expedientes*), Esc cancela, Ctrl+C copia las filas elegidas, F1 abre el manual y Alt+A/H/E/Y o F10 abren los menús, que se recorren con las flechas.
+- **Tiempo estimado y cuenta regresiva.** Bajo cada botón principal figura cuánto puede tardar lo que está tildado («Tiempo estimado: ~2 min»), y mientras se busca arriba a la derecha dice cuánto falta, corregido con el avance real.
+- **Cabecera fija** sobre el resumen de un expediente con su número y su situación, y **Recientes** en *Expedientes*: los últimos expedientes buscados, a un clic.
+- **Calendario de comisiones** (*Herramientas → Calendario de comisiones…*, F7): las reuniones ya convocadas semana por semana, con filtro por comisión y marca ★ en las que tratan expedientes de la lista de seguimiento. No incluye sesiones del recinto: el sitio no las publica como agenda.
+- **Tablero de votaciones** en el HTML de *Búsqueda en masa → Votaciones*: votaciones por mes (afirmativas y negativas), por tipo, por mayoría, expedientes más votados y sesiones con más votaciones.
+- **La búsqueda por tema contrasta con las votaciones del recinto**: un expediente ya votado cuya ficha del Senado sigue «en comisión» (el giro sin egreso) figura como aprobado, con la aclaración de que la ficha va atrasada.
+- **Aviso de Diputados caído** con la casilla «No volver a preguntar durante esta sesión».
 
 ### Novedades de la versión 1.5
 
@@ -133,6 +144,8 @@ Cada cambio entra al programa por un *pull request* (PR) en GitHub: un pedido de
 | 1.11.0 | Función | #51 | Reuniones de comisión: una reunión es una versión taquigráfica distinta (se detectan las copias que publica cada comisión de una plenaria por su hora de inicio y cierre), columnas «Criterio» y «Observaciones» (sin quórum), las reuniones sin versión taquigráfica se corroboran con la noticia de la comisión, las actividades (jornadas, ciclos, distinciones) no se cuentan y las de asesores se reconocen por su texto, reintentos y aviso de resultado incompleto | |
 | 1.11.1 | Parche | #53 | El .exe de la 1.10.0 y la 1.11.0 no incluía los modelos del OCR y no leía los mensajes: se agregan al armado del .exe, y si el mensaje no se puede leer el informe lo avisa con el motivo | 1.11.1 |
 | 1.11.2 | Parche | #55 | Metodología de cálculo (2.ª edición): resumen ejecutivo, informes, ecuaciones y esquemas nuevos; nota al pie en los informes que explica cómo se llegó a lo que muestran; menú Ayuda con la versión en el título de la ventana, sin «Acerca del programa», y Herramientas → «Abrir carpeta de configuración» | |
+| 1.12.0 | Función | #57 | Comunicaciones dispositivas del PE: la convocatoria a sesiones extraordinarias se lee completa (se recupera el asunto que el OCR salteaba y se marcan los «a ser enviados por el PEN»), cada asunto se verifica contra el título del expediente del Senado y, si el número no corresponde, se busca por título; envíos y retiros avisan si el expediente no coincide con lo que dice la nota; botón «Sumar al seguimiento» arma un grupo con la comunicación y sus expedientes; el OCR lee primero rápido, repasa solo si falta un asunto y guarda el texto en disco | |
+| 1.13.0 | Función | #58 | Listas que se ordenan y filtran (con filtro avanzado), atajos de teclado y menús con teclado, tiempo estimado y cuenta regresiva, cabecera fija y recientes, calendario de comisiones, tablero de votaciones, contraste con votaciones en la búsqueda por tema y aviso de Diputados con casilla | |
 
 Desde la 1.1.3, la versión publicada es exactamente la de la tabla.
 

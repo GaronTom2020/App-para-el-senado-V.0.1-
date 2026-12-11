@@ -97,9 +97,10 @@ def test_cancelar_mientras_espera_corta_enseguida(monkeypatch):
 
 def _luces(monkeypatch, hsn, hcdn, acepta=True):
     mensajes = []
-    yo = SimpleNamespace(_estado_sitios={"HSN": hsn, "HCDN": hcdn}, _lanzar_comprobacion=lambda: None)
+    yo = SimpleNamespace(_estado_sitios={"HSN": hsn, "HCDN": hcdn}, _lanzar_comprobacion=lambda: None,
+                         _aviso_diputados_ya_aceptado=False, var_estado=SimpleNamespace(set=lambda texto: None),
+                         _preguntar_sin_diputados=lambda: mensajes.append("Diputados no responde") or acepta)
     monkeypatch.setattr(gui.messagebox, "showwarning", lambda titulo, texto: mensajes.append(titulo))
-    monkeypatch.setattr(gui.messagebox, "askokcancel", lambda titulo, texto: mensajes.append(titulo) or acepta)
     return gui.Aplicacion._permitir_busqueda(yo), mensajes
 
 

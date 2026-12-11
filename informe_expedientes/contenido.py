@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from . import config
+from . import config, convocatoria as convocatoria_mod
 from . import hcdn as hcdn_mod, relacionados as relacionados_mod, votaciones as votaciones_mod
 from .modelos import Ficha, Resultado, Votacion
 from .numeros import cantidad
@@ -300,11 +300,18 @@ def lineas_mensaje(resultado: Resultado) -> list[str]:
         if c.desde and c.hasta:
             lineas.append(f"Sesiones extraordinarias desde el {c.desde} hasta el {c.hasta}.")
         for a in c.asuntos:
+            r = m.resoluciones.get(a.orden)
+            ident = r.ident if r and r.usable else (a.expediente_senado if not r else None)
             ref = "; ".join(x for x in (f"Msje. {a.mensaje}" if a.mensaje else "",
-                                        a.expediente_senado.corto if a.expediente_senado else "",
+                                        ident.corto if ident else "",
                                         f"Diputados {a.expediente_diputados}" if a.expediente_diputados else "",
                                         "a ser enviado por el Poder Ejecutivo" if a.a_enviar else "") if x)
-            lineas.append(f"{a.orden}. {a.titulo}" + (f" ({ref})" if ref else ""))
+            nota = (f" — {r.estado.upper()}: {r.detalle}" if r and r.detalle and r.estado != "pendiente"
+                    else "" if ident or (r and r.estado == "pendiente") else f" — {a.estado}")
+            lineas.append(f"{a.orden}. {a.titulo}" + (f" ({ref})" if ref else "") + nota)
+        for n in convocatoria_mod.ordinales_faltantes(c):
+            resto = convocatoria_mod.resto_de_faltante(c, n)
+            lineas.append(f"{n}. (no se pudo leer este asunto del escaneo" + (f"; quedó «{resto}»" if resto else "") + ")")
     elif m.citados:
         lineas.append("Expedientes nombrados: " + ", ".join(i.corto for i, _ in m.citados) + ".")
     if m.leido_con_ocr:
