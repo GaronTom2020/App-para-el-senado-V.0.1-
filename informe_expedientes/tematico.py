@@ -7,12 +7,14 @@ informe completo) y escribe un informe consolidado en Word, HTML y Excel.
 
 from __future__ import annotations
 
+import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from pathlib import Path
 
 from . import autoria, busqueda, comisiones, config, ficha as ficha_mod, situacion as situacion_mod, sumario as sumario_mod
+from . import votaciones as votaciones_mod
 from .busqueda import Consulta, Hallazgo
 from .cliente import Cancelado, Cliente, ErrorRed
 from .modelos import Ficha, Reunion, Situacion
@@ -179,6 +181,30 @@ def _orden(it: Item):
     return (ORDEN.index(it.nivel), -i.anio, i.origen, -i.numero)
 
 
+_CANDADO_VOTACIONES = threading.Lock()       # el índice de votaciones se comparte entre los hilos de la búsqueda
+_SIN_VOTO_REGISTRADO = ("en_comision", "con_dictamen", "en_tramite")
+
+
+def _contrastar_con_votaciones(cliente: Cliente, it: Item, hoy: date) -> None:
+    """La ficha del Senado se carga a mano y a veces va atrasada: un expediente ya votado en el recinto puede seguir
+    figurando «en comisión». Como en el informe de un expediente, si la ficha no registra la sanción se mira el
+    listado oficial de votaciones y, si hay una votación en general posterior, la situación sale de ahí (y lo aclara).
+    Si el listado no se puede leer, queda la situación de la ficha."""
+    if it.situacion is None or it.situacion.nivel not in _SIN_VOTO_REGISTRADO:
+        return
+    try:
+        with _CANDADO_VOTACIONES:
+            votaciones = votaciones_mod.buscar(cliente, it.ficha, hoy)
+    except Cancelado:
+        raise
+    except Exception:  # noqa: BLE001 - sin votaciones se informa lo que dice la ficha
+        return
+    if votaciones:
+        nueva = situacion_mod.calcular(it.ficha, hoy, votaciones)
+        if nueva.nivel != it.situacion.nivel:
+            it.situacion = nueva
+
+
 def _detallar(cliente: Cliente, it: Item, opciones: OpcionesTematicas, hoy: date) -> None:
     try:
         ident = it.hallazgo.ident
@@ -187,6 +213,7 @@ def _detallar(cliente: Cliente, it: Item, opciones: OpcionesTematicas, hoy: date
             it.hallazgo.ident = ident
         it.ficha = ficha_mod.descargar_ficha(cliente, ident)
         it.situacion = situacion_mod.calcular(it.ficha, hoy)
+        _contrastar_con_votaciones(cliente, it, hoy)
         if opciones.incluir_sumario:
             try:
                 ficha_mod.completar_ordenes_del_dia(cliente, it.ficha)   # para tener el PDF del dictamen

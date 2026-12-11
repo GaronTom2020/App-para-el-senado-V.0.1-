@@ -1,4 +1,4 @@
-"""Mensajes y notas del Poder Ejecutivo: qué comunican y qué expedientes nombran.
+﻿"""Mensajes y notas del Poder Ejecutivo: qué comunican y qué expedientes nombran.
 
 Una nota del PE (convocatoria a sesiones extraordinarias, envío o retiro de un proyecto, etc.)
 no dice nada en su ficha: el contenido está en el PDF, casi siempre escaneado. Se lee el PDF
@@ -38,6 +38,8 @@ class Mensaje:
     citados: list[tuple[IdExpediente, str]] = field(default_factory=list)   # expediente → cómo lo nombra
     leido_con_ocr: bool = False
     avisos: list[str] = field(default_factory=list)
+    contextos: dict[str, str] = field(default_factory=dict)   # expediente → lo que la nota dice del proyecto
+    resoluciones: dict = field(default_factory=dict)   # ordinal del asunto → resolucion.Resolucion
 
     @property
     def nombre(self) -> str:
@@ -59,6 +61,23 @@ def clasificar(texto: str) -> str:
     return OTRO
 
 
+_RUIDO_PREVIO = re.compile(r"\b(?:remitid[oa]s?|registrad[oa]s?|mensaje|expedientes?|exptes?|como|por|el|la|n[°º]?)\b", re.I)
+
+
+def _titulo_previo(texto: str, pos: int) -> str:
+    """Lo que la nota dice del proyecto justo antes de nombrar su expediente: «…el proyecto de ley sobre registro
+    de armas (S-1234/26)» → «registro de armas». Vacío si lo previo es solo trámite (mensaje, fechas, números)."""
+    previo = re.sub(r"\s+", " ", texto[max(0, pos - 200):pos])
+    previo = re.split(r"[.;:]\s", previo)[-1]
+    previo = re.split(r"proyecto\s+de\s+ley", previo, flags=re.I)[-1]
+    previo = re.sub(r"\([^)]*$", "", previo)                        # el paréntesis que abre el propio número
+    previo = re.sub(r"\(?\b[A-Z]{1,4}\s*-\s*\d+\s*/\s*\d+\)?", " ", previo)       # otros expedientes nombrados
+    previo = re.sub(r"\bn\S{0,2}\s*\d[\d/.]*", " ", previo, flags=re.I)            # «N° 77/2025»
+    previo = re.sub(r"\d+\s*/\s*\d+", " ", previo)
+    previo = _RUIDO_PREVIO.sub(" ", previo)
+    return re.sub(r"\s+", " ", previo).strip(" ,-()")
+
+
 def analizar(texto: str) -> Mensaje:
     """Interpreta el texto de una nota o mensaje del PE."""
     m = Mensaje(tipo=clasificar(texto))
@@ -68,18 +87,45 @@ def analizar(texto: str) -> Mensaje:
     if m.tipo == CONVOCATORIA:
         m.convocatoria = convocatoria_mod.leer_anexo(texto)
         faltan = convocatoria_mod.ordinales_faltantes(m.convocatoria)
-        if faltan:
-            m.avisos.append("No se pudo leer el asunto " + ", ".join(map(str, faltan)) + " del anexo "
-                            "(el escaneo no se reconoció del todo): revisalo en el PDF.")
+        for n in faltan:
+            resto = convocatoria_mod.resto_de_faltante(m.convocatoria, n)
+            m.avisos.append(f"No se pudo leer el asunto {n} del anexo (el escaneo no se reconoció del todo)"
+                            + (f"; solo quedó legible «{resto}», que sugiere un proyecto a ser enviado por el Poder "
+                               "Ejecutivo" if resto else "") + ": revisalo en el PDF.")
         for a in m.convocatoria.asuntos:
             if a.expediente_senado:
                 m.citados.append((a.expediente_senado, f"asunto {a.orden} de la convocatoria a sesiones extraordinarias"))
     else:
         propios = {i.corto for i, _ in m.citados}
-        for _pos, ident in encontrar(texto):
+        for pos, ident in encontrar(texto):
             if ident.corto not in propios:
+                m.contextos.setdefault(ident.corto, _titulo_previo(texto, pos))
                 m.citados.append((ident, f"nombrado en {'el retiro' if m.tipo == RETIRO else 'el envío' if m.tipo == ENVIO else 'el mensaje'}"))
     return m
+
+
+def _archivo_cache(contenido: bytes):
+    import hashlib
+    return config.carpeta_app() / "ocr" / f"{hashlib.sha256(contenido).hexdigest()[:24]}-v{ocr.VERSION}.txt"
+
+
+def _leer_cache(contenido: bytes) -> str:
+    """El texto que el OCR ya sacó de este mismo PDF (revisar una lista de seguimiento no debe repetir minutos de OCR)."""
+    try:
+        return _archivo_cache(contenido).read_text(encoding="utf-8")
+    except OSError:
+        return ""
+
+
+def _guardar_cache(contenido: bytes, texto: str) -> None:
+    if not texto.strip():
+        return
+    try:
+        archivo = _archivo_cache(contenido)
+        archivo.parent.mkdir(parents=True, exist_ok=True)
+        archivo.write_text(texto, encoding="utf-8")
+    except OSError:
+        pass
 
 
 def leer_pdf(cliente: Cliente, url: str, avisar=lambda *a, **k: None) -> Mensaje | None:
@@ -94,9 +140,17 @@ def leer_pdf(cliente: Cliente, url: str, avisar=lambda *a, **k: None) -> Mensaje
         import io
         hay_texto = any(len((p.extract_text() or "").strip()) >= ocr.MIN_CARACTERES
                         for p in PdfReader(io.BytesIO(contenido)).pages)
-        if not hay_texto:
+        texto = _leer_cache(contenido) if not hay_texto else ""
+        if not hay_texto and not texto:
             avisar("etapa", "Leyendo el mensaje escaneado (OCR); puede tardar un minuto…")
-        texto = ocr.texto_de_pdf(contenido)
+            texto = ocr.texto_de_pdf(contenido, repasar=False)        # rápido; el repaso de huecos solo si hace falta
+            previo = analizar(texto)
+            if previo.convocatoria and convocatoria_mod.ordinales_faltantes(previo.convocatoria):
+                avisar("etapa", "Falta un asunto del anexo: se vuelve a leer el escaneo con más cuidado…")
+                texto = ocr.repasar_anexo(contenido, texto)
+            _guardar_cache(contenido, texto)
+        elif hay_texto:
+            texto = ocr.texto_de_pdf(contenido)
     except Exception as e:  # noqa: BLE001 - PDF ilegible: el informe sigue sin el mensaje
         avisar("advertencia", f"No se pudo leer el PDF del mensaje del Poder Ejecutivo: {type(e).__name__}: "
                f"{str(e)[:200]}")
@@ -117,3 +171,5 @@ def es_mensaje_del_pe(ficha) -> bool:
 
 __all__ = ["Mensaje", "analizar", "clasificar", "leer_pdf", "es_mensaje_del_pe", "NOMBRES",
            "CONVOCATORIA", "ENVIO", "RETIRO", "OTRO"]
+
+

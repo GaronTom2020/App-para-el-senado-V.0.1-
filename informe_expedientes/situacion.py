@@ -240,6 +240,11 @@ def calcular(ficha: Ficha, hoy: date | None = None, votaciones: list[Votacion] |
 
     if r is not None and nivel not in ("caducado", "archivado"):
         detalle += tramite.lineas(r, hoy)
+    if (votada or segun_diputados is not None) and abiertos:
+        # La ficha del Senado se carga a mano y suele ir atrasada: el giro sigue «abierto» aunque ya se votó.
+        nombres = list(dict.fromkeys(nombre_comision(g.comision) for g in abiertos))
+        detalle.append(f"La ficha del Senado todavía muestra el giro a {_lista(nombres)} sin egreso; la situación de "
+                       "arriba sale de la votación registrada, que es posterior.")
     if ficha.fecha_archivo and nivel != "archivado":
         detalle.append(f"Enviado al archivo el {fmt_fecha(ficha.fecha_archivo)}.")
     if ficha.mocion_preferencia:

@@ -1,4 +1,4 @@
-"""Convocatoria a sesiones extraordinarias: los asuntos que declara el decreto del Poder Ejecutivo.
+﻿"""Convocatoria a sesiones extraordinarias: los asuntos que declara el decreto del Poder Ejecutivo.
 
 El Ejecutivo comunica la convocatoria con una nota (PE-366/26: «remite el Mensaje N° 318/2026»), el
 mensaje, el decreto y un anexo con los «temas para las sesiones extraordinarias». El anexo numera
@@ -35,6 +35,7 @@ _ETIQUETA_CD = re.compile(r"^\(\s*CD\s*-?\s*(?P<num>\d{1,5})(?:\s*/\s*(?P<anio>\
 _VIGENCIA = re.compile(r"desde\s*el\s*(?P<desde>[^\s]{1,3})\s*y\s*hasta\s*el\s*(?P<dia>\d{1,2})\s*de\s*"
                        r"(?P<mes>[a-záéíóú]+)\s*de\s*(?P<anio>\d{4})", re.I)
 _INICIO_ANEXO = re.compile(r"TEMAS\s*PARA\s*LAS", re.I)
+_COLA_HUERFANA = re.compile(r"NACIONAL\.?\s+(?P<cola>(?:PODER\s*)?EJECUTIVO\s*NACIONAL\.?)\s*$", re.I)
 
 
 @dataclass
@@ -47,10 +48,23 @@ class AsuntoConvocatoria:
     etiqueta_diputados: str | None = None      # «CD-0108», el código que antepone el anexo
     a_enviar: bool = False                     # todavía no ingresó: «a ser enviado por el PEN»
     texto: str = ""                            # el renglón completo, tal como figura en el anexo
+    solo_verificar: bool = False               # (compatibilidad con resolucion: un asunto del anexo sí se corrige)
+    resto_huerfano: str = ""                   # cola de un renglón siguiente que el OCR perdió («EJECUTIVO NACIONAL.»)
 
     @property
     def clave(self) -> str:
         return self.expediente_senado.corto if self.expediente_senado else f"asunto {self.orden}"
+
+    @property
+    def estado(self) -> str:
+        """Qué se sabe del asunto en el Senado, dicho en una frase (para el informe y el registro)."""
+        if self.expediente_senado:
+            return f"expediente del Senado {self.expediente_senado.corto}"
+        if self.a_enviar:
+            return "a ser enviado por el Poder Ejecutivo: todavía no está disponible"
+        if self.expediente_diputados:
+            return f"tramita en Diputados ({self.expediente_diputados}); todavía sin expediente del Senado"
+        return "sin expediente identificado en el anexo"
 
 
 @dataclass
@@ -98,6 +112,12 @@ def _items(texto: str) -> list[tuple[int, str]]:
 
 def _asunto(orden: int, texto: str) -> AsuntoConvocatoria:
     asunto = AsuntoConvocatoria(orden=orden, titulo=texto, texto=texto)
+    # Si el OCR perdió el renglón siguiente, a veces queda su cola pegada: «… PODER EJECUTIVO NACIONAL. EJECUTIVO NACIONAL.»
+    cola = _COLA_HUERFANA.search(texto)
+    if cola:
+        asunto.resto_huerfano = cola.group("cola").strip()
+        texto = texto[:cola.start("cola")].rstrip()
+        asunto.texto = texto
     cuerpo = texto
     etiqueta = _ETIQUETA_CD.match(cuerpo)
     if etiqueta:
@@ -145,9 +165,18 @@ def ordinales_faltantes(conv: Convocatoria) -> list[int]:
     return [n for n in range(1, max(leidos) + 1) if n not in leidos]
 
 
+def resto_de_faltante(conv: Convocatoria, orden: int) -> str:
+    """Lo poco que quedó legible de un renglón perdido: la cola pegada al asunto anterior, si la hay."""
+    previo = next((a for a in conv.asuntos if a.orden == orden - 1), None)
+    return previo.resto_huerfano if previo else ""
+
+
 def es_convocatoria(texto: str) -> bool:
     """¿El texto declara una convocatoria a sesiones extraordinarias?"""
     return bool(re.search(r"sesiones\s*extraordinarias", texto or "", re.I))
 
 
-__all__ = ["AsuntoConvocatoria", "Convocatoria", "leer_anexo", "es_convocatoria", "ordinales_faltantes"]
+__all__ = ["AsuntoConvocatoria", "Convocatoria", "leer_anexo", "es_convocatoria", "ordinales_faltantes",
+           "resto_de_faltante"]
+
+
