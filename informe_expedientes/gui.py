@@ -45,6 +45,7 @@ from .seguimiento import resumen as resumen_seguimiento
 from .servicio import Opciones, escribir_informes, generar
 from .tematico import ETAPA, OpcionesTematicas, ResultadoTematico, generar_tematico, resumen, resumen_tipos
 from .tematico import texto_resumen_tematico
+from .tabla import ArbolFiltrable
 from .util import fmt_fecha, nombre_comision, parsear_fecha
 
 P = {
@@ -475,7 +476,7 @@ class Aplicacion(tk.Tk):
         self._variables()
         self._menu()
         self._construir()
-        self.bind_all("<Control-Return>", lambda _e: self._generar())
+        self._atajos()
         self.protocol("WM_DELETE_WINDOW", self._cerrar)
         self.after(120, self._procesar_cola)
         self.after(3000, self._buscar_version)
@@ -714,6 +715,176 @@ class Aplicacion(tk.Tk):
         ttk.Button(marco, text="Listo", command=v.destroy).grid(row=5, column=1, sticky="e", pady=(12, 0))
         v.grab_set()
 
+    # -------------------------------------------------------------- atajos
+    ATAJOS = (
+        ("Modos", (("Ctrl+1 … Ctrl+5", "Ir a Expedientes, Búsqueda en masa, Seguimiento, Sesión o Asuntos entrados"),
+                   ("Ctrl+L", "Ir al campo principal del modo (escribir ya)"),
+                   ("Ctrl+Enter", "Generar / buscar en el modo actual"),
+                   ("Esc", "Cancelar la consulta en curso (si no se está filtrando una lista)"))),
+        ("Resultados", (("Ctrl+R", "Pasar de los datos de entrada a los resultados, y volver"),
+                        ("Ctrl+Tab / Ctrl+Mayús+Tab", "Cambiar de pestaña de resultados"),
+                        ("Ctrl+F", "Filtrar la lista que se está viendo (Esc la cierra y quita el filtro)"),
+                        ("Clic en un encabezado", "Ordenar: ▲ verde de menor a mayor, ▼ roja al revés, un tercer clic lo quita"),
+                        ("Ctrl+A / Espacio", "Marcar todos / marcar o desmarcar la fila"),
+                        ("Ctrl+C", "Copiar las filas elegidas"),
+                        ("Enter", "Abrir la fila elegida"))),
+        ("Menús", (("Alt+A, Alt+H, Alt+E, Alt+Y", "Abrir Archivo, Herramientas, Enlaces útiles o Ayuda"),
+                   ("F10", "Abrir el primer menú; con las flechas se recorren y Enter elige"),
+                   ("F1", "Abrir el manual"))),
+    )
+
+    def _atajos(self) -> None:
+        self._foco_entrada = self._foco_resultados = None
+        self.bind_all("<Control-Return>", lambda _e: self._boton_principal() or "break")
+        self.bind_all("<Escape>", self._escape_global)
+        for n in range(1, 6):
+            self.bind_all(f"<Control-Key-{n}>", lambda _e, i=n - 1: self._ir_a_modo(i) or "break")
+        self.bind_all("<Control-l>", lambda _e: self._ir_a_campo() or "break")
+        self.bind_all("<Control-L>", lambda _e: self._ir_a_campo() or "break")
+        self.bind_all("<Control-r>", lambda _e: self._alternar_resultados() or "break")
+        self.bind_all("<Control-R>", lambda _e: self._alternar_resultados() or "break")
+        self.bind_all("<Control-f>", lambda _e: self._filtrar_lista() or "break")
+        self.bind_all("<Control-F>", lambda _e: self._filtrar_lista() or "break")
+        self.bind_all("<Control-c>", self._copiar_filas)
+        self.bind_all("<F1>", lambda _e: self._manual())
+        self.bind_all("<F10>", lambda _e: self._abrir_menu("Archivo") or "break")
+        for titulo, letra in (("Archivo", "a"), ("Herramientas", "h"), ("Enlaces útiles", "e"), ("Ayuda", "y")):
+            for forma in (letra, letra.upper()):
+                self.bind_all(f"<Alt-{forma}>", lambda _e, t=titulo: self._abrir_menu(t) or "break")
+        self.bind_all("<FocusIn>", self._recordar_foco, add="+")
+
+    def _abrir_menu(self, titulo: str) -> None:
+        self.cascadas[titulo][1]()
+
+    def _dentro_de(self, widget, ancestro) -> bool:
+        while widget is not None:
+            if widget == ancestro:
+                return True
+            widget = getattr(widget, "master", None)
+        return False
+
+    def _recordar_foco(self, evento) -> None:
+        if self._dentro_de(evento.widget, self.modos):
+            self._foco_entrada = evento.widget
+        elif self._dentro_de(evento.widget, self.pestanias):
+            self._foco_resultados = evento.widget
+
+    def _modo_actual(self) -> int:
+        return self.modos.index(self.modos.select())
+
+    def _ir_a_modo(self, indice: int) -> None:
+        self.modos.select(indice)
+        self._ir_a_campo()
+
+    def _campo_principal(self):
+        modo = self._modo_actual()
+        if modo == 0:
+            return self.txt_expedientes
+        if modo == 1:
+            return self.campo_tema if self.var_masa.get() == self.TEMA else self.campo_masa
+        if modo == 2:
+            return self.txt_seg_nuevos
+        if modo == 3:
+            return self.txt_plan
+        return self.campo_asuntos
+
+    def _ir_a_campo(self) -> None:
+        campo = self._campo_principal()
+        campo.focus_set()
+        if isinstance(campo, ttk.Entry):
+            campo.selection_range(0, "end")
+
+    def _boton_principal(self) -> None:
+        """Ctrl+Enter: el botón principal del modo que se está viendo (si se está trabajando, no hace nada)."""
+        if self.hilo and self.hilo.is_alive():
+            return
+        for boton, _comando in self._principales:
+            if boton.winfo_viewable():
+                boton.invoke()
+                return
+
+    def _escape_global(self, _evento=None) -> None:
+        foco = self.focus_get()
+        if foco is not None and foco.winfo_toplevel() is not self:       # una ventana de pausa o de diálogo
+            return
+        if self.hilo and self.hilo.is_alive():
+            self._cancelar()
+
+    def _tabla_actual(self):
+        """La lista de resultados que se está viendo (o None si se ve un texto)."""
+        pestania = self.pestanias.nametowidget(self.pestanias.select())
+        for hijo in pestania.winfo_children():
+            if isinstance(hijo, ArbolFiltrable):
+                return hijo
+        return None
+
+    def _alternar_resultados(self) -> None:
+        """Ctrl+R: del panel de datos a los resultados y de vuelta (cada lado recuerda dónde estaba el foco)."""
+        foco = self.focus_get()
+        if foco is not None and self._dentro_de(foco, self.pestanias):
+            destino = self._foco_entrada if self._foco_entrada and self._foco_entrada.winfo_exists() else None
+            (destino or self._campo_principal()).focus_set()
+            return
+        tabla = self._tabla_actual()
+        if tabla is not None:
+            tabla.focus_set()
+            if not tabla.selection() and tabla.get_children():
+                primero = tabla.get_children()[0]
+                tabla.selection_set(primero)
+                tabla.focus(primero)
+        else:
+            self.pestanias.nametowidget(self.pestanias.select()).winfo_children()[0].focus_set()
+
+    def _filtrar_lista(self) -> None:
+        tabla = self._tabla_actual()
+        if tabla is None:                              # se ve un texto: se pasa a la lista, si la hay
+            for i in range(self.pestanias.index("end")):
+                if self.pestanias.tab(i, "state") != "hidden":
+                    pagina = self.pestanias.nametowidget(self.pestanias.tabs()[i])
+                    if any(isinstance(h, ArbolFiltrable) for h in pagina.winfo_children()):
+                        self.pestanias.select(i)
+                        tabla = self._tabla_actual()
+                        break
+        if tabla is not None:
+            tabla.abrir_barra()
+
+    def _copiar_filas(self, evento):
+        """Ctrl+C en una lista: copia las filas elegidas (separadas por tabulaciones), para pegar en Excel."""
+        arbol = evento.widget
+        if not isinstance(arbol, ArbolFiltrable):
+            return None
+        filas = arbol.selection()
+        if not filas:
+            return None
+        columnas = arbol.columnas_visibles()
+        texto = "\n".join("\t".join(str(arbol.set(i, c)) for c in columnas) for i in filas)
+        self.clipboard_clear()
+        self.clipboard_append(texto)
+        self.var_estado.set(f"{len(filas)} fila{'s' if len(filas) != 1 else ''} copiada{'s' if len(filas) != 1 else ''}.")
+        return "break"
+
+    def _ver_atajos(self) -> None:
+        v = tk.Toplevel(self)
+        v.title("Atajos de teclado")
+        v.transient(self)
+        v.resizable(False, False)
+        marco = ttk.Frame(v, style="Tarjeta.TFrame", padding=(18, 14, 18, 14))
+        marco.pack(fill="both", expand=True)
+        fila = 0
+        for titulo, atajos in self.ATAJOS:
+            ttk.Label(marco, text=titulo, style="Seccion.TLabel").grid(row=fila, column=0, columnspan=2, sticky="w",
+                                                                      pady=(0 if fila == 0 else 10, 3))
+            fila += 1
+            for tecla, que in atajos:
+                ttk.Label(marco, text=tecla, style="Tarjeta.TLabel", font=self.f_negrita).grid(
+                    row=fila, column=0, sticky="nw", padx=(0, 16), pady=1)
+                ttk.Label(marco, text=que, style="Tarjeta.TLabel", wraplength=420, justify="left").grid(
+                    row=fila, column=1, sticky="w", pady=1)
+                fila += 1
+        ttk.Button(marco, text="Cerrar", command=v.destroy).grid(row=fila, column=1, sticky="e", pady=(12, 0))
+        v.bind("<Escape>", lambda _e: v.destroy())
+        v.grab_set()
+
     # ---------------------------------------------------------------- menú
     def _menu(self) -> None:
         # Barra de menú propia (Tk no deja poner nada más en la nativa): cada título abre su menú de siempre
@@ -725,7 +896,8 @@ class Aplicacion(tk.Tk):
         f_menu = tkfont.Font(family=self.f_chica.actual("family"), size=10)
 
         def cascada(titulo: str, menu: tk.Menu) -> None:
-            etiqueta = tk.Label(barra, text=titulo, bg=P["papel"], fg=P["tinta"], font=f_menu, padx=11, pady=4)
+            etiqueta = tk.Label(barra, text=titulo, bg=P["papel"], fg=P["tinta"], font=f_menu, padx=11, pady=4,
+                                underline=1 if titulo == "Ayuda" else 0)      # la letra que abre el menú con Alt
             etiqueta.pack(side="left")
 
             def abrir(_e=None) -> None:
@@ -741,7 +913,7 @@ class Aplicacion(tk.Tk):
             self.cascadas[titulo] = (etiqueta, abrir)
         self.cascadas: dict = {}
         archivo = tk.Menu(barra, tearoff=False)
-        archivo.add_command(label="Generar informe", accelerator="Ctrl+Enter", command=self._generar)
+        archivo.add_command(label="Generar informe / buscar", accelerator="Ctrl+Enter", command=self._boton_principal)
         archivo.add_command(label="Abrir carpeta de informes", command=self._abrir_carpeta)
         archivo.add_command(label="Cambiar carpeta de informes…", command=self._elegir_carpeta)
         archivo.add_separator()
@@ -768,7 +940,8 @@ class Aplicacion(tk.Tk):
                 enlaces.add_command(label=enlace[0], command=lambda u=enlace[1]: webbrowser.open(u))
         cascada("Enlaces útiles", enlaces)
         ayuda = tk.Menu(barra, tearoff=False)
-        ayuda.add_command(label="Manual de usuario", command=self._manual)
+        ayuda.add_command(label="Manual de usuario", accelerator="F1", command=self._manual)
+        ayuda.add_command(label="Atajos de teclado", command=self._ver_atajos)
         ayuda.add_command(label="Metodología de cálculo", command=self._metodologia)
         ayuda.add_separator()
         ayuda.add_command(label="Buscar actualizaciones", command=lambda: self._buscar_version(manual=True))
@@ -854,12 +1027,48 @@ class Aplicacion(tk.Tk):
             return None
         if hcdn is False and usa_diputados:
             self._lanzar_comprobacion()
-            if not messagebox.askokcancel("Diputados no responde", "El sitio de la Cámara de Diputados no responde: "
-                                          "el contraste con Diputados no estará disponible. El informe se arma con "
-                                          "los datos del Senado y lo aclara en el resumen.\n\n¿Seguir igual?"):
+            if not self._aviso_diputados_ya_aceptado and not self._preguntar_sin_diputados():
                 return None
+            self.var_estado.set("Diputados no responde: el informe se arma sin el contraste con esa Cámara.")
             return "sin_diputados"
         return True
+
+    _aviso_diputados_ya_aceptado = False
+
+    def _preguntar_sin_diputados(self) -> bool:
+        """«Diputados no responde. ¿Seguir igual?», con una casilla para no volver a preguntar en esta sesión."""
+        v = tk.Toplevel(self)
+        v.title("Diputados no responde")
+        v.transient(self)
+        v.resizable(False, False)
+        marco = ttk.Frame(v, style="Tarjeta.TFrame", padding=(20, 16, 20, 14))
+        marco.pack(fill="both", expand=True)
+        ttk.Label(marco, text="El sitio de la Cámara de Diputados no responde: el contraste con Diputados no "
+                              "estará disponible. El informe se arma con los datos del Senado y lo aclara en el "
+                              "resumen.", style="Tarjeta.TLabel", wraplength=380, justify="left").pack(anchor="w")
+        no_volver = tk.BooleanVar(value=False)
+        ttk.Checkbutton(marco, text="No volver a preguntar durante esta sesión", variable=no_volver,
+                        style="Tarjeta.TCheckbutton").pack(anchor="w", pady=(12, 0))
+        respuesta = {"seguir": False}
+
+        def cerrar(seguir: bool) -> None:
+            respuesta["seguir"] = seguir
+            if seguir and no_volver.get():
+                self._aviso_diputados_ya_aceptado = True
+            v.destroy()
+
+        botones = ttk.Frame(marco, style="Tarjeta.TFrame")
+        botones.pack(anchor="e", pady=(14, 0))
+        seguir = ttk.Button(botones, text="Seguir igual", command=lambda: cerrar(True))
+        seguir.pack(side="left")
+        ttk.Button(botones, text="Cancelar", command=lambda: cerrar(False)).pack(side="left", padx=(8, 0))
+        v.bind("<Return>", lambda _e: cerrar(True))
+        v.bind("<Escape>", lambda _e: cerrar(False))
+        v.protocol("WM_DELETE_WINDOW", lambda: cerrar(False))
+        seguir.focus_set()
+        v.grab_set()
+        self.wait_window(v)
+        return respuesta["seguir"]
 
     def _ciclo_sitios(self) -> None:
         self._lanzar_comprobacion()
@@ -1094,7 +1303,7 @@ class Aplicacion(tk.Tk):
             side="left", padx=(4, 0))
 
         self._rotulo(marco, "Palabras", 1)
-        palabras = ttk.Entry(marco, textvariable=self.var_palabras)
+        palabras = self.campo_tema = ttk.Entry(marco, textvariable=self.var_palabras)
         palabras.grid(row=1, column=1, columnspan=3, sticky="ew", pady=(PAD_FILA, 0))
         Ayuda(palabras, "Separadas por coma. Se busca en el extracto el comienzo de cada palabra, sin importar tildes.")
         modos = ttk.Frame(marco, style="Tarjeta.TFrame")
@@ -1190,7 +1399,7 @@ class Aplicacion(tk.Tk):
         hasta.pack(side="left")
         Ayuda(hasta, "dd/mm/aaaa. Por defecto, desde el 1 de enero hasta hoy. En órdenes del día cuenta solo el año.")
         self._rotulo(marco, "Palabras", 2)
-        palabras = ttk.Entry(marco, textvariable=self.var_mb_palabras)
+        palabras = self.campo_masa = ttk.Entry(marco, textvariable=self.var_mb_palabras)
         palabras.grid(row=2, column=1, columnspan=3, sticky="ew", pady=(PAD_FILA, 0))
         Ayuda(palabras, "En reuniones se buscan en el título, las comisiones y el texto de la nota (si se lee), sin "
                         "importar tildes ni mayúsculas; deben estar todas. En votaciones, en el título.")
@@ -1271,8 +1480,10 @@ class Aplicacion(tk.Tk):
 
         contenedor = ttk.Frame(marco, style="Tarjeta.TFrame")
         contenedor.grid(row=1, column=0, columnspan=4, sticky="nsew", pady=(8, 0))
-        a = self.arbol_seguimiento = ttk.Treeview(contenedor, columns=("marca", "exp", "situacion", "desde"),
-                                                  show="headings", selectmode="browse", height=5)
+        # Solo se ordena (clic en el encabezado): la lista es corta y ya tiene sus grupos para recortarla.
+        a = self.arbol_seguimiento = ArbolFiltrable(contenedor, filtro=False, conservar_orden=True,
+                                                    columns=("marca", "exp", "situacion", "desde"),
+                                                    show="headings", selectmode="browse", height=5)
         # Anchos mínimos: si el nombre o la situación no entran, aparece la barra horizontal.
         for clave, titulo, ancho in (("marca", MARCA_NO, 30), ("exp", "Expediente", 200),
                                      ("situacion", "Situación", 170), ("desde", "Desde", 92)):
@@ -1363,7 +1574,7 @@ class Aplicacion(tk.Tk):
         ttk.Combobox(marco, textvariable=self.var_ae_origen, values=OPCIONES_ORIGEN, state="readonly").grid(
             row=6, column=1, columnspan=3, sticky="ew", pady=(PAD_FILA, 0))
         self._rotulo(marco, "Palabras", 7)
-        palabras = ttk.Entry(marco, textvariable=self.var_ae_texto)
+        palabras = self.campo_asuntos = ttk.Entry(marco, textvariable=self.var_ae_texto)
         palabras.grid(row=7, column=1, columnspan=3, sticky="ew", pady=(PAD_FILA, 0))
         Ayuda(palabras, "Busca en el extracto y en las comisiones del giro. Los filtros cambian la lista al "
                         "instante, sin volver a consultar el sitio.")
@@ -1457,6 +1668,7 @@ class Aplicacion(tk.Tk):
             for c in self.COLUMNAS_LARGAS}
         self._ancla_exp = ""
         a = self.arbol_expedientes
+        a._al_cambiar = self._pintar_marcas_exp          # al filtrar, las filas que vuelven repintan su casilla
         a.column("marca", width=30, minwidth=30, stretch=False, anchor="center")
         a.heading("marca", anchor="center", command=self._marcar_todos_exp)
         a.bind("<Button-1>", self._clic_expedientes)
@@ -1536,8 +1748,9 @@ class Aplicacion(tk.Tk):
         contenedor = ttk.Frame(padre, style="Tarjeta.TFrame")
         if ayuda:
             ttk.Label(contenedor, text=ayuda, style="Ayuda.TLabel", padding=(10, 6)).pack(side="bottom", anchor="w")
-        arbol = ttk.Treeview(contenedor, columns=[c[0] for c in columnas],
-                             show="tree headings" if con_arbol else "headings", selectmode=seleccion)
+        clase = ttk.Treeview if con_arbol else ArbolFiltrable       # las listas planas se ordenan y filtran
+        arbol = clase(contenedor, columns=[c[0] for c in columnas],
+                      show="tree headings" if con_arbol else "headings", selectmode=seleccion)
         if con_arbol:
             arbol.column("#0", width=24, stretch=False)
         for clave, titulo, ancho in columnas:
@@ -2824,14 +3037,15 @@ class Aplicacion(tk.Tk):
 
     def _filas_exp_elegidas(self) -> list[str]:
         """Las filas marcadas con la casilla o, si no hay ninguna, las elegidas con el mouse."""
-        return list(self._marcados_exp) or list(self.arbol_expedientes.selection())
+        visibles = set(self.arbol_expedientes.get_children())     # lo que el filtro esconde no cuenta
+        return [i for i in self._marcados_exp if i in visibles] or list(self.arbol_expedientes.selection())
 
     def _pintar_marcas_exp(self) -> None:
         a = self.arbol_expedientes
         filas = a.get_children()
         for iid in filas:
             a.set(iid, "marca", MARCA_SI if iid in self._marcados_exp else MARCA_NO)
-        a.heading("marca", text=MARCA_SI if filas and len(self._marcados_exp) == len(filas) else MARCA_NO)
+        a.heading("marca", text=MARCA_SI if filas and all(i in self._marcados_exp for i in filas) else MARCA_NO)
 
     def _alternar_marca_exp(self, fila: str) -> None:
         if fila:
