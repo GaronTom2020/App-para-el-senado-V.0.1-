@@ -1104,6 +1104,10 @@ def generar_html(res: ResultadoMasa) -> str:
               "<p class='secundario'>" + e("; ".join(f"{k}: {v}" for k, v in res.criterios)) + "</p>"]
     for aviso in res.advertencias:
         partes.append(f'<p class="secundario">{e(aviso)}</p>')
+    if res.que == VOTACIONES:
+        from .tablero_votaciones import seccion_html
+
+        partes.append(seccion_html(res))
     for rotulo, pares in res.conteos:
         filas = "".join(f"<tr><td>{e(c)}</td><td>{n}</td></tr>" for c, n in pares)
         partes.append(f"<h2>{e(rotulo)}</h2><div class='tabla'><table><thead><tr><th>Categoría</th><th>Cantidad</th>"
