@@ -1,0 +1,53 @@
+name: Versión del PR
+
+# Sube sola la versión y el README de cada PR (controles/subir_version.py). Un PR con la etiqueta «funcion» sube el
+# número del medio; los demás, el último. Si la persona ya subió la versión a mano, no se toca. Un commit hecho con
+# el token del workflow no dispara otros workflows, por eso se lanza «Pruebas» a mano sobre el commit nuevo (el
+# chequeo «pruebas» de la regla de main queda así asociado a él).
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, labeled, unlabeled]
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: version-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  version:
+    # Solo PR del mismo repositorio (un fork no deja escribir) y que no sean de dependabot.
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RAMA: ${{ github.event.pull_request.head.ref }}
+      TITULO: ${{ github.event.pull_request.title }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          fetch-depth: 0
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Subir la versión
+        shell: bash
+        run: |
+          BASE=$(git show origin/${{ github.event.pull_request.base.ref }}:informe_expedientes/__init__.py | sed -n 's/^__version__ = "\(.*\)"/\1/p')
+          FUNCION=""
+          if [ "${{ contains(github.event.pull_request.labels.*.name, 'funcion') }}" = "true" ]; then FUNCION="--funcion"; fi
+          NUEVA=$(python controles/subir_version.py --base "$BASE" --pr ${{ github.event.pull_request.number }} --titulo "$TITULO" $FUNCION)
+          if [ -z "$NUEVA" ]; then echo "Nada que subir (base $BASE)."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add informe_expedientes/__init__.py README.md
+          git commit -m "Versión $NUEVA (automática)"
+          git push origin "HEAD:$RAMA"
+          gh workflow run pruebas.yml --ref "$RAMA"
+          echo "Versión $NUEVA subida."

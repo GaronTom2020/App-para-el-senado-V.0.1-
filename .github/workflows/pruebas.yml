@@ -3,6 +3,7 @@ name: Pruebas
 # Corre las pruebas en cada PR y en cada cambio de main. En la regla de main, «Require status checks to
 # pass» con el chequeo «pruebas» impide unir un PR que las rompa.
 on:
+  workflow_dispatch: {}     # lo usa «Versión del PR» para que el chequeo «pruebas» corra sobre su commit
   pull_request:
   push:
     branches: [main]
