@@ -31,7 +31,7 @@ def test_un_parche_sube_el_ultimo_y_agrega_la_fila(tmp_path):
     assert sv.aplicar(r, "1.4.2", 12, "Versión 1.4.3: arregla el calendario", False) == "1.4.3"
     md = (r / "README.md").read_text(encoding="utf-8")
     assert "Versión actual: **1.4.3**" in md
-    assert "| 1.4.3 | Parche | #12 | arregla el calendario | |\n" in md
+    assert "| 1.4.3 | Parche | #12 | arregla el calendario | v1.4.3 |\n" in md
     assert md.index("| 1.4.3 |") > md.index("| 1.4.2 |") and 'e = "1.4.3"' not in md
     assert '__version__ = "1.4.3"' in (r / "informe_expedientes" / "__init__.py").read_text(encoding="utf-8")
 

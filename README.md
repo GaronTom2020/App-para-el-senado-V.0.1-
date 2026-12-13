@@ -149,7 +149,7 @@ Cada cambio entra al programa por un *pull request* (PR) en GitHub: un pedido de
 | 1.14.0 | Función | #58 | Calendario con temarios (sin duplicados, con búsqueda), comunicaciones del PE con texto propio, atajos y contador renovados, Sesión sin barra, Asuntos entrados trae todo, Compilar automático | |
 | 1.14.1 | Parche | #59 | Versión y compilación automáticas: el README y el número suben solos en cada PR y Compilar corre tras el manual | v1.14.1 |
 | 1.14.2 | Parche | #60 | README: historial de versiones al día | v1.14.2 |
-| 1.14.3 | Parche | #61 | README: etiquetas al esquema y guarda del bot en Versión del PR | |
+| 1.14.3 | Parche | #61 | README: etiquetas al esquema y guarda del bot en Versión del PR | v1.14.3 |
 
 La etiqueta publicada de cada versión es `v` más el número de la tabla (por ejemplo `v1.14.2`).
 
