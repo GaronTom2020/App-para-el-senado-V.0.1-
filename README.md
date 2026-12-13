@@ -20,7 +20,7 @@
 
 # Sistema de Información Parlamentaria — H. Senado de la Nación
 
-Versión actual: **1.14.0**. Programa de escritorio con cinco modos:
+Versión actual: **1.14.1**. Programa de escritorio con cinco modos:
 
 | | Modo | Qué hace |
 |:-:|---|---|
@@ -146,6 +146,8 @@ Cada cambio entra al programa por un *pull request* (PR) en GitHub: un pedido de
 | 1.11.2 | Parche | #55 | Metodología de cálculo (2.ª edición): resumen ejecutivo, informes, ecuaciones y esquemas nuevos; nota al pie en los informes que explica cómo se llegó a lo que muestran; menú Ayuda con la versión en el título de la ventana, sin «Acerca del programa», y Herramientas → «Abrir carpeta de configuración» | |
 | 1.12.0 | Función | #57 | Comunicaciones dispositivas del PE: la convocatoria a sesiones extraordinarias se lee completa (se recupera el asunto que el OCR salteaba y se marcan los «a ser enviados por el PEN»), cada asunto se verifica contra el título del expediente del Senado y, si el número no corresponde, se busca por título; envíos y retiros avisan si el expediente no coincide con lo que dice la nota; botón «Sumar al seguimiento» arma un grupo con la comunicación y sus expedientes; el OCR lee primero rápido, repasa solo si falta un asunto y guarda el texto en disco | |
 | 1.13.0 | Función | #58 | Listas que se ordenan y filtran (con filtro avanzado), atajos de teclado y menús con teclado, tiempo estimado y cuenta regresiva, cabecera fija y recientes, calendario de comisiones, tablero de votaciones, contraste con votaciones en la búsqueda por tema y aviso de Diputados con casilla | |
+| 1.14.0 | Función | #58 | Calendario con temarios (sin duplicados, con búsqueda), comunicaciones del PE con texto propio, atajos y contador renovados, Sesión sin barra, Asuntos entrados trae todo, Compilar automático | |
+| 1.14.1 | Parche | #59 | Versión y compilación automáticas: el README y el número suben solos en cada PR y Compilar corre tras el manual | |
 
 Desde la 1.1.3, la versión publicada es exactamente la de la tabla.
 
@@ -187,7 +189,7 @@ Deja `manual/salida/Manual de usuario.pdf` (y una copia en HTML). Para cambiar e
 > [!TIP]
 > **Opción A, con el ejecutable (recomendada para la oficina).** Descargá `InformeExpediente.exe` de la última versión en [Releases](https://github.com/GaronTom2020/App-para-el-senado-V.0.1-/releases/latest) y abrilo: no necesita Python ni instalación. Desde ahí, el programa avisa solo cuando hay una versión nueva y ofrece instalarla.
 
-El `.exe` se compila en GitHub: *Actions → Compilar InformeExpediente.exe → Run workflow* (`.github/workflows/main.yml`). Corre las pruebas en una máquina Windows, compila y publica la versión que figura en `informe_expedientes/__init__.py` (por ejemplo `v1.1.4`) en Releases, con la lista de cambios desde la anterior. Las versiones siguen el esquema lanzamiento.función.parche: cada PR sube su número (una función nueva, el del medio; un arreglo, el último). Si la versión ya está publicada, la compilación se detiene y pide subir el número. El `.exe` no lleva la cuenta de envío del resumen diario: se lee de `cuenta_envio.txt`, junto al `.exe` (ver [Resumen diario](#resumen-diario-correo-y-aviso-en-pantalla)). Para compilarlo en una PC con Python 3.10 o posterior (marcando **Add python.exe to PATH** al instalarlo; el «python» que ofrece la Microsoft Store no sirve), está `construir_exe_windows.bat`, que genera `dist\InformeExpediente.exe`; lo mismo vale para la cuenta de envío.
+El `.exe` se compila en GitHub (`.github/workflows/main.yml`): solo, al terminar bien el workflow del manual tras cada cambio en `main`, o a mano desde *Actions → Compilar InformeExpediente.exe → Run workflow*. Si el cambio no subió el número de versión, la compilación automática se salta (sin error) y no publica nada. Corre las pruebas en una máquina Windows, compila y publica la versión que figura en `informe_expedientes/__init__.py` (por ejemplo `v1.1.4`) en Releases, con la lista de cambios desde la anterior. Las versiones siguen el esquema lanzamiento.función.parche: cada PR sube su número (una función nueva, el del medio; un arreglo, el último). Si la versión ya está publicada, la compilación se detiene y pide subir el número. El `.exe` no lleva la cuenta de envío del resumen diario: se lee de `cuenta_envio.txt`, junto al `.exe` (ver [Resumen diario](#resumen-diario-correo-y-aviso-en-pantalla)). Para compilarlo en una PC con Python 3.10 o posterior (marcando **Add python.exe to PATH** al instalarlo; el «python» que ofrece la Microsoft Store no sirve), está `construir_exe_windows.bat`, que genera `dist\InformeExpediente.exe`; lo mismo vale para la cuenta de envío.
 
 Si el antivirus o Sistemas bloquean el `.exe`, pedí que lo autoricen: es un programa sin firma digital.
 

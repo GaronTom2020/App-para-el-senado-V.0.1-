@@ -1,16 +1,26 @@
 name: Compilar InformeExpediente.exe
 
+# Corre a mano (Run workflow) y, solo, cuando termina bien «Manual de usuario» en main: ese workflow corre en cada
+# cambio del programa, del README o del manual, y se espera a que publique el PDF para incluirlo en el .exe.
+# Si la versión ya está publicada (el cambio no subió el número), se salta sin dar error.
 on:
   workflow_dispatch: {}
+  workflow_run:
+    workflows: ["Manual de usuario"]
+    types: [completed]
+    branches: [main]
 
 permissions:
   contents: write
 
 jobs:
   exe:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Verificar la estructura del repositorio
         shell: bash
@@ -29,9 +39,6 @@ jobs:
       - name: Instalar dependencias
         run: python -m pip install -r requirements.txt pyinstaller pytest
 
-      - name: Correr las pruebas
-        run: python -m pytest -q
-
       # La versión es la de informe_expedientes/__init__.py, con el esquema de la oficina: lanzamiento.función.parche
       # (1.1.2). Cada PR sube su número (una función nueva sube el del medio; un arreglo, el último). Si esa versión
       # ya está publicada, no se vuelve a publicar: hay que subir el número antes de compilar.
@@ -44,12 +51,22 @@ jobs:
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           echo "Versión: $VERSION"
           if [ "${{ github.ref }}" = "refs/heads/main" ] && gh release view "v$VERSION" >/dev/null 2>&1; then
+            if [ "${{ github.event_name }}" = "workflow_run" ]; then
+              echo "::notice::La versión $VERSION ya está publicada: este cambio no subió el número, no se compila."
+              echo "SALTAR=true" >> "$GITHUB_ENV"
+              exit 0
+            fi
             echo "::error::La versión $VERSION ya está publicada. Subí el número en informe_expedientes/__init__.py (por ejemplo, el último: un arreglo) y volvé a compilar."
             exit 1
           fi
 
+      - name: Correr las pruebas
+        if: env.SALTAR != 'true'
+        run: python -m pytest -q
+
       # El manual viaja dentro del .exe (Ayuda → Manual de usuario); si todavía no se publicó, se abre el de Releases.
       - name: Incluir el manual de usuario
+        if: env.SALTAR != 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -58,6 +75,7 @@ jobs:
             || echo "::warning::No se encontró el manual publicado; el programa abrirá el de Releases."
 
       - name: Compilar
+        if: env.SALTAR != 'true'
         shell: bash
         run: |
           extra=()
@@ -75,14 +93,15 @@ jobs:
             --add-data "informe_expedientes/recursos/logo_hemiciclo.png;informe_expedientes/recursos" \
             "${extra[@]}" app.py
 
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - if: env.SALTAR != 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: dist/InformeExpediente.exe
           archive: false
 
       # Cada compilación queda en Releases como «v0.4.0.17»: el programa la encuentra al abrir y ofrece instalarla.
       - name: Publicar la versión en Releases
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && env.SALTAR != 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
