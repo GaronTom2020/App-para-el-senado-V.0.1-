@@ -51,3 +51,13 @@ def test_no_pisa_una_version_subida_a_mano_y_es_idempotente(tmp_path):
     assert sv.aplicar(r, "1.4.2", 12, "x", True) == "1.5.0"          # cambió la etiqueta: se corrige la misma fila
     md = (r / "README.md").read_text(encoding="utf-8")
     assert md.count("#12") == 1 and "| 1.5.0 | Función | #12 |" in md and "1.4.3" not in md
+
+
+def test_un_lanzamiento_sube_el_primero_y_pone_en_cero_el_resto(tmp_path):
+    r = _repo(tmp_path)
+    assert sv.siguiente("1.14.3", True, True) == "2.0.0"
+    assert sv.aplicar(r, "1.4.2", 12, "Segundo lanzamiento", False, True) == "2.0.0"
+    md = (r / "README.md").read_text(encoding="utf-8")
+    assert "| 2.0.0 | Lanzamiento | #12 |" in md and "Versión actual: **2.0.0**" in md
+    assert sv.aplicar(r, "1.4.2", 12, "Segundo lanzamiento", False, True) is None
+    assert sv.aplicar(r, "1.4.2", 12, "Segundo lanzamiento", True) == "1.5.0"    # si se quita la etiqueta, vuelve a función

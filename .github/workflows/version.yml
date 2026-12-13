@@ -1,7 +1,7 @@
 name: Versión del PR
 
-# Sube sola la versión y el README de cada PR (controles/subir_version.py). Un PR con la etiqueta «funcion» sube el
-# número del medio; los demás, el último. Si la persona ya subió la versión a mano, no se toca. Un commit hecho con
+# Sube sola la versión y el README de cada PR (controles/subir_version.py). Un PR con la etiqueta «lanzamiento» sube el
+# primer número; con «funcion», el del medio; los demás, el último. Si la persona ya subió la versión a mano, no se toca. Un commit hecho con
 # el token del workflow no dispara otros workflows, por eso se lanza «Pruebas» a mano sobre el commit nuevo (el
 # chequeo «pruebas» de la regla de main queda así asociado a él).
 
@@ -42,6 +42,7 @@ jobs:
           BASE=$(git show origin/${{ github.event.pull_request.base.ref }}:informe_expedientes/__init__.py | sed -n 's/^__version__ = "\(.*\)"/\1/p')
           FUNCION=""
           if [ "${{ contains(github.event.pull_request.labels.*.name, 'funcion') }}" = "true" ]; then FUNCION="--funcion"; fi
+          if [ "${{ contains(github.event.pull_request.labels.*.name, 'lanzamiento') }}" = "true" ]; then FUNCION="--lanzamiento"; fi
           NUEVA=$(python controles/subir_version.py --base "$BASE" --pr ${{ github.event.pull_request.number }} --titulo "$TITULO" $FUNCION)
           if [ -z "$NUEVA" ]; then echo "Nada que subir (base $BASE)."; exit 0; fi
           git config user.name "github-actions[bot]"
