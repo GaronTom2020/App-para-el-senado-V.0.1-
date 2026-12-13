@@ -82,6 +82,14 @@ def texto(segundos: float) -> str:
     return f"~{h} h {resto // 60} min"
 
 
+def reloj(segundos: float, redondeo: int = 1) -> str:
+    """«01:45» (minutos:segundos) o «1:05:00» desde la hora. `redondeo` en segundos, para no aparentar precisión."""
+    s = max(0, int(round(segundos / redondeo) * redondeo))
+    h, resto = divmod(s, 3600)
+    m, seg = divmod(resto, 60)
+    return f"{h}:{m:02d}:{seg:02d}" if h else f"{m:02d}:{seg:02d}"
+
+
 def restante(estimado: float, transcurrido: float, actual: int = 0, total: int = 0) -> float:
     """Cuánto falta. Con el avance real (`actual` de `total`) se corrige la estimación inicial: cuanto más avanzó,
     más pesa lo que se ve y menos lo que se supuso."""

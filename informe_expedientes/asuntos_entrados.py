@@ -46,7 +46,7 @@ PROFUNDIDADES = {
     "todo": "Todo (con OV y P)",
     "ovp": "DAE, OV y P",
 }
-PROFUNDIDAD_POR_DEFECTO = "general"
+PROFUNDIDAD_POR_DEFECTO = "todo"
 
 
 def profundidad_de(sin_dae: bool, ov_y_p: bool) -> str:

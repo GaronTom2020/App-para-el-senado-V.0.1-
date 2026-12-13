@@ -20,7 +20,7 @@
 
 # Sistema de Información Parlamentaria — H. Senado de la Nación
 
-Versión actual: **1.13.0**. Programa de escritorio con cinco modos:
+Versión actual: **1.14.0**. Programa de escritorio con cinco modos:
 
 | | Modo | Qué hace |
 |:-:|---|---|
@@ -37,10 +37,10 @@ Usa solamente información pública de www.senado.gob.ar y www.hcdn.gob.ar.
 ### Novedades de la versión 1.13
 
 - **Listas que se ordenan y se filtran.** En *Expedientes*, *Reuniones* y en la lista de seguimiento, un clic en un encabezado ordena de menor a mayor (flecha verde ▲), otro de mayor a menor (flecha roja ▼) y un tercero vuelve al orden original; entiende fechas, números y texto sin tildes. **Ctrl+F** abre una barra de filtro bajo la lista («12 de 87»); *Filtro avanzado…* arma condiciones por columna (contiene, empieza con, es mayor que o posterior a, está vacío…), combinadas con «todas» o «alguna»; *✕ Quitar filtros* (o Esc) apaga todo de un clic.
-- **Atajos de teclado** (*Ayuda → Atajos de teclado*): Ctrl+1…5 cambian de modo, Ctrl+L va al campo principal, Ctrl+R pasa de los datos a los resultados y vuelve, Ctrl+Enter genera en el modo que se ve (antes siempre generaba el informe de *Expedientes*), Esc cancela, Ctrl+C copia las filas elegidas, F1 abre el manual y Alt+A/H/E/Y o F10 abren los menús, que se recorren con las flechas.
-- **Tiempo estimado y cuenta regresiva.** Bajo cada botón principal figura cuánto puede tardar lo que está tildado («Tiempo estimado: ~2 min»), y mientras se busca arriba a la derecha dice cuánto falta, corregido con el avance real.
-- **Cabecera fija** sobre el resumen de un expediente con su número y su situación, y **Recientes** en *Expedientes*: los últimos expedientes buscados, a un clic.
-- **Calendario de comisiones** (*Herramientas → Calendario de comisiones…*, F7): las reuniones ya convocadas semana por semana, con filtro por comisión y marca ★ en las que tratan expedientes de la lista de seguimiento. No incluye sesiones del recinto: el sitio no las publica como agenda.
+- **Atajos de teclado** (*Ayuda → Atajos de teclado*): Ctrl+1…5 cambian de modo, Ctrl+L va al campo principal, Ctrl+R pasa de los datos a los resultados y vuelve, Ctrl+Enter genera en el modo que se ve (antes siempre generaba el informe de *Expedientes*), Esc cancela, Ctrl+C copia las filas elegidas, **mantener F1** muestra la tabla de atajos mientras se presiona (al soltar se cierra) y Alt+A/H/E/Y o F10 abren los menús, que se recorren con las flechas. El manual está en *Ayuda → Manual de usuario*.
+- **Tiempo estimado y cuenta regresiva.** Bajo cada botón principal figura cuánto puede tardar lo que está tildado («Tiempo estimado 02:00»), y mientras se busca arriba a la derecha un reloj «02:00» baja segundo a segundo, corregido con el avance real.
+- **Cabecera fija** sobre el resumen de un expediente con su número y su situación, ; el historial de informes anteriores está en el desplegable de arriba a la derecha.
+- **Calendario de comisiones** (*Herramientas → Calendario de comisiones…*, F7): las reuniones ya convocadas semana por semana, con filtro por comisión y marca ★ en las que tratan expedientes de la lista de seguimiento. **Buscar en los temarios** encuentra un expediente (o una palabra) en las reuniones de cualquier semana, y un doble clic abre el temario completo, con filtro, enlace a la ficha de cada expediente y botón para sumarlos al seguimiento. No incluye sesiones del recinto: el sitio no las publica como agenda.
 - **Tablero de votaciones** en el HTML de *Búsqueda en masa → Votaciones*: votaciones por mes (afirmativas y negativas), por tipo, por mayoría, expedientes más votados y sesiones con más votaciones.
 - **La búsqueda por tema contrasta con las votaciones del recinto**: un expediente ya votado cuya ficha del Senado sigue «en comisión» (el giro sin egreso) figura como aprobado, con la aclaración de que la ficha va atrasada.
 - **Aviso de Diputados caído** con la casilla «No volver a preguntar durante esta sesión».

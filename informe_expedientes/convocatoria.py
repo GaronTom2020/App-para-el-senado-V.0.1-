@@ -26,10 +26,11 @@ from .identificador import ErrorIdentificador, IdExpediente, parsear
 _NUMERO_ORIGEN_ANIO = re.compile(r"(?<![\d/])(\d{1,5})\s*-\s*(S|CD|PE|JGM|OVD?|P)\s*-\s*(\d{4}|\d{2})(?!\d)", re.I)
 # «CD 6-2026» (origen primero, con guion entre número y año)
 _ORIGEN_NUMERO_ANIO = re.compile(r"(?<![A-Z\d])(CD|PE|JGM|S)\s+(\d{1,5})\s*-\s*(\d{4}|\d{2})(?!\d)", re.I)
-_MENSAJE = re.compile(r"\bMsje\.?\s*(?P<origen>PEN|PE|JGM)\s*(?P<num>\d{1,4})\s*/\s*(?P<anio>\d{2,4})", re.I)
+_MENSAJE = re.compile(r"\bMsje\.?\s*(?P<origen>PEN|PE|JGM)?\s*(?P<num>\d{1,4})\s*/\s*(?P<anio>\d{2,4})", re.I)
+_ORDINAL_FINAL = re.compile(r"(?<![\d/])(\d{1,2})\s*\.\s*$")
 _DIPUTADOS = re.compile(r"Diputados\s*(\d{1,5}\s*-\s*[A-Z]{1,4}\s*-\s*\d{2,4})", re.I)
 _ENCABEZADO = re.compile(r"^\s*(?P<ord>\d{1,2})\s*[.)]\s*(?P<texto>\S.*)$")
-_A_ENVIAR = re.compile(r"\ba\s*ser\s*enviad[oa]s?|\ba\s*enviarse|\ba\s*remitirse|\brequieran", re.I)
+_A_ENVIAR = re.compile(r"\ba\s*ser\s*enviad[oa]s?|\ba\s*enviarse|\ba\s*remitirse|(?<!lo )\brequieran", re.I)
 _PARENTESIS = re.compile(r"\(([^()]*)\)")
 _ETIQUETA_CD = re.compile(r"^\(\s*CD\s*-?\s*(?P<num>\d{1,5})(?:\s*/\s*(?P<anio>\d{2,4}))?\s*\)\s*", re.I)
 _VIGENCIA = re.compile(r"desde\s*el\s*(?P<desde>[^\s]{1,3})\s*y\s*hasta\s*el\s*(?P<dia>\d{1,2})\s*de\s*"
@@ -94,8 +95,45 @@ def _id_senado(trozo: str) -> IdExpediente | None:
     return None
 
 
+def _items_con_ordinal_al_final(texto: str) -> list[tuple[int, str]]:
+    """Variante de los PDF con texto propio (GDE): el número va al final del renglón, «…del Estado.1.», y el
+    texto de cada asunto lo precede. Se admite un salto corto en la numeración, como en la otra variante."""
+    items: list[tuple[int, str]] = []
+    buffer: list[str] = []
+    lineas = (texto or "").splitlines()
+    for k, linea in enumerate(lineas):
+        linea = linea.strip()
+        if k == 0 and _INICIO_ANEXO.search(linea):
+            continue                                          # el rótulo «TEMAS PARA LAS SESIONES…»
+        if not linea or normalizar_corto(linea).startswith("DIGITALLYSIGNED"):
+            continue
+        m = _ORDINAL_FINAL.search(linea)
+        esperado = items[-1][0] + 1 if items else 1
+        if m and 0 <= int(m.group(1)) - esperado <= 2:
+            buffer.append(linea[:m.start()].strip())
+            texto_item = re.sub(r"\s+", " ", " ".join(x for x in buffer if x)).strip()
+            if texto_item:
+                items.append((int(m.group(1)), texto_item))
+            buffer = []
+        else:
+            buffer.append(linea)
+    return items
+
+
+def normalizar_corto(texto: str) -> str:
+    return re.sub(r"\s+", "", texto).upper()
+
+
 def _items(texto: str) -> list[tuple[int, str]]:
     """Los renglones numerados del anexo, con las líneas de continuación unidas."""
+    delante = _items_con_ordinal_al_principio(texto)
+    if len(delante) >= 2:
+        return delante
+    detras = _items_con_ordinal_al_final(texto)
+    return detras if len(detras) > len(delante) else delante
+
+
+def _items_con_ordinal_al_principio(texto: str) -> list[tuple[int, str]]:
     items: list[tuple[int, list[str]]] = []
     for linea in (texto or "").splitlines():
         linea = linea.strip()
@@ -131,7 +169,7 @@ def _asunto(orden: int, texto: str) -> AsuntoConvocatoria:
         diputados = _DIPUTADOS.search(dentro)
         senado = None if diputados else _id_senado(dentro)
         if mensaje:
-            origen = "PEN" if mensaje.group("origen").upper() in ("PE", "PEN") else "JGM"
+            origen = "JGM" if (mensaje.group("origen") or "").upper() == "JGM" else "PEN"
             asunto.mensaje = f"{origen} {int(mensaje.group('num'))}/{mensaje.group('anio')[-2:]}"
         if diputados:
             asunto.expediente_diputados = re.sub(r"\s+", "", diputados.group(1)).upper()

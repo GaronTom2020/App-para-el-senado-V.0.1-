@@ -31,3 +31,9 @@ def test_el_restante_baja_con_el_tiempo_y_se_corrige_con_el_avance():
     assert e.restante(100, 100, 80, 100) < e.restante(100, 100, 20, 100)
     # Una etapa terminada no dice nada de las que faltan: queda la estimación.
     assert e.restante(100, 60, 10, 10) == 40
+
+
+def test_el_reloj_se_muestra_como_minutos_y_segundos():
+    assert e.reloj(105) == "01:45" and e.reloj(7) == "00:07" and e.reloj(0) == "00:00"
+    assert e.reloj(3900) == "1:05:00"
+    assert e.reloj(103, 5) == "01:45"

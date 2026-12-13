@@ -397,7 +397,7 @@ Si marca **Relacionados (lento)**, el programa busca también los expedientes qu
 
 Si marca **Mensajes del Poder Ejecutivo** (en las opciones del informe) y analiza una nota del PE, el programa lee el PDF —aunque sea un escaneo— y, en una **convocatoria a sesiones extraordinarias**, identifica cada asunto del anexo. Antes de dar por bueno un número de expediente, lo compara con el título del asunto: si no coinciden (por ejemplo, por un error de tipeo en la nota), busca en el Senado el expediente que corresponde y lo indica como *corregido*. Los asuntos «a ser enviados por el Poder Ejecutivo» se señalan como pendientes. En un **envío** o un **retiro**, si el expediente nombrado no se parece a lo que la nota dice del proyecto, se avisa, pero el número no se cambia.
 
-Cuando el resultado es una comunicación de este tipo, se habilita el botón **Sumar al seguimiento**:
+El resumen incluye un apartado *Comunicación del Poder Ejecutivo* con lo que se leyó (se reconocen tanto los escaneos como los PDF con texto propio). Cuando el resultado es una comunicación de este tipo, haga **clic derecho sobre el resumen** y elija *Sumar la comunicación y sus expedientes al seguimiento*:
 
 1. Muestra qué se sumaría: la comunicación y los expedientes resueltos, con el motivo de cada uno, y aparte lo que **no** se puede sumar (ambiguo o ilegible: revíselo en el PDF) y los asuntos pendientes.
 2. Al confirmar, crea un grupo —por ejemplo «Convocatoria PE-366/26»— con esos expedientes. Los que ya estaban en la lista no se duplican.

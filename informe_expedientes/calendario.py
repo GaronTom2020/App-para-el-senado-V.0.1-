@@ -25,6 +25,15 @@ _RE_EXP = re.compile(r"\b(S|CD|PE|OV|JGM|P)\s*-\s*(\d{1,5})\s*/\s*(\d{2,4})\b")
 
 
 @dataclass
+class LineaTemario:
+    """Una línea del temario: un título de apartado, o un expediente con su carátula."""
+    texto: str
+    expediente: str = ""
+    titulo: bool = False
+    url: str = ""                         # la ficha del expediente, si el temario la enlaza
+
+
+@dataclass
 class ReunionAgenda:
     fecha: date
     hora: str
@@ -34,6 +43,7 @@ class ReunionAgenda:
     titulo: str = ""
     expedientes: list[str] = field(default_factory=list)
     url: str = ""
+    temario: list[LineaTemario] = field(default_factory=list)
 
     @property
     def comision(self) -> str:
@@ -56,8 +66,77 @@ def _hora(linea: str) -> str:
     return f"{int(m.group(1)):02d}:{m.group(2)}" if m else ""
 
 
+def _texto_de(nodo) -> str:
+    return limpiar(nodo.get_text(" ")) if nodo is not None else ""
+
+
+def _clave_expediente(texto: str) -> str:
+    m = _RE_EXP.search(texto)
+    return f"{m.group(1)}-{int(m.group(2))}/{m.group(3)[-2:]}" if m else ""
+
+
+def _lineas_de_temario(bloque) -> list[LineaTemario]:
+    """Los párrafos del temario: los que traen un expediente son ítems; el resto, títulos de apartado."""
+    salida: list[LineaTemario] = []
+    for p in bloque.find_all(["p", "h1", "h2", "h3", "h4", "li"]):
+        if p.find(["p", "li"]) is not None:
+            continue                                            # solo las hojas
+        texto = limpiar(p.get_text(""))
+        if not texto:
+            continue
+        clave = _clave_expediente(texto)
+        if clave:
+            enlace = p.find("a", href=True)
+            salida.append(LineaTemario(texto, clave, False, (enlace["href"] if enlace else "").strip()))
+        else:
+            salida.append(LineaTemario(texto, "", True))
+    return salida
+
+
+def _parsear_por_filas(s, url: str, comision: str, hoy: date) -> list[ReunionAgenda]:
+    """Lee la estructura real de la página: una fila `agenda-row` por reunión, con su temario oculto."""
+    reuniones: list[ReunionAgenda] = []
+    fecha: date | None = None
+    for nodo in s.find_all(class_=["agenda-date", "agenda-row"]):
+        clases = nodo.get("class") or []
+        if "agenda-date" in clases:
+            m = _RE_DIA.search(normalizar(_texto_de(nodo)))
+            fecha = _fecha_agenda(m.group(1), m.group(2), m.group(3), hoy) if m else None
+            continue
+        if fecha is None:
+            continue
+        nombre = _texto_de(nodo.find(class_="agenda-commission"))
+        hora = _hora(_texto_de(nodo.find(class_="agenda-time")))
+        lugar = _texto_de(nodo.find(class_="agenda-place"))
+        datos = nodo.find(class_="agenda-temario-data")
+        titulo = ""
+        lineas: list[LineaTemario] = []
+        if datos is not None:
+            meta = datos.find(class_="temario-reunion-meta")
+            titulo = _texto_de(meta.find(class_="temario-reunion-title")) if meta is not None else ""
+            if meta is not None:
+                meta.extract()                                  # «Fecha / Hora / Ubicación» no es temario
+            lineas = _lineas_de_temario(datos)
+        asesores = normalizar(titulo).startswith("REUNION DE ASESORES") or normalizar(nombre).startswith("REUNION DE ASESORES")
+        if asesores:
+            nombre = nombre_comision(re.sub(r"(?i)^reuni[oó]n de asesores( de)?\s*", "", nombre or titulo)) or comision
+        else:
+            nombre = nombre_comision(nombre) or comision
+        reuniones.append(ReunionAgenda(fecha, hora, [nombre], lugar, asesores, titulo if asesores else "",
+                                       _expedientes([l.expediente for l in lineas if l.expediente]), url, lineas))
+    return reuniones
+
+
 def parsear_agenda_completa(html: str, url: str, comision: str, hoy: date) -> list[ReunionAgenda]:
-    """Todas las reuniones que muestra la agenda de una comisión (con su temario y las de asesores)."""
+    """Todas las reuniones que muestra la agenda de una comisión (con su temario)."""
+    s = sopa(html)
+    if s.find(class_="agenda-row") is not None:
+        return _parsear_por_filas(s, url, comision, hoy)
+    return _parsear_por_texto(html, url, comision, hoy)
+
+
+def _parsear_por_texto(html: str, url: str, comision: str, hoy: date) -> list[ReunionAgenda]:
+    """Respaldo para páginas sin la estructura de filas: se lee el texto corrido."""
     contenido = sopa(html).get_text("\n")
     lineas = [limpiar(x) for x in contenido.split("\n")]
     lineas = [x for x in lineas if x]
@@ -112,11 +191,12 @@ def fusionar(reuniones: list[ReunionAgenda]) -> list[ReunionAgenda]:
         clave = (r.fecha, r.hora, normalizar(r.lugar) or normalizar(r.comision), r.asesores)
         if clave not in juntas:
             juntas[clave] = ReunionAgenda(r.fecha, r.hora, list(r.comisiones), r.lugar, r.asesores, r.titulo,
-                                          list(r.expedientes), r.url)
+                                          list(r.expedientes), r.url, list(r.temario))
             continue
         j = juntas[clave]
         j.comisiones += [c for c in r.comisiones if c not in j.comisiones]
         j.expedientes += [e for e in r.expedientes if e not in j.expedientes]
+        j.temario += [l for l in r.temario if l not in j.temario]
     return sorted(juntas.values(), key=lambda r: (r.fecha, r.hora, r.comision))
 
 
@@ -168,10 +248,15 @@ def titulo_dia(d: date) -> str:
     return f"{DIAS[d.weekday()].capitalize()} {d.day} de {MESES_TEXTO[d.month - 1]}"
 
 
+def clave_de(texto: str) -> str:
+    """«pe 298/26» no; «PE-298/26» sí: el expediente que nombra el texto, normalizado, o vacío."""
+    return _clave_expediente(texto)
+
+
 def de_la_semana(reuniones: list[ReunionAgenda], lunes: date, comision: str = "", seguidos: set[str] | None = None,
-                 solo_seguidos: bool = False) -> list[ReunionAgenda]:
-    """Las reuniones de la semana que empieza en `lunes`, con el filtro de comisión y de seguimiento."""
-    domingo = lunes + timedelta(days=6)
+                 solo_seguidos: bool = False, hasta: date | None = None) -> list[ReunionAgenda]:
+    """Las reuniones de la semana que empieza en `lunes` (o hasta `hasta`), con el filtro de comisión y de seguimiento."""
+    domingo = hasta or lunes + timedelta(days=6)
     clave = normalizar(comision)
     salida = []
     for r in reuniones:
@@ -183,3 +268,21 @@ def de_la_semana(reuniones: list[ReunionAgenda], lunes: date, comision: str = ""
             continue
         salida.append(r)
     return salida
+
+
+def buscar_en_temarios(reuniones: list[ReunionAgenda], consulta: str) -> list[ReunionAgenda]:
+    """Las reuniones cuyo temario (o comisión) contiene el expediente o el texto buscado, de cualquier fecha."""
+    clave = normalizar(consulta)
+    if not clave:
+        return []
+    tipo = _clave_expediente(consulta)
+    salida = []
+    for r in reuniones:
+        if tipo:
+            ok = tipo in r.expedientes
+        else:
+            ok = clave in normalizar(r.comision) or any(clave in normalizar(l.texto) for l in r.temario) \
+                or any(clave in normalizar(e) for e in r.expedientes)
+        if ok:
+            salida.append(r)
+    return sorted(salida, key=lambda r: (r.fecha, r.hora, r.comision))
