@@ -51,3 +51,15 @@ def test_asuntos_a_ser_enviados():
     conv = convocatoria.leer_anexo(TEXTO)
     assert [a.orden for a in conv.a_enviar] == [9, 10, 11]
     assert conv.asuntos[8].titulo.startswith("Proyecto de Ley de Fortalecimiento de la Alianza Estratégica")
+
+
+def test_pdf_con_texto_propio_numera_al_final_de_cada_renglon():
+    """PE-193/23: el PDF (GDE) trae texto, y el número de cada asunto va detrás de su renglón, no delante."""
+    texto = (Path(__file__).parent / "fixtures" / "pe_193_23_texto.txt").read_text(encoding="utf-8")
+    conv = convocatoria.leer_anexo(texto)
+    assert [a.orden for a in conv.asuntos] == list(range(1, 12))
+    assert conv.asuntos[0].titulo == "Proyecto de Ley de reforma de las funciones del Estado"
+    assert conv.asuntos[1].expediente_senado.corto == "CD-4/22"
+    assert [a.mensaje for a in conv.asuntos[4:9]] == ["PEN 230/19", "PEN 120/19", "PEN 99/19", "PEN 133/19", "PEN 98/19"]
+    assert not conv.asuntos[3].a_enviar                     # «cuando razones de gobierno lo requieran» no es «a ser enviado»
+    assert convocatoria.ordinales_faltantes(conv) == []

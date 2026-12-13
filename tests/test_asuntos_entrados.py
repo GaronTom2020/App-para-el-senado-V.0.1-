@@ -125,7 +125,7 @@ def test_asuntos_que_no_figuran_en_un_dae(tmp_path, monkeypatch):
 
     monkeypatch.setattr(ficha, "descargar_ficha", descargar)
     registro = ae.Registro.cargar(tmp_path / "ae.json")
-    res = ae.revisar(ClienteFalso(), registro, desde=date(2026, 10, 21), hoy=date(2026, 11, 6))
+    res = ae.revisar(ClienteFalso(), registro, desde=date(2026, 10, 21), hoy=date(2026, 11, 6), profundidad="general")
     copia = [a for a in res.asuntos if a.expediente == "PE-361/26"]
     assert len(copia) == 1 and copia[0].dae == ae.SIN_DAE and copia[0].tipo == "MD"
     assert copia[0].fecha == "2026-11-04" and copia[0].giros == ["Presupuesto y Hacienda"]

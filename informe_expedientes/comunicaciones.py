@@ -54,7 +54,8 @@ class PlanComunicacion:
 def es_dispositiva(resultado) -> bool:
     """¿El informe es de una comunicación del PE leída, con algo que sumar?"""
     m = getattr(resultado, "mensaje", None)
-    return m is not None and (bool(m.citados) or bool(getattr(m, "resoluciones", None)))
+    return m is not None and (bool(m.citados) or bool(getattr(m, "resoluciones", None))
+                              or bool(m.convocatoria and m.convocatoria.asuntos))
 
 
 def plan(resultado) -> PlanComunicacion:

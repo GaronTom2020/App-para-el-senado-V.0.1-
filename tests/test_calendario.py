@@ -47,3 +47,27 @@ def test_titulos():
     assert calendario.titulo_semana(date(2026, 10, 19)) == "19 al 25 de octubre de 2026"
     assert calendario.titulo_semana(date(2026, 10, 26)) == "26 de octubre al 1 de noviembre de 2026"
     assert calendario.titulo_dia(date(2026, 10, 20)) == "Martes 20 de octubre"
+
+
+def test_la_bicameral_real_da_una_sola_reunion_con_su_temario_completo():
+    r = parsear_agenda_completa(leer("agenda_105_bicameral.html"), "u", "Bicameral", date(2026, 12, 13))
+    assert len(r) == 1                                   # el bloque «Fecha / Hora / Ubicación» no es otra reunión
+    m = r[0]
+    assert m.fecha == date(2026, 12, 15) and m.hora == "16:00" and m.lugar == "ARTURO ILLIA" and not m.asesores
+    assert len(m.expedientes) == 27 and m.expedientes[0] == "PE-176/24"
+    assert m.temario[0].titulo and m.temario[0].texto.startswith("1. DECRETOS")
+    assert any(l.expediente == "PE-298/26" and "867/26" in l.texto for l in m.temario)
+
+
+def test_buscar_en_temarios_por_expediente_y_por_texto():
+    m = parsear_agenda_completa(leer("agenda_105_bicameral.html"), "u", "Bicameral", date(2026, 12, 13))
+    assert calendario.buscar_en_temarios(m, "pe-298/26") == m
+    assert calendario.buscar_en_temarios(m, "PE 999/26") == []
+    assert calendario.buscar_en_temarios(m, "nomenclatura común") == m
+    assert calendario.buscar_en_temarios(m, "") == []
+
+
+def test_cada_expediente_del_temario_trae_el_enlace_a_su_ficha():
+    m = parsear_agenda_completa(leer("agenda_105_bicameral.html"), "u", "Bicameral", date(2026, 12, 13))[0]
+    linea = next(l for l in m.temario if l.expediente == "PE-176/24")
+    assert linea.url.endswith("/verExp/176.24/PE/DC")
