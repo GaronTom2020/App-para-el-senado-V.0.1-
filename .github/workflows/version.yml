@@ -20,7 +20,7 @@ concurrency:
 jobs:
   version:
     # Solo PR del mismo repositorio (un fork no deja escribir) y que no sean de dependabot.
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' && github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}

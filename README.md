@@ -20,7 +20,7 @@
 
 # Sistema de Información Parlamentaria — H. Senado de la Nación
 
-Versión actual: **1.14.2**. Programa de escritorio con cinco modos:
+Versión actual: **1.14.3**. Programa de escritorio con cinco modos:
 
 | | Modo | Qué hace |
 |:-:|---|---|
@@ -95,7 +95,7 @@ Cada versión tiene tres números, **V.lanzamiento.función.parche**:
 | **Función** | se agrega algo que el usuario puede hacer y antes no podía. El parche vuelve a 0. | 1.0.0 → 1.**1**.0 |
 | **Parche** | se une cualquier otro cambio: un arreglo, una mejora interna, documentación o una actualización de componentes. | 1.1.0 → 1.1.**1** |
 
-Cada cambio entra al programa por un *pull request* (PR) en GitHub: un pedido de cambio que se revisa, pasa las pruebas automáticas y se une a la rama principal. Cada PR unido suma un número. La tabla los ordena así; las versiones de antes de 1.1.3 se publicaron con otro número (columna «Publicada como»).
+Cada cambio entra al programa por un *pull request* (PR) en GitHub: un pedido de cambio que se revisa, pasa las pruebas automáticas y se une a la rama principal. Cada PR unido suma un número. La tabla los ordena así; la columna «Publicada como» muestra la etiqueta (tag) con que se publicó cada una. Las etiquetas de antes de 1.1.3 se renombraron para que coincidan con esta tabla.
 
 | Versión | Tipo | PR | Qué cambió | Publicada como |
 |---|---|---|---|---|
@@ -117,12 +117,12 @@ Cada cambio entra al programa por un *pull request* (PR) en GitHub: un pedido de
 | 0.4.9 | Parche | #15 | Actualizaciones más seguras; elegir a mano el archivo de la cuenta | |
 | 0.4.10 | Parche | #16 | Seguridad: huella de las descargas, pruebas en cada PR, Dependabot | |
 | 0.4.11 | Parche | #18 | Componente actualizado: xlrd 2.0.2 | |
-| 0.4.12 | Parche | #17 | Componentes de GitHub Actions actualizados | 0.4.0.8 |
+| 0.4.12 | Parche | #17 | Componentes de GitHub Actions actualizados | |
 | 0.5.0 | Función | #19 | Control diario de los sitios, lista de cambios al actualizar, volver a la versión anterior | |
 | 0.5.1 | Parche | #20 | Actualizaciones: reemplazo confiable del .exe | |
-| **1.0.0** | **Lanzamiento** | #21 | **Primera versión estable** | 1.0.0.9 |
-| 1.1.0 | Función | #22 | Vencimientos, agenda de la semana, interfaz más limpia | 1.1.0.10 |
-| 1.1.1 | Parche | #23 | Manual: capturas de la versión 1.1 | 1.1.0.11 |
+| **1.0.0** | **Lanzamiento** | #21 | **Primera versión estable** | |
+| 1.1.0 | Función | #22 | Vencimientos, agenda de la semana, interfaz más limpia | |
+| 1.1.1 | Parche | #23 | Manual: capturas de la versión 1.1 | |
 | 1.1.2 | Parche | #24 | Manual: GitHub toma las capturas solo | |
 | 1.1.3 | Parche | #25 | Numeración lanzamiento.función.parche; limpieza del manual | 1.1.3 |
 | 1.1.4 | Parche | #26 | README más corto y con separadores; el manual se arma con capturas tomadas en GitHub | 1.1.4 |
@@ -148,9 +148,10 @@ Cada cambio entra al programa por un *pull request* (PR) en GitHub: un pedido de
 | 1.13.0 | Función | #57 | Listas que se ordenan y filtran (con filtro avanzado), atajos de teclado y menús con teclado, tiempo estimado y cuenta regresiva, cabecera fija y recientes, calendario de comisiones, tablero de votaciones, contraste con votaciones en la búsqueda por tema y aviso de Diputados con casilla | v1.13.0 |
 | 1.14.0 | Función | #58 | Calendario con temarios (sin duplicados, con búsqueda), comunicaciones del PE con texto propio, atajos y contador renovados, Sesión sin barra, Asuntos entrados trae todo, Compilar automático | |
 | 1.14.1 | Parche | #59 | Versión y compilación automáticas: el README y el número suben solos en cada PR y Compilar corre tras el manual | v1.14.1 |
-| 1.14.2 | Parche | #60 | README: historial de versiones al día | |
+| 1.14.2 | Parche | #60 | README: historial de versiones al día | v1.14.2 |
+| 1.14.3 | Parche | #61 | README: etiquetas al esquema y guarda del bot en Versión del PR | |
 
-Desde la 1.1.3, la versión publicada es exactamente la de la tabla.
+La etiqueta publicada de cada versión es `v` más el número de la tabla (por ejemplo `v1.14.2`).
 
 <p align="center"><img src="docs/img/separador.svg" width="70%" alt=""></p>
 
