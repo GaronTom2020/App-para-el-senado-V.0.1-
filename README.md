@@ -20,7 +20,7 @@
 
 # Sistema de Información Parlamentaria — H. Senado de la Nación
 
-Versión actual: **1.14.1**. Programa de escritorio con cinco modos:
+Versión actual: **1.14.2**. Programa de escritorio con cinco modos:
 
 | | Modo | Qué hace |
 |:-:|---|---|
@@ -145,9 +145,10 @@ Cada cambio entra al programa por un *pull request* (PR) en GitHub: un pedido de
 | 1.11.1 | Parche | #53 | El .exe de la 1.10.0 y la 1.11.0 no incluía los modelos del OCR y no leía los mensajes: se agregan al armado del .exe, y si el mensaje no se puede leer el informe lo avisa con el motivo | 1.11.1 |
 | 1.11.2 | Parche | #55 | Metodología de cálculo (2.ª edición): resumen ejecutivo, informes, ecuaciones y esquemas nuevos; nota al pie en los informes que explica cómo se llegó a lo que muestran; menú Ayuda con la versión en el título de la ventana, sin «Acerca del programa», y Herramientas → «Abrir carpeta de configuración» | |
 | 1.12.0 | Función | #57 | Comunicaciones dispositivas del PE: la convocatoria a sesiones extraordinarias se lee completa (se recupera el asunto que el OCR salteaba y se marcan los «a ser enviados por el PEN»), cada asunto se verifica contra el título del expediente del Senado y, si el número no corresponde, se busca por título; envíos y retiros avisan si el expediente no coincide con lo que dice la nota; botón «Sumar al seguimiento» arma un grupo con la comunicación y sus expedientes; el OCR lee primero rápido, repasa solo si falta un asunto y guarda el texto en disco | |
-| 1.13.0 | Función | #58 | Listas que se ordenan y filtran (con filtro avanzado), atajos de teclado y menús con teclado, tiempo estimado y cuenta regresiva, cabecera fija y recientes, calendario de comisiones, tablero de votaciones, contraste con votaciones en la búsqueda por tema y aviso de Diputados con casilla | |
+| 1.13.0 | Función | #57 | Listas que se ordenan y filtran (con filtro avanzado), atajos de teclado y menús con teclado, tiempo estimado y cuenta regresiva, cabecera fija y recientes, calendario de comisiones, tablero de votaciones, contraste con votaciones en la búsqueda por tema y aviso de Diputados con casilla | v1.13.0 |
 | 1.14.0 | Función | #58 | Calendario con temarios (sin duplicados, con búsqueda), comunicaciones del PE con texto propio, atajos y contador renovados, Sesión sin barra, Asuntos entrados trae todo, Compilar automático | |
-| 1.14.1 | Parche | #59 | Versión y compilación automáticas: el README y el número suben solos en cada PR y Compilar corre tras el manual | |
+| 1.14.1 | Parche | #59 | Versión y compilación automáticas: el README y el número suben solos en cada PR y Compilar corre tras el manual | v1.14.1 |
+| 1.14.2 | Parche | #60 | README: historial de versiones al día | |
 
 Desde la 1.1.3, la versión publicada es exactamente la de la tabla.
 
