@@ -7,6 +7,7 @@ corrige. Se actualizan `informe_expedientes/__init__.py`, la línea «Versión a
 
     python controles/subir_version.py --base 1.14.0 --pr 59 --titulo "Un arreglo" [--funcion | --lanzamiento]
 
+La última columna lleva la etiqueta que publica Compilar (`v` + versión).
 Imprime la versión resultante («1.14.1») o nada si no hubo cambios.
 """
 
@@ -36,7 +37,7 @@ def siguiente(base: str, funcion: bool, lanzamiento: bool = False) -> str:
 
 def _fila(version: str, tipo: str, pr: int, titulo: str) -> str:
     titulo = re.sub(r"^Versi[oó]n\s+[\d.]+\s*[:\-–]\s*", "", titulo.strip()).replace("|", "/")
-    return f"| {version} | {tipo} | #{pr} | {titulo} | |"
+    return f"| {version} | {tipo} | #{pr} | {titulo} | v{version} |"
 
 
 def aplicar(raiz: Path, base: str, pr: int, titulo: str, funcion: bool, lanzamiento: bool = False) -> str | None:
@@ -59,8 +60,7 @@ def aplicar(raiz: Path, base: str, pr: int, titulo: str, funcion: bool, lanzamie
         return None                                   # ya está al día
     fila = _fila(objetivo, tipo, pr, titulo)
     if propia is not None:
-        previa = lineas[propia].split("|")
-        lineas[propia] = fila if len(previa) < 5 else "|".join(fila.split("|")[:4] + [previa[4]] + fila.split("|")[5:])
+        lineas[propia] = fila
     else:
         ultima = max(i for i, x in enumerate(lineas) if re.match(r"\| \d+\.\d+\.\d+ \|", x))
         lineas.insert(ultima + 1, fila)
